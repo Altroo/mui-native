@@ -38,9 +38,10 @@ struct ShadowNodeFamily {
 struct ShadowNode {
  using Shared=std::shared_ptr<const ShadowNode>;
  Tag tag; SurfaceId surface; ShadowNodeFamily::Shared family; std::vector<Shared> children;
+ mutable std::size_t childReads=0;
  Tag getTag()const{return tag;} SurfaceId getSurfaceId()const{return surface;}
  const ShadowNodeFamily::Shared& getFamilyShared()const{return family;}
- const std::vector<Shared>& getChildren()const{return children;}
+ const std::vector<Shared>& getChildren()const{++childReads;return children;}
 };
 struct RootShadowNode:ShadowNode{using Shared=std::shared_ptr<const RootShadowNode>;};
 inline ShadowNodeFamily::Ancestors ShadowNodeFamily::getAncestors(const RootShadowNode& root)const {
@@ -152,6 +153,28 @@ struct Fixture{
  ~Fixture(){observer.disconnect(rt);UIManagerBinding::current.reset();}
 };
 int main(){
+ {
+  Fixture f;
+  const auto left = f.observer.observe(f.rt, 11, "left", "siblings");
+  const auto right = f.observer.observe(f.rt, 12, "right", "siblings");
+  f.observer.observe(f.rt, 1, "root", "siblings");
+  f.observer.takeRecords(f.rt);
+
+  auto tree = f.manager->registry.trees[0];
+  const auto next = f.scene.root(true);
+  tree.setRoot(next);
+  f.manager->commit(tree, next);
+  const auto changed = f.observer.takeRecords(f.rt);
+  check(changed.size() == 2 && changed[0].subscriptionId == left &&
+        changed[1].subscriptionId == right, "both sibling leases observe reorder");
+  check(next->childReads == 1, "one sibling family-list read per physical parent per commit");
+
+  const auto equivalent = f.scene.root(true);
+  tree.setRoot(equivalent);
+  f.manager->commit(tree, equivalent);
+  check(f.observer.takeRecords(f.rt).empty() && equivalent->childReads == 1,
+        "equal new revision stays quiet and shares one list");
+ }
  {Fixture f;f.observer.observe(f.rt,11,"ordinary-close","siblings");f.observer.takeRecords(f.rt);f.manager->unmount(1);auto v=f.observer.takeRecords(f.rt);auto d=f.observer.getDiagnostics(f.rt);check(v.size()==1&&v[0].closed&&d.observedRoots==0,"ordinary close");}
  {Fixture f;f.manager->provider.afterRead=[&]{f.manager->unmount(1);};bool rejected=false;try{f.observer.observe(f.rt,11,"stop-before-insert","siblings");}catch(const std::runtime_error&){rejected=true;}auto d=f.observer.getDiagnostics(f.rt);check(rejected&&d.observedRoots==0&&d.subscriptions==0&&f.observer.takeRecords(f.rt).empty(),"stopped surface registration must reject without retention");}
  {Fixture f;f.manager->provider.afterRead=[&]{auto r=std::make_shared<RootShadowNode>(*f.scene.root());r->children.clear();f.manager->registry.trees[0].setRoot(r);};bool rejected=false;try{f.observer.observe(f.rt,11,"removed-before-insert","siblings");}catch(const std::runtime_error&){rejected=true;}check(rejected&&f.observer.getDiagnostics(f.rt).observedRoots==0,"removed family registration must reject");}
@@ -207,5 +230,5 @@ test('actual C++ adapter rejects stale registration and obsolete commit/unmount 
   assert.equal(compile.status, 0, compile.error?.message ?? compile.stderr);
   const run = spawnSync(executable, [], { encoding: 'utf8', timeout: 10000 });
   assert.equal(run.status, 0, run.error?.message ?? run.stderr);
-  assert.match(run.stdout, /17 production-adapter interleaving assertions passed/);
+  assert.match(run.stdout, /20 production-adapter interleaving assertions passed/);
 });

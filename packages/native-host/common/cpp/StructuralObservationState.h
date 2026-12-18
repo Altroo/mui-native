@@ -13,13 +13,17 @@ namespace altroo::structural {
 // Retain the identities being compared so an allocator cannot turn a remove/add
 // into an apparent equality by reusing a released family's address.
 using Family = std::shared_ptr<const void>;
+using ChildFamilies = std::vector<Family>;
+// Null is the canonical snapshot for a container with no child families.
+using ChildrenSnapshot = std::shared_ptr<const ChildFamilies>;
 struct Signature {
   bool present = false;
   Family parent;
-  std::vector<Family> children;
+  ChildrenSnapshot children;
   bool operator==(const Signature &other) const {
     return present == other.present && parent == other.parent &&
-           children == other.children;
+           (children == other.children ||
+            (children && other.children && *children == *other.children));
   }
 };
 struct Change {
@@ -71,10 +75,13 @@ public:
   }
   bool update(std::uint64_t id, Signature signature) {
     auto it = entries_.find(id);
-    if (it == entries_.end() || it->second.closed ||
-        it->second.signature == signature)
+    if (it == entries_.end() || it->second.closed)
       return false;
+    const auto changed = it->second.signature != signature;
+    // Equal signatures can share this commit's immutable child identities too.
     it->second.signature = std::move(signature);
+    if (!changed)
+      return false;
     advance(it->second);
     enqueue(id);
     return true;
