@@ -258,7 +258,7 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
     ...native
   } = resolved;
   const hostProps: Record<string, unknown> = { ...native };
-  const theme = useNativeStyledTheme(hostProps.theme as Theme | undefined);
+  const theme = useNativeStyledTheme(resolved.theme);
   const owner = useMemo(
     () => ({ ...suppliedOwner, ...canonicalOwner }),
     [suppliedOwner, canonicalOwner],
@@ -308,7 +308,7 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
           skipVariants: slot !== 'root',
           states,
           overrideKeys: styledSlot ? overrideKeys : [],
-          baseStyle: styledSlot ? base : undefined,
+          baseStyle: styledSlot ? (typeof base === 'function' ? base(theme) : base) : undefined,
         },
         true,
       ),
@@ -1072,6 +1072,7 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
     focusVisibleClassName,
     onClick,
     onPress,
+    theme: explicitTheme,
     ...other
   } = props;
   const context = useContext(AccordionContext);
@@ -1112,11 +1113,15 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
     children: _rootChildren,
     as: rootAs,
     component: rootComponent,
+    theme: slotTheme,
     ...rootNative
   } = root;
+  const styledRoot = !slots.root;
+  const hasSlotTheme = Object.hasOwn(root, 'theme');
+  const rootTheme = hasSlotTheme ? slotTheme : explicitTheme;
   const mergedRef = useForkRef(slotRef, forwarded);
   const { root: summaryRoot, ref } = useNativeTextRootRef(mergedRef);
-  const theme = useTheme(),
+  const theme = useNativeStyledTheme(styledRoot ? rootTheme : undefined),
     parent = useNativeTextContext(),
     { width } = useWindowDimensions();
   // Presence matters: an explicit undefined replaces generated additional props upstream.
@@ -1137,7 +1142,6 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
     ? rootFocusClass
     : joinClassNames(composed.focusVisible, focusVisibleClassName);
   const Root = slots.root ?? (ButtonBase as React.ComponentType<AccordionSummaryRootSlotProps>);
-  const styledRoot = !slots.root;
   // Replacing the slot transfers sx/style ownership to the new constructor.
   // Keep native callback styles composable without resolving its sx here.
   const replacementStyle =
@@ -1345,6 +1349,9 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
             disableRipple
             {...other}
             {...rootNative}
+            {...(!styledRoot && (hasSlotTheme || Object.hasOwn(props, 'theme'))
+              ? { theme: rootTheme }
+              : {})}
             ref={ref}
             component={rootComponent ?? other.component ?? rootAs}
             className={rootClass}
@@ -1419,11 +1426,11 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
                 resolved={icon}
                 component={slots.expandIconWrapper}
                 states={states}
-                base={{
+                base={(iconTheme) => ({
                   flexShrink: 0,
-                  color: theme.palette.action.active,
+                  color: iconTheme.palette.action.active,
                   transform: [{ rotate: expanded ? '180deg' : '0deg' }],
-                }}
+                })}
               >
                 {expandIcon}
               </Frame>

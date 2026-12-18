@@ -50,6 +50,8 @@ Native `style` values and state callbacks remain the final authored native layer
 
 Participating roots support repeated leading `&` within the native selector grammar. For example, `&&` doubles the enclosing selector's specificity. When that enclosing selector contains descendants, a repeated owning class must also match the accepted cache key and CSS body on the descendant where the selector joins. A host that changes its accepted class can lose the match while retaining its native identity.
 
+`AccordionSummary` uses the enclosing provider for default props. Its named root uses the direct `theme` when supplied, and `slotProps.root.theme` takes precedence when present. An explicitly undefined root slot theme selects the provider theme. The content and expand icon wrapper each use their own slot theme or the provider theme. A replacement root slot receives the authored theme with its other props.
+
 ## Validation and limits
 
 The maintained [original reference](../tests/fixtures/mui-button-group-cache-9.5.0.json) records fifteen original-browser cache sequences and seventeen class-registration/forwarding cases. These cover standalone warm-up, reset, separate caches, theme replacement, StrictMode, suspended registration, multiple foreign classes, a later focus render, and the original `as` forwarding rules. The [reference runner](../scripts/reference/button-group-cache.mjs) checks the pinned MIT source archives and supporting dependencies before recording results. Native renderer regressions cover cache lifetime, source callback retention, discarded renders, authored styles and competing cache blocks.

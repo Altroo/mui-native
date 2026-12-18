@@ -8,6 +8,7 @@ import {
 } from 'react';
 import { View, type ViewInstance, type ViewProps } from 'react-native';
 import Accordion, { type AccordionProps, type AccordionTypeMap } from '@mui/material/Accordion';
+import Summary, { type AccordionSummaryProps } from '@mui/material/AccordionSummary';
 import { Accordion as RootAccordion, AccordionSummary } from '@mui/material';
 import Direct from '@altroo/mui-native/Accordion';
 import { createTheme, styled, type ComponentsPropsList, type Theme } from '@mui/material/styles';
@@ -62,6 +63,14 @@ export const defaults: Partial<ComponentsPropsList['MuiAccordion']> = {
   expanded: true,
 };
 export const theme = createTheme({ components: { MuiAccordion: { defaultProps: defaults } } });
+export const summaryProps: AccordionSummaryProps = {
+  theme,
+  slotProps: { root: { theme: undefined }, content: { theme }, expandIconWrapper: { theme } },
+};
+const StyledSummary = styled(Summary)({ opacity: 0.8 });
+export const summarySlotThemes = <StyledSummary {...summaryProps}>Summary</StyledSummary>;
+// @ts-expect-error A Summary root theme must be a native theme.
+export const invalidSummaryTheme = <Summary slotProps={{ root: { theme: { palette: {} } } }} />;
 const Styled = styled(Accordion)({ opacity: 0.8 });
 export const wrapped = <Styled {...exact} ref={createRef<ViewInstance>()} />;
 type Union = ViewProps & ({ kind: 'a'; alpha: string } | { kind: 'b'; beta: number });

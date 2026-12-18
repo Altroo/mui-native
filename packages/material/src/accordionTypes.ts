@@ -21,6 +21,7 @@ export interface NativeAccordionSlotProps<Owner = AccordionOwnerState>
   component?: React.ComponentType<any>;
   as?: React.ComponentType<any>;
   ownerState?: Owner;
+  theme?: Theme | undefined;
 }
 export interface AccordionRootSlotPropsOverrides {}
 export interface AccordionHeadingSlotPropsOverrides {}
@@ -147,6 +148,7 @@ export interface AccordionSummaryRootSlotProps extends Omit<ButtonBaseProps, 'ch
   children?: React.ReactNode;
   ownerState?: AccordionSummaryOwnerState;
   as?: React.ComponentType<any>;
+  theme?: Theme | undefined;
 }
 export interface AccordionSummarySlots {
   root?: React.ComponentType<AccordionSummaryRootSlotProps>;
@@ -178,6 +180,7 @@ export interface AccordionSummaryOwnProps extends AccordionSummarySlotsAndSlotPr
   focusVisibleClassName?: string | undefined;
   expandIcon?: React.ReactNode;
   'aria-controls'?: string | undefined;
+  theme?: Theme | undefined;
 }
 type ConfiguredSummaryRoot =
   | ConfiguredAccordionRoot

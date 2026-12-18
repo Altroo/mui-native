@@ -1,6 +1,13 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import { createRef, forwardRef, type ReactNode } from 'react';
-import { View, StyleSheet, type ViewInstance, type ViewProps } from 'react-native';
+import {
+  Pressable,
+  View,
+  StyleSheet,
+  type PressableProps,
+  type ViewInstance,
+  type ViewProps,
+} from 'react-native';
 import { cleanup, render, screen } from '@testing-library/react-native';
 import {
   Accordion,
@@ -572,4 +579,118 @@ test('styled Details maps the div alias to its native terminal', () => {
   expect(ref.current).not.toBeNull();
   expect(alias).toHaveStyle({ paddingTop: 7 });
   expect(StyleSheet.flatten(alias.props.style).paddingLeft).toBeUndefined();
+});
+
+function summaryFixtureTheme(
+  className: string,
+  minHeight: number,
+  active: string,
+  paddingTop: number,
+) {
+  return createTheme({
+    motion: { reducedMotion: 'always' },
+    palette: { action: { active } },
+    components: {
+      MuiAccordionSummary: {
+        defaultProps: { className },
+        styleOverrides: { root: { minHeight }, content: { paddingTop } },
+      },
+    },
+  });
+}
+
+test('Summary follows pinned root, content, and icon theme precedence on a retained terminal', () => {
+  const provider = summaryFixtureTheme('provider-summary', 55, '#6a1b9a', 5);
+  const direct = summaryFixtureTheme('local-summary', 67, '#b71c1c', 7);
+  const slot = summaryFixtureTheme('slot-summary', 81, '#1b5e20', 9);
+  const ref = createRef<ViewInstance>();
+  const Terminal = forwardRef<ViewInstance, PressableProps & { className?: string | undefined }>(
+    ({ className: _name, ...native }, forwarded) => <Pressable {...native} ref={forwarded} />,
+  );
+  const scenarios = [
+    { rootHeight: 55, contentPadding: 5, iconColor: '#6a1b9a' },
+    { props: { theme: direct }, rootHeight: 67, contentPadding: 5, iconColor: '#6a1b9a' },
+    {
+      props: { theme: direct, slotProps: { root: { theme: slot } } },
+      rootHeight: 81,
+      contentPadding: 5,
+      iconColor: '#6a1b9a',
+    },
+    {
+      props: { theme: direct, slotProps: { root: { theme: undefined } } },
+      rootHeight: 55,
+      contentPadding: 5,
+      iconColor: '#6a1b9a',
+    },
+    {
+      props: {
+        theme: direct,
+        slotProps: { content: { theme: slot }, expandIconWrapper: { theme: slot } },
+      },
+      rootHeight: 67,
+      contentPadding: 9,
+      iconColor: '#1b5e20',
+    },
+  ];
+  const scene = ({ props }: (typeof scenarios)[number]) => (
+    <ThemeProvider theme={provider}>
+      <AccordionSummary
+        {...props}
+        ref={ref}
+        component={Terminal}
+        testID="summary-themed-root"
+        slotProps={{
+          ...props?.slotProps,
+          content: { ...props?.slotProps?.content, testID: 'summary-themed-content' },
+        }}
+        expandIcon={
+          <Typography variant="inherit" testID="summary-themed-icon">
+            Arrow
+          </Typography>
+        }
+      >
+        Summary
+      </AccordionSummary>
+    </ThemeProvider>
+  );
+  const tree = render(scene(scenarios[0]));
+  const mounted = ref.current;
+  expect(mounted).not.toBeNull();
+  for (const scenario of scenarios) {
+    tree.rerender(scene(scenario));
+    expect(ref.current).toBe(mounted);
+    expect(tree.getByTestId('summary-themed-root')).toHaveStyle({ minHeight: scenario.rootHeight });
+    expect(tree.getByTestId('summary-themed-content')).toHaveStyle({
+      paddingTop: scenario.contentPadding,
+    });
+    expect(tree.getByTestId('summary-themed-icon')).toHaveStyle({ color: scenario.iconColor });
+    const terminal = tree.UNSAFE_getByType(Terminal).props;
+    expect(String(terminal.className).split(/\s+/)).toContain('provider-summary');
+    expect(String(terminal.className)).not.toMatch(/local-summary|slot-summary/);
+    expect(Object.hasOwn(terminal, 'theme')).toBe(false);
+  }
+});
+
+test('a replacement Summary root receives its authored theme and keeps its own styled contract', () => {
+  const provider = summaryFixtureTheme('provider-summary', 55, '#6a1b9a', 5);
+  const direct = summaryFixtureTheme('local-summary', 67, '#b71c1c', 7);
+  const slot = summaryFixtureTheme('slot-summary', 81, '#1b5e20', 9);
+  const Root = forwardRef<ViewInstance, { children?: ReactNode; theme?: typeof slot | undefined }>(
+    ({ children }, ref) => (
+      <View testID="summary-replacement" ref={ref}>
+        {children}
+      </View>
+    ),
+  );
+  const { UNSAFE_getByType, getByTestId } = render(
+    <ThemeProvider theme={provider}>
+      <AccordionSummary theme={direct} slots={{ root: Root }} slotProps={{ root: { theme: slot } }}>
+        Summary
+      </AccordionSummary>
+    </ThemeProvider>,
+  );
+  expect(UNSAFE_getByType(Root).props.theme).toBe(slot);
+  expect(
+    StyleSheet.flatten(getByTestId('summary-replacement').props.style)?.minHeight,
+  ).toBeUndefined();
 });
