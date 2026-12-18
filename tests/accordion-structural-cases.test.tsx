@@ -6,6 +6,7 @@ import {
 } from '../packages/material/src/accordionStructuralRoot';
 import { refreshNativeRootPreparation } from '@altroo/mui-native-system/internal/prepared-style';
 import { nativeStyleCacheRegistry } from '../packages/system/src/nativeStyleCache';
+import * as preparedStyles from '../packages/system/src/sx';
 const theme = createTheme();
 const context = {
   classes: ['MuiAccordion-root'],
@@ -37,6 +38,30 @@ test('retained Accordion CSS selects all structural combinations without callbac
     borderBottomLeftRadius: 4,
     opacity: 0.6,
   });
+});
+test('structural cases reuse cascades when only unread facts differ', () => {
+  const prepared = componentRootStyle(
+    theme,
+    '',
+    {},
+    {
+      minHeight: 48,
+      '&:first-of-type': { minHeight: 64 },
+      '&:first-of-type:last-child': { minHeight: 80 },
+    },
+    undefined,
+    context,
+    true,
+  );
+  const evaluate = jest.spyOn(preparedStyles, 'componentRootStyle');
+  try {
+    const cases = compile(prepared.programme);
+    expect(cases.map((value) => value.minHeight)).toEqual([48, 48, 64, 80, 48, 48, 64, 80]);
+    // The ordinary result plus three branches cover all eight cases.
+    expect(evaluate).toHaveBeenCalledTimes(4);
+  } finally {
+    evaluate.mockRestore();
+  }
 });
 test('genuine native shorthand wins in every case and getters are captured once', () => {
   const prepared = componentRootStyle(

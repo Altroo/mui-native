@@ -135,18 +135,35 @@ export function prepareAccordionStructuralCases(input: Input): readonly NativeSt
   // explicit parent versus the default scope at the top of the tree.
   const inheritedColor = input.parent ? input.parent.style.color : input.theme.palette.text.primary;
   const resolve = (facts?: number) => {
-    const { computed, authored } = componentRootStyle(input.theme, '', {}, undefined, programme, {
-      ...context,
-      captureMetricPlan: supportsNativeTextMetrics,
-      ...(facts === undefined
-        ? {}
-        : { lastChild: !!(facts & 1), firstOfType: !!(facts & 2), lastOfType: !!(facts & 4) }),
-    });
+    const caseContext = { ...context, captureMetricPlan: supportsNativeTextMetrics };
+    let observedFacts = 0;
+    if (facts !== undefined) {
+      const read = (bit: number) => {
+        observedFacts |= bit;
+        return (facts & bit) !== 0;
+      };
+      // Keep the fact getters lazy through context spreads. The prepared
+      // resolver reads them only when a matching path checks that predicate.
+      Object.defineProperties(caseContext, {
+        lastChild: { get: () => read(1), enumerable: false },
+        firstOfType: { get: () => read(2), enumerable: false },
+        lastOfType: { get: () => read(4), enumerable: false },
+      });
+    }
+    const { computed, authored } = componentRootStyle(
+      input.theme,
+      '',
+      {},
+      undefined,
+      programme,
+      caseContext,
+    );
     const merged = mergeNativeRootStyle(input.direction, computed, authored);
     const metrics = nativeStyleTextMetrics([computed, authored]);
     const presentation = applyNativeTextMetrics(merged, computed, metrics) ?? merged;
     const basis = nativeMetricBasis(computed);
     return {
+      observedFacts,
       metricBasis: basis,
       metricInput: { presentation, metrics },
       color: presentation.color ?? inheritedColor,
@@ -158,7 +175,18 @@ export function prepareAccordionStructuralCases(input: Input): readonly NativeSt
     };
   };
   const ordinary = resolve();
-  const cases = Array.from({ length: 8 }, (_, facts) => resolve(facts));
+  const evaluated: { facts: number; result: ReturnType<typeof resolve> }[] = [];
+  const cases = Array.from({ length: 8 }, (_, facts) => {
+    // If the consulted facts agree, the same prepared rules match. Retain
+    // all eight native indices while sharing their equivalent evaluations.
+    const existing = evaluated.find(
+      (entry) => ((entry.facts ^ facts) & entry.result.observedFacts) === 0,
+    );
+    if (existing) return existing.result;
+    const result = resolve(facts);
+    evaluated.push({ facts, result });
+    return result;
+  });
   const differentMetrics = cases.some(
     (value) =>
       !sameFacet(onlyMetrics(ordinary.text.style), onlyMetrics(value.text.style)) ||

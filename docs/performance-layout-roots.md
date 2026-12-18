@@ -87,3 +87,18 @@ The same [workload](../apps/native-benchmark/LayoutRootBenchmark.tsx) includes a
 Select `testAccordionRNCPUAndMemory` and `testAccordionMUICPUAndMemory` in the maintained [iOS collector](../tests/native/ios/LayoutRootPerformanceUITests.swift), using the Release/source/installed-artifact preflight described above. Each mode runs an unmeasured native correctness cohort before one discarded warm-up and three measured cohorts. Actual Summary taps seed local state; disabled coordinate taps must leave it unchanged. Native frames, labels and ref-lease receipts acknowledge 100 retained roots through 1,600 row updates per cohort. The collector requires actual font scale `1` and native LTR before measurement and retains native edge-swapping metadata. `testAccordionEnvironmentQualification` checks those conditions without collecting performance samples.
 
 The CPU and peak physical memory metrics include whole-app accessibility acknowledgements. They require profiling before attributing a difference to component rendering; input latency, scrolling and calibrated physical-device targets remain separate measurements.
+
+### Summary touch response
+
+An isolated Release fixture compared controlled Accordion expansion with a plain React Native Pressable and a retained body on an iPhone 18 Pro simulator running iOS 27.0. Both controls used a fixed Summary height and immediate expansion endpoints. XCTest sent 12 separate taps to each control per trial. The first two taps in each mode were warm-ups. The animation-free comparison used both tap orders. We ran the baseline before the optimization with Accordion first, and reversed the build order with React Native first.
+
+The native touch timestamp matched a React Native Event Timing record for every measured tap. The table reports JavaScript time from the activation callback to the layout effect that acknowledged the new state. Each median uses 10 taps. The recording independently confirmed the painted expansion and collapse changes.
+
+Each table entry gives the median and maximum in milliseconds. With ten measured taps per mode and trial, the nearest-rank 95th percentile is the maximum.
+
+| Control order      | Baseline Accordion | Optimized Accordion | Baseline React Native | Optimized React Native |
+| ------------------ | -----------------: | ------------------: | --------------------: | ---------------------: |
+| Accordion first    |        18.9 / 21.4 |         15.0 / 16.7 |           0.46 / 0.48 |            0.46 / 0.49 |
+| React Native first |        20.0 / 21.2 |         16.0 / 17.4 |           0.50 / 0.60 |            0.47 / 0.65 |
+
+A separate recording used a 1,200 ms Collapse. A second tap interrupted expansion, and the body returned to zero height. The measured callback interval and the visual interruption check cover this simulator fixture. Calibrated display latency and peak and settled memory on representative hardware remain open.
