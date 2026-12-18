@@ -34,13 +34,25 @@ function rulesAt(element: object) {
 }
 const node = (value: unknown): StyleNode | null =>
   value !== null && typeof value === 'object' ? (value as StyleNode) : null;
-function changed() {
+function publish() {
   revision++;
-  indexedGroups = undefined;
   for (const listener of [...listeners]) listener();
+}
+function changed() {
+  indexedGroups = undefined;
+  publish();
 }
 export const nativeStyleTree = {
   changed,
+  ruleChanged(rule: NativeButtonGroupRule) {
+    // Rule objects expose their current styles through getters. A same-host
+    // publication only changes those values, so the host index stays valid.
+    if (indexedGroups) {
+      const host = rule.element;
+      if (!host || !indexedGroups.get(host)?.includes(rule)) indexedGroups = undefined;
+    }
+    publish();
+  },
   snapshot: () => revision,
   subscribe: (listener: () => void) => {
     listeners.add(listener);

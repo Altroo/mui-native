@@ -203,9 +203,9 @@ export function NativeStyleScope({
   useLayoutEffect(() => {
     if (committed.current !== own) {
       committed.current = own;
-      nativeStyleTree.changed();
+      nativeStyleTree.ruleChanged(registered);
     }
-  }, [own]);
+  }, [own, registered]);
   useLayoutEffect(() => nativeStyleTree.registerGroup(registered), [registered]);
   const lastNode = useRef<ViewInstance | null>(null);
   const syncRoot = () => {

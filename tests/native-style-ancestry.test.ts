@@ -1,4 +1,5 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
+import type { ViewInstance } from 'react-native';
 import {
   nativeStyleContains,
   nativeStyleTree,
@@ -133,4 +134,55 @@ test('populated exact-host class lookup follows retargeting and removes unmounte
     removeOuter();
   }
   expect(nativeStyleTree.exactHostStyle(first)).toBeUndefined();
+});
+
+test('style publications reuse the host index and a moved rule updates its host', () => {
+  const firstHost = {} as ViewInstance;
+  const secondHost = {} as ViewInstance;
+  const neighboringHost = {} as ViewInstance;
+  let host = firstHost;
+  let classes = ['before'];
+  const readNeighbor = jest.fn(() => neighboringHost);
+  const neighbor = {
+    get element() {
+      return readNeighbor();
+    },
+    cascade: jest.fn(),
+  };
+  const rule = {
+    get element() {
+      return host;
+    },
+    get selector() {
+      return { classes };
+    },
+    cascade: jest.fn(),
+  };
+  const unsubscribeNeighbor = nativeStyleTree.registerGroup(neighbor);
+  const unregisterRule = nativeStyleTree.registerGroup(rule);
+  const notified = jest.fn(() => nativeStyleTree.groupRulesAt(host)[0]?.selector?.classes);
+  const unsubscribe = nativeStyleTree.subscribe(notified);
+  try {
+    expect(nativeStyleTree.groupRulesAt(firstHost)).toEqual([rule]);
+    const reads = readNeighbor.mock.calls.length;
+
+    classes = ['after'];
+    nativeStyleTree.ruleChanged(rule);
+    expect(notified).toHaveBeenCalledTimes(1);
+    expect(notified).toHaveNthReturnedWith(1, ['after']);
+    expect(nativeStyleTree.groupRulesAt(firstHost)[0].selector?.classes).toEqual(['after']);
+    expect(readNeighbor).toHaveBeenCalledTimes(reads);
+
+    host = secondHost;
+    nativeStyleTree.ruleChanged(rule);
+    expect(notified).toHaveBeenCalledTimes(2);
+    expect(notified).toHaveNthReturnedWith(2, ['after']);
+    expect(nativeStyleTree.groupRulesAt(firstHost)).toEqual([]);
+    expect(nativeStyleTree.groupRulesAt(secondHost)).toEqual([rule]);
+    expect(readNeighbor).toHaveBeenCalledTimes(reads + 1);
+  } finally {
+    unsubscribe();
+    unregisterRule();
+    unsubscribeNeighbor();
+  }
 });

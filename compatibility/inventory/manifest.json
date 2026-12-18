@@ -10958,8 +10958,8 @@
       "packages/material/src/NativeSelect/nativeSelectClasses/index.ts": "409f425a5b8eb738f0ee661ef3de4448f08639dc5dd775e8fc871bad0157a91b",
       "packages/material/src/NativeSelect/NativeSelectInput/index.ts": "a6373f7fec73015f955530fad3a5be80e6312c920a72b26618877ae36f71c6a5",
       "packages/material/src/nativeSelectionModel.tsx": "8d321eaec2d0f4193f6be98f0605e2e427659446570b1145a6f14b1fb463eb78",
-      "packages/material/src/nativeStyleAncestry.ts": "cca3186036fedfe4d58225b8c0752ba922b3feebf32f52b6accc14d39e78ac9b",
-      "packages/material/src/nativeStyleScope.tsx": "ff5e6da23bf3b9b268ce2adf9a8a7888f96f4ad8ec6035d4fdc4642ddb2326da",
+      "packages/material/src/nativeStyleAncestry.ts": "88e6a7b39a164fcada71575a665b11c62a7e9117bf61f1ae38ff12db9d39535c",
+      "packages/material/src/nativeStyleScope.tsx": "3737cc8dde9b1a7a6c13c958818e0044cbdc2d9633512df60f93833b66a5b4fb",
       "packages/material/src/nativeSvgChildren.tsx": "692f95bd935182f7af541521d36f5bf6c8c3bbd47914131a1db763fb6abcb4be",
       "packages/material/src/NativeTransition.tsx": "a4769a904b537587c21a1c3cdfe728b8c2646c6e2af8e4279c19f0b180647675",
       "packages/material/src/NativeTransitionSurface.tsx": "8b6ec86f054fb7702a3439da34bed48a9fdfba80985c6ae9fac2aac27a445391",
@@ -11233,7 +11233,7 @@
       "apiSnapshotSha256": "fa15edda870dcc80b940fa720270e8055811a7c7b2a46e845e02d99b6ec9db45",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "06623aad3e1706fded93d783a6f9b94d74489a3a963258b2450b1f0870a84949",
+      "nativeSourceSha256": "4c696b7b1319697dd8c11de9996b6d6ee4bf6a6e497cdc659aa2f35c3ecf43b9",
       "declarationFiles": 1288,
       "publishedImportPaths": 155,
       "resolvedRootExports": 1492,
@@ -11245,7 +11245,7 @@
       "syntaxReviewItems": 48,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/material.json",
-      "sha256": "cdae30c12347c41baf63b6c3a3b0562420d50e92910dd9f6521661de4f5c23e1"
+      "sha256": "035ab5b31fc161f306db6a4e750e6b61809b888d728d62b91205e09e0d825bdd"
     },
     {
       "package": "@mui/system",
