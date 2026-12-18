@@ -943,3 +943,74 @@ test('physically restored scopes omit a same-root fallback regardless of registr
   expect(activeNativeStyleRules([fallback], ['leaf'])).toEqual([fallback]);
   expect(activeNativeStyleRules([fallback], [forwardedRootClass])).toEqual([]);
 });
+
+test.each(['heading', 'region', 'content', 'expandIconWrapper'] as const)(
+  'the forwarded %s host cannot match its own descendant selector',
+  (slot) => {
+    const Terminal = forwardRef<ViewInstance, ViewProps & { className?: string | undefined }>(
+      (props, ref) => <Box {...props} ref={ref} />,
+    );
+    const outer = slot === 'heading' || slot === 'region';
+    const scopeClass = outer ? `MuiAccordion-${slot}` : `MuiAccordionSummary-${slot}`;
+    const slotProps = {
+      [slot]: {
+        as: Terminal,
+        testID: 'forwarded-slot',
+        sx: {
+          '& .MuiBox-root': { backgroundColor: '#b71c1c' },
+          [`& .${scopeClass} .MuiBox-root`]: { backgroundColor: '#0000ff' },
+        },
+      },
+    };
+    const child = <Box testID="actual-slot-child" />;
+    const { getByTestId } = render(
+      <ThemeProvider theme={createTheme({ motion: { reducedMotion: 'always' } })}>
+        <Accordion defaultExpanded slotProps={outer ? slotProps : undefined}>
+          <AccordionSummary
+            slotProps={outer ? undefined : slotProps}
+            expandIcon={slot === 'expandIconWrapper' ? child : undefined}
+          >
+            {slot === 'heading' || slot === 'content' ? child : 'Settings'}
+          </AccordionSummary>
+          {slot === 'region' ? child : 'Panel'}
+        </Accordion>
+      </ThemeProvider>,
+    );
+    expect(
+      StyleSheet.flatten(getByTestId('forwarded-slot').props.style).backgroundColor,
+    ).toBeUndefined();
+    expect(getByTestId('actual-slot-child')).toHaveStyle({ backgroundColor: '#b71c1c' });
+  },
+);
+
+test('a custom region keeps children added inside its native terminal in the slot scope', () => {
+  const Terminal = forwardRef<ViewInstance, ViewProps & { className?: string | undefined }>(
+    ({ children, ...props }, ref) => (
+      <View {...props} ref={ref}>
+        <Box className="internal">{children}</Box>
+        <Box className="internal-sibling" testID="region-sibling" />
+      </View>
+    ),
+  );
+  const { getByTestId } = render(
+    <ThemeProvider theme={createTheme({ motion: { reducedMotion: 'always' } })}>
+      <Accordion
+        defaultExpanded
+        slotProps={{
+          region: {
+            as: Terminal,
+            sx: {
+              '& .internal .leaf': { backgroundColor: '#b71c1c' },
+              '& .internal-sibling': { opacity: 0.5 },
+            },
+          },
+        }}
+      >
+        <AccordionSummary>Settings</AccordionSummary>
+        <Box className="leaf" testID="region-leaf" />
+      </Accordion>
+    </ThemeProvider>,
+  );
+  expect(getByTestId('region-leaf')).toHaveStyle({ backgroundColor: '#b71c1c' });
+  expect(getByTestId('region-sibling')).toHaveStyle({ opacity: 0.5 });
+});

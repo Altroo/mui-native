@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "35bc56bb14a98a13871ddec7af3d116ae91383ee70101d36eef85ed70d348240",
+  "nativeSourceSha256": "c938b0fafb86da05faccfe335f7bd554fee4efb9a126ce2d0a6c288458775035",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -182809,7 +182809,7 @@
     {
       "name": "NativeAccordionDetailsComponent",
       "file": "src/accordion.tsx",
-      "line": 1681,
+      "line": 1689,
       "kind": "type",
       "members": [
         {
@@ -182819,7 +182819,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionDetailsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;",
-          "line": 1688,
+          "line": 1696,
           "kind": "signature",
           "type": "(props: AccordionDetailsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;"
         }
@@ -182839,7 +182839,7 @@
     {
       "name": "NativeAccordionActionsComponent",
       "file": "src/accordion.tsx",
-      "line": 1781,
+      "line": 1789,
       "kind": "type",
       "members": [
         {
@@ -182849,7 +182849,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;",
-          "line": 1785,
+          "line": 1793,
           "kind": "signature",
           "type": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;"
         }

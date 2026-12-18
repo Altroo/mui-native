@@ -278,7 +278,14 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
   const Element = typeof selected === 'string' ? View : selected;
   const Host = (Element === View ? NativeCssPeerView : Element) as React.ComponentType<any>;
   const cooperatingRoot = Element === Paper || nativeCooperatingRootTarget(Element) !== undefined;
+  const rootId = useId();
+  const forwardedRootClass =
+    styledSlot && !cooperatingRoot && Element !== View && Element !== Text
+      ? `altroo-accordion-scope-${rootId}`
+      : undefined;
   const fullClassName = joinClassNames(className, slotClassName);
+  // A terminal that forwards the class and style binds this scope to its own host.
+  const scopeClassName = joinClassNames(fullClassName, forwardedRootClass);
   const ancestry = useContext(NativeButtonGroupRules);
   const styleCache = useNativeStyleCache();
   const { width } = useWindowDimensions();
@@ -391,7 +398,7 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
         ? { prepared: source.prepared, classNames: fullClassName.split(/\s+/).filter(Boolean) }
         : Element === Text
           ? {}
-          : { className: fullClassName })}
+          : { className: scopeClassName })}
       {...(!styledSlot && Element !== View && Element !== Text
         ? {
             ownerState: owner,
@@ -431,8 +438,9 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
       <NativeStyleScope
         root={scopeRoot}
         theme={theme}
-        classes={fullClassName.split(/\s+/).filter(Boolean)}
+        classes={scopeClassName.split(/\s+/).filter(Boolean)}
         prepared={source.prepared}
+        forwardedRootClass={forwardedRootClass}
       >
         <NativeTextScope theme={theme} style={presentation}>
           {(viewStyle, _content, fallback) => (
