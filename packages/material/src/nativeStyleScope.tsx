@@ -129,6 +129,7 @@ export function NativeStyleScope({ root, theme, classes, prepared, children }: S
       selector: { classes: value.classes, ...value.structure },
       scopeDepth: inherited.length,
       sourceClasses: nativeCssClassIdentities(value.prepared),
+      prepared: value.prepared,
       cascade(target, path) {
         return {
           theme: value.theme,
@@ -154,6 +155,9 @@ export function NativeStyleScope({ root, theme, classes, prepared, children }: S
       },
       get selector() {
         return committed.current.selector;
+      },
+      get prepared() {
+        return committed.current.prepared;
       },
       get cascade() {
         return committed.current.cascade;

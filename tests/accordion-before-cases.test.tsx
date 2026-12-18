@@ -7,6 +7,7 @@ import {
 } from '@altroo/mui-native-system';
 import { accordionBeforeCases } from '../packages/material/src/accordionBeforeStyles';
 import type { NativeButtonGroupRule } from '../packages/material/src/buttonGroupContext';
+import * as preparedStyles from '../packages/system/src/sx';
 const theme = createTheme();
 const marker = 'owned-panel';
 function rule(
@@ -15,6 +16,7 @@ function rule(
 ): NativeButtonGroupRule {
   return {
     selector,
+    prepared,
     cascade(classes, path) {
       return {
         theme,
@@ -122,26 +124,27 @@ test('sixteen parent cases replace a captured stale peer state without replaying
     classes: [marker, 'MuiAccordion-root', 'Mui-expanded'],
     states: ['nativePreviousExpanded'],
   };
-  const cases = accordionBeforeCases(
-    theme,
-    [rule(prepare(source, selector), selector)],
-    {},
-    marker,
-    true,
-  );
-  expect(cases).toHaveLength(16);
-  expect(cases.slice(0, 8).map((value) => value.display)).toEqual([
-    undefined,
-    undefined,
-    'none',
-    'none',
-    undefined,
-    undefined,
-    'none',
-    'none',
-  ]);
-  expect(cases.slice(8).map((value) => value.display)).toEqual(Array(8).fill('none'));
-  expect(source).toHaveBeenCalledTimes(1);
+  const prepared = prepare(source, selector);
+  const evaluate = jest.spyOn(preparedStyles, 'componentStyle');
+  try {
+    const cases = accordionBeforeCases(theme, [rule(prepared, selector)], {}, marker, true);
+    expect(cases).toHaveLength(16);
+    expect(cases.slice(0, 8).map((value) => value.display)).toEqual([
+      undefined,
+      undefined,
+      'none',
+      'none',
+      undefined,
+      undefined,
+      'none',
+      'none',
+    ]);
+    expect(cases.slice(8).map((value) => value.display)).toEqual(Array(8).fill('none'));
+    expect(source).toHaveBeenCalledTimes(1);
+    expect(evaluate).toHaveBeenCalledTimes(4);
+  } finally {
+    evaluate.mockRestore();
+  }
 });
 
 test('peer projection leaves an outer ancestor state intact', () => {
@@ -169,4 +172,54 @@ test('peer projection leaves an outer ancestor state intact', () => {
   expect(cases.every((value) => value.height === 9)).toBe(true);
   expect(cases.slice(0, 8).map((value) => value.opacity)).toEqual(Array(8).fill(1));
   expect(cases.slice(8).map((value) => value.opacity)).toEqual(Array(8).fill(0.25));
+});
+
+test('Accordion separator evaluates only the two distinct native paint cases', () => {
+  const source = jest.fn(() => ({
+    '&::before': { height: '1px' },
+    '&:first-of-type::before': { height: 3 },
+  }));
+  const selector = { classes: [marker, 'MuiAccordion-root'] };
+  const prepared = prepare(source, selector);
+  const evaluate = jest.spyOn(preparedStyles, 'componentStyle');
+  try {
+    const cases = accordionBeforeCases(theme, [rule(prepared, selector)], {}, marker, true);
+    expect(cases.map(({ height }) => height)).toEqual([
+      1, 1, 3, 3, 1, 1, 3, 3, 1, 1, 3, 3, 1, 1, 3, 3,
+    ]);
+    expect(source).toHaveBeenCalledTimes(1);
+    expect(evaluate).toHaveBeenCalledTimes(2);
+  } finally {
+    evaluate.mockRestore();
+  }
+});
+
+test('separator projection preserves evaluations for an unprepared ancestor', () => {
+  const selector = { classes: [marker, 'MuiAccordion-root'] };
+  const source = jest.fn(() => ({
+    '&::before': { height: '1px' },
+    '&.Mui-nativePreviousExpanded:first-of-type::before': { height: 3 },
+  }));
+  const ancestor: NativeButtonGroupRule = {
+    selector,
+    cascade(classes, path) {
+      return {
+        theme,
+        name: '',
+        props: {},
+        sx: source,
+        context: {
+          ...selector,
+          descendantOnly: true,
+          descendantClasses: classes,
+          descendantPath: path,
+        },
+      };
+    },
+  };
+  const cases = accordionBeforeCases(theme, [ancestor], {}, marker, true);
+  expect(cases.map(({ height }) => height)).toEqual([
+    1, 1, 1, 1, 1, 1, 1, 1, 1, 1, 3, 3, 1, 1, 3, 3,
+  ]);
+  expect(source).toHaveBeenCalledTimes(16);
 });

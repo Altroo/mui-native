@@ -103,6 +103,12 @@ Each table entry gives the median and maximum in milliseconds. With ten measured
 
 A separate recording used a 1,200 ms Collapse. A second tap interrupted expansion, and the body returned to zero height. The measured callback interval and the visual interruption check cover this simulator fixture. Calibrated display latency and peak and settled memory on representative hardware remain open.
 
+### Separator paint
+
+Accordion preserves all sixteen native paint indices while sharing evaluations of prepared ancestor styles. Cases share paint when the evaluation consults the same structural facts and any referenced previous-peer state agrees. A regression with a `:first-of-type` override produces the same sixteen results in two evaluations. Unprepared ancestors retain a separate evaluation for each case.
+
+A Release iPhone 18 Pro simulator recording covered five stages each on default Paper and forwarded Box roots. A source-class change and an intervening native View changed separator visibility while the rows kept their native identities and body-local counter. The scanner found zero separator mismatches across 94 qualified frames.
+
 ### Scrolling retained rows
 
 Run `testAccordionRNScrollTowardEnd`, `testAccordionRNScrollTowardStart`, `testAccordionMUIScrollTowardEnd`, and `testAccordionMUIScrollTowardStart` serially with the same Release preflight. Each direction gets one discarded warm-up and three measured runs. The collector mounts 100 collapsed panels for each run, taps the first Summary to establish local state, and drags the inner scroll view. For the return direction, a separate outbound gesture positions the scroll view before metrics start.

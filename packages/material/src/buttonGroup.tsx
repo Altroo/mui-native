@@ -319,6 +319,7 @@ export const ButtonGroup = forwardRef<ViewInstance, ButtonGroupProps>(
           return groupRoot.current;
         },
         selector: { classes: rootClass.split(/\s+/).filter(Boolean) },
+        prepared,
         cascade: (classes, path) => ({
           theme,
           name: 'MuiButtonGroup',
@@ -344,6 +345,9 @@ export const ButtonGroup = forwardRef<ViewInstance, ButtonGroupProps>(
         },
         get selector() {
           return committedRule.current.selector;
+        },
+        get prepared() {
+          return committedRule.current.prepared;
         },
         get cascade() {
           return committedRule.current.cascade;

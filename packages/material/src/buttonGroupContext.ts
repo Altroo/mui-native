@@ -5,7 +5,11 @@ import React from 'react';
 import type { ButtonGroupOwnProps } from './buttonGroupTypes';
 import type { ViewInstance } from 'react-native';
 import type { NativeStyleClassIdentity } from '@altroo/mui-native-system/internal/prepared-style';
-import type { StyleContext, NativeStyleTarget } from '@altroo/mui-native-system';
+import type {
+  NativePreparedStyle,
+  StyleContext,
+  NativeStyleTarget,
+} from '@altroo/mui-native-system';
 export interface ButtonGroupContextValue
   extends Pick<
     ButtonGroupOwnProps,
@@ -33,6 +37,8 @@ export interface NativeButtonGroupRule {
   readonly sourceClasses?: readonly NativeStyleClassIdentity[];
   readonly scopeDepth?: number;
   readonly selector?: NativeStyleTarget | undefined;
+  /** Owning CSS shared by every projection of this rule's physical path. */
+  readonly prepared?: NativePreparedStyle | undefined;
   cascade: (
     classes: readonly string[],
     path?: readonly NativeStyleTarget[],

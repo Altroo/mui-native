@@ -8,9 +8,11 @@ import {
   type StyleContext,
   type Theme,
 } from '@altroo/mui-native-system';
+import type { NativePreparedSheet } from '@altroo/mui-native-system/internal/prepared-style';
 import type { NativeButtonGroupRule } from './buttonGroupContext';
 import { nativeStyleAncestors } from './nativeStyleScope';
-type Facts = Pick<StyleContext, 'lastChild' | 'firstOfType' | 'lastOfType'>;
+const previousExpandedState = 'nativePreviousExpanded';
+const previousExpandedClass = `Mui-${previousExpandedState}`;
 /** Rebind only the exact source root aliases identified by their forwarded marker.
  * Outer ancestor predicates keep their own facts; a path through the root gets
  * its projected facts too. No native tree or mutable registry is read here.
@@ -18,7 +20,7 @@ type Facts = Pick<StyleContext, 'lastChild' | 'firstOfType' | 'lastOfType'>;
 function ancestorsAt(
   rules: readonly NativeButtonGroupRule[],
   marker: string,
-  facts: Facts,
+  facts: PropertyDescriptorMap,
   previousExpanded?: boolean,
 ) {
   const target: NativeStyleTarget = { classes: [], tag: '::before' };
@@ -28,25 +30,32 @@ function ancestorsAt(
       previousExpanded === undefined
         ? value.classes
         : [
-            ...value.classes.filter((name) => name !== 'Mui-nativePreviousExpanded'),
-            ...(previousExpanded ? ['Mui-nativePreviousExpanded'] : []),
+            ...value.classes.filter((name) => name !== previousExpandedClass),
+            ...(previousExpanded ? [previousExpandedClass] : []),
           ];
-    return { ...value, ...facts, classes };
+    return Object.defineProperties({ ...value, classes }, facts);
   };
-  const projectContext = (value: StyleContext): StyleContext => ({
-    ...value,
-    ...facts,
-    ...(previousExpanded === undefined
-      ? {}
-      : {
-          states: [
-            ...(value.states ?? []).filter((state) => state !== 'nativePreviousExpanded'),
-            ...(previousExpanded ? ['nativePreviousExpanded'] : []),
-          ],
-          ...(value.classes ? { classes: projectTarget({ classes: value.classes }).classes } : {}),
-        }),
-    ...(value.descendantPath ? { descendantPath: value.descendantPath.map(projectTarget) } : {}),
-  });
+  const projectContext = (value: StyleContext): StyleContext =>
+    Object.defineProperties(
+      {
+        ...value,
+        ...(previousExpanded === undefined
+          ? {}
+          : {
+              states: [
+                ...(value.states ?? []).filter((state) => state !== previousExpandedState),
+                ...(previousExpanded ? [previousExpandedState] : []),
+              ],
+              ...(value.classes
+                ? { classes: projectTarget({ classes: value.classes }).classes }
+                : {}),
+            }),
+        ...(value.descendantPath
+          ? { descendantPath: value.descendantPath.map(projectTarget) }
+          : {}),
+      },
+      facts,
+    );
   return rules.map((rule, index) => {
     const path = [
       ...rules
@@ -83,7 +92,20 @@ export function accordionBeforeStyle(
     ancestors: nativeStyleAncestors(rules, { classes: [], tag: '::before' }),
   });
 }
-/** Parent-native selection uses the same eight structural fact combinations. */
+function usesPreviousExpanded(nodes: NativePreparedSheet['nodes']): boolean {
+  return nodes.some((node) => {
+    for (const [selector, branches] of node.conditions ?? []) {
+      if (
+        selector.includes(`.${previousExpandedClass}`) ||
+        (branches && usesPreviousExpanded(branches))
+      )
+        return true;
+    }
+    return false;
+  });
+}
+
+/** Keep every native structural index while sharing equivalent separator paint. */
 export function accordionBeforeCases(
   theme: Theme,
   rules: readonly NativeButtonGroupRule[],
@@ -91,14 +113,43 @@ export function accordionBeforeCases(
   marker: string,
   peerSelectors = false,
 ): readonly NativeStyle[] {
+  const prepared = rules.map((rule) => rule.prepared);
+  const reusable = prepared.every((style) => style !== undefined);
+  // Peer state is represented by classes in the cascade. Conservatively keep
+  // both peer cases when any prepared selector can test that class.
+  const readsPeer =
+    peerSelectors &&
+    prepared.some((style) => style?.sheets.some((sheet) => usesPreviousExpanded(sheet.nodes)));
+  const evaluated: { bits: number; observed: number; style: NativeStyle }[] = [];
   return Array.from({ length: peerSelectors ? 16 : 8 }, (_, bits) => {
-    const facts = { lastChild: !!(bits & 1), firstOfType: !!(bits & 2), lastOfType: !!(bits & 4) };
-    const style = componentStyle(theme, '', {}, undefined, {
+    const existing = evaluated.find((entry) => ((entry.bits ^ bits) & entry.observed) === 0);
+    if (existing) return existing.style;
+    let observed = readsPeer ? 8 : 0;
+    const read = (bit: number) => {
+      observed |= bit;
+      return (bits & bit) !== 0;
+    };
+    // Prepared scopes can defer reads through spread/rebind boundaries. Other
+    // cascades receive the original enumerable data for each projection.
+    const facts = reusable
+      ? {
+          lastChild: { get: () => read(1) },
+          firstOfType: { get: () => read(2) },
+          lastOfType: { get: () => read(4) },
+        }
+      : Object.getOwnPropertyDescriptors({
+          lastChild: !!(bits & 1),
+          firstOfType: !!(bits & 2),
+          lastOfType: !!(bits & 4),
+        });
+    const resolved = componentStyle(theme, '', {}, undefined, {
       ...context,
       ancestors: ancestorsAt(rules, marker, facts, peerSelectors ? !!(bits & 8) : undefined),
     });
-    return Object.fromEntries(
-      Object.entries(style).filter(([key]) => !isNativeTextStyleProperty(key)),
+    const style = Object.fromEntries(
+      Object.entries(resolved).filter(([key]) => !isNativeTextStyleProperty(key)),
     );
+    if (reusable) evaluated.push({ bits, observed, style });
+    return style;
   });
 }
