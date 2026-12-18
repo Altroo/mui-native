@@ -1,6 +1,12 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import React from 'react';
-import { Pressable, View, type PressableProps, type ViewInstance } from 'react-native';
+import {
+  Pressable,
+  View,
+  type PressableProps,
+  type ViewInstance,
+  type ViewProps,
+} from 'react-native';
 import {
   Accordion,
   AccordionSummary,
@@ -256,6 +262,77 @@ export const innerSlotBrowserRef = (
   </DeepAccordion>
 );
 
+export const divSlotReplacements = (
+  <DeepAccordion
+    defaultExpanded
+    slots={{ root: 'div', heading: 'div', region: 'div' }}
+    slotProps={{ root: { ref: innerSlotRef, style: { paddingTop: 7 } } }}
+  >
+    <DeepSummary
+      expandIcon="Expand"
+      slots={{ root: 'div', content: 'div', expandIconWrapper: 'div' }}
+      slotProps={{
+        root: (owner) => ({ ref: innerSlotRef, testID: owner.expanded ? 'open' : 'closed' }),
+      }}
+    >
+      Account
+    </DeepSummary>
+  </DeepAccordion>
+);
+const TrackingViewRoot = React.forwardRef<ViewInstance, ViewProps & { tracking: string }>(
+  ({ tracking, ...props }, ref) => <View {...props} nativeID={tracking} ref={ref} />,
+);
+export const divSlotSupersedesTerminal = (
+  <DeepAccordion
+    as={TrackingViewRoot}
+    component={TrackingViewRoot}
+    slots={{ root: 'div' }}
+    slotProps={{ root: { as: TrackingViewRoot, component: TrackingViewRoot } }}
+  >
+    <DeepSummary
+      as={TrackingRoot}
+      component={TrackingRoot}
+      slots={{ root: 'div' }}
+      slotProps={{ root: { as: TrackingRoot, component: TrackingRoot } }}
+    >
+      Account
+    </DeepSummary>
+  </DeepAccordion>
+);
+export const divSlotDefaults = createTheme({
+  components: {
+    MuiAccordion: { defaultProps: { slots: { root: 'div', heading: 'div', region: 'div' } } },
+    MuiAccordionSummary: {
+      defaultProps: { slots: { root: 'div', content: 'div', expandIconWrapper: 'div' } },
+    },
+  },
+});
+export const invalidDivReplacementRef = (
+  // @ts-expect-error A literal root replacement maps to a native pressable view.
+  <DeepSummary slots={{ root: 'div' }} slotProps={{ root: { ref: browserRef } }}>
+    Account
+  </DeepSummary>
+);
+export const trackedSummaryWithInnerReplacement = (
+  <DeepSummary component={TrackingRoot} tracking="settings" slots={{ content: 'div' }}>
+    Account
+  </DeepSummary>
+);
+export const missingTrackingWithInnerReplacement = (
+  // @ts-expect-error An inner replacement leaves the custom Summary root active.
+  <DeepSummary component={TrackingRoot} slots={{ content: 'div' }}>
+    Account
+  </DeepSummary>
+);
+export const invalidHeadingReplacement = (
+  // @ts-expect-error The div alias does not accept arbitrary web element names.
+  <DeepAccordion slots={{ heading: 'h3' }}>Account</DeepAccordion>
+);
+export const invalidTransitionReplacement = (
+  // @ts-expect-error The transition slot requires a native transition component.
+  <DeepAccordion slots={{ transition: 'div' }}>Account</DeepAccordion>
+);
+
 export const unsupportedSummaryTag = (
   // @ts-expect-error Only the div compatibility alias maps to a native host.
   <DeepSummary component="span">Account</DeepSummary>
@@ -298,6 +375,25 @@ const conditionalMissing = Math.random() > 0.5 ? { component: TrackingRoot } : {
 export const invalidConditionalSummary = (
   // @ts-expect-error The default branch cannot satisfy a custom root missing its required data.
   <DeepSummary {...conditionalMissing}>Settings</DeepSummary>
+);
+
+export const conditionalSummaryWithInnerReplacement = (
+  <DeepSummary {...conditionalTracking} slots={{ content: 'div' }}>
+    Settings
+  </DeepSummary>
+);
+export const invalidConditionalWithInnerReplacement = (
+  // @ts-expect-error An active conditional root still needs its own required props.
+  <DeepSummary {...conditionalMissing} slots={{ content: 'div' }}>
+    Settings
+  </DeepSummary>
+);
+const replacementOrStyledSummary =
+  Math.random() > 0.5
+    ? { component: TrackingRoot, slots: { root: 'div' as const } }
+    : { component: TrackingRoot, tracking: 'settings' };
+export const conditionalLiteralSummaryRoot = (
+  <DeepSummary {...replacementOrStyledSummary}>Settings</DeepSummary>
 );
 
 // The declared native host can expose extra imperative methods.

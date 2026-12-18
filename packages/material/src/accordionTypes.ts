@@ -42,10 +42,10 @@ export interface AccordionRootSlotProps
   ownerState?: AccordionOwnerState;
 }
 export interface AccordionSlots {
-  root?: React.ComponentType<AccordionRootSlotProps>;
-  heading?: React.ComponentType<NativeAccordionSlotProps>;
+  root?: React.ComponentType<AccordionRootSlotProps> | 'div';
+  heading?: React.ComponentType<NativeAccordionSlotProps> | 'div';
   transition?: React.ComponentType<CollapseProps & { ownerState?: AccordionOwnerState }>;
-  region?: React.ComponentType<NativeAccordionSlotProps>;
+  region?: React.ComponentType<NativeAccordionSlotProps> | 'div';
 }
 export interface AccordionSlotsAndSlotProps {
   slots?: AccordionSlots;
@@ -247,6 +247,8 @@ type AccordionRootRoute<
 >;
 
 export interface NativeAccordionComponent {
+  // A literal slot owns its native View regardless of configured terminal props.
+  (props: AccordionProps & { slots: AccordionSlots & { root: 'div' } }): React.JSX.Element;
   // An explicit root-slot as selects the terminal or restores the Paper route.
   <
     R extends ConfiguredAccordionRoot = typeof View,
@@ -293,9 +295,11 @@ export interface AccordionSummaryRootSlotProps extends Omit<ButtonBaseProps, 'ch
   theme?: Theme | undefined;
 }
 export interface AccordionSummarySlots {
-  root?: React.ComponentType<AccordionSummaryRootSlotProps>;
-  content?: React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>>;
-  expandIconWrapper?: React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>>;
+  root?: React.ComponentType<AccordionSummaryRootSlotProps> | 'div';
+  content?: React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>> | 'div';
+  expandIconWrapper?:
+    | React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>>
+    | 'div';
 }
 export interface AccordionSummarySlotsAndSlotProps {
   slots?: AccordionSummarySlots;
@@ -353,15 +357,37 @@ export type AccordionSummaryProps<
         component?: (typeof Pressable extends R ? ConfiguredSummaryRoot : R) | undefined;
       };
 
+type AccordionSummaryDivSlotProps = Omit<AccordionSummaryProps, 'as' | 'slotProps'> & {
+  as?: ConfiguredSummaryRoot | undefined;
+  slots: AccordionSummarySlots & { root: 'div' };
+  slotProps?: Omit<NonNullable<AccordionSummarySlotsAndSlotProps['slotProps']>, 'root'> & {
+    root?: SlotProps<
+      Omit<AccordionSummaryRootSlotProps, 'component'> &
+        AccordionSummaryRootSlotPropsOverrides & {
+          component?: ConfiguredSummaryRoot | undefined;
+        },
+      AccordionSummaryOwnerState
+    >;
+  };
+};
 type OrdinarySummaryProps = Omit<AccordionSummaryProps, 'component'> & { component?: undefined };
 // An ordinary branch of a conditional spread cannot satisfy a custom root's props.
 type InferredSummaryProps<P extends AccordionSummaryProps> = P extends unknown
-  ? [NonNullable<P['component']>] extends [never]
-    ? OrdinarySummaryProps
-    : NonNullable<P['component']> extends infer R extends AccordionRoot
-      ? AccordionSummaryProps<R>
-      : never
+  ? P extends { slots: { root: 'div' } }
+    ? AccordionSummaryDivSlotProps
+    : [NonNullable<P['component']>] extends [never]
+      ? OrdinarySummaryProps
+      : NonNullable<P['component']> extends infer R extends AccordionRoot
+        ? AccordionSummaryProps<R>
+        : never
   : never;
+// An inline slot literal can widen inference to the full public props type.
+// Only that fallback needs a second check of the independently inferred component.
+type ContextualSummaryRootProps<P, C> = AccordionSummaryProps extends P
+  ? C extends AccordionRoot
+    ? AccordionSummaryProps<C> | OrdinarySummaryProps
+    : unknown
+  : unknown;
 type KeysOf<T> = T extends unknown ? keyof T : never;
 type InferredSummaryKeys<P extends AccordionSummaryProps> = P extends unknown
   ? KeysOf<InferredSummaryProps<P>>
@@ -369,6 +395,8 @@ type InferredSummaryKeys<P extends AccordionSummaryProps> = P extends unknown
 
 export interface NativeAccordionSummaryComponent
   extends Omit<React.ForwardRefExoticComponent<AccordionSummaryProps>, never> {
+  // Selecting a literal slot keeps the Summary view even when terminal options are present.
+  (props: AccordionSummaryDivSlotProps): React.JSX.Element;
   // Infer the selected root from component and preserve its required native props.
   <R extends AccordionRoot = typeof Pressable>(
     props: AccordionSummaryProps<NoInfer<R>> & {
@@ -376,11 +404,11 @@ export interface NativeAccordionSummaryComponent
     },
   ): React.JSX.Element;
   (props: OrdinarySummaryProps): React.JSX.Element;
-  // Expose native configured roots to theme and styled props extraction without
-  // a broad callable fallback that could ignore a root-specific prop on a spread.
-  <P extends AccordionSummaryProps>(
-    props: P &
-      NoInfer<InferredSummaryProps<P>> &
+  // Infer the configured component separately so contextual slot literals cannot
+  // widen the props object enough to lose the component's required data.
+  <P extends AccordionSummaryProps, C extends ConfiguredSummaryRoot | undefined>(
+    props: P & { component?: C | P['component'] } & NoInfer<InferredSummaryProps<P>> &
+      NoInfer<ContextualSummaryRootProps<P, C>> &
       Record<Exclude<keyof P, NoInfer<InferredSummaryKeys<P>>>, never>,
   ): React.JSX.Element;
 }

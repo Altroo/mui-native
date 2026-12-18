@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "61373b4582286b263aa583f810eecabf4f1145174acd447651d78f1a0bc26b72",
+  "nativeSourceSha256": "db9ac2fd836141b982aff8cbf191703a319002ff47468eb97ff8ddebffed6c95",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -35218,7 +35218,7 @@
           "module": "@altroo/mui-native:src/accordionTypes.ts",
           "name": "AccordionSummaryRootSlotProps",
           "kind": "type",
-          "line": 287
+          "line": 289
         }
       ]
     },
@@ -35999,7 +35999,7 @@
           "module": "@altroo/mui-native:src/accordionTypes.ts",
           "name": "NativeAccordionSummaryComponent",
           "kind": "type",
-          "line": 370
+          "line": 396
         }
       ]
     },
@@ -38245,7 +38245,7 @@
         {
           "name": "AccordionOwnerState",
           "file": "src/accordionTypes.ts",
-          "line": 279,
+          "line": 281,
           "package": "@altroo/mui-native"
         }
       ]
@@ -38631,7 +38631,7 @@
         {
           "name": "AccordionOwnerState",
           "file": "src/accordionTypes.ts",
-          "line": 279,
+          "line": 281,
           "package": "@altroo/mui-native"
         }
       ]
@@ -38966,7 +38966,7 @@
         {
           "name": "AccordionActionsProps",
           "file": "src/accordionTypes.ts",
-          "line": 404,
+          "line": 432,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39045,7 +39045,7 @@
         {
           "name": "AccordionActionsProps",
           "file": "src/accordionTypes.ts",
-          "line": 404,
+          "line": 432,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39237,7 +39237,7 @@
         {
           "name": "AccordionDetailsProps",
           "file": "src/accordionTypes.ts",
-          "line": 396,
+          "line": 424,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39303,7 +39303,7 @@
         {
           "name": "AccordionDetailsProps",
           "file": "src/accordionTypes.ts",
-          "line": 396,
+          "line": 424,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39462,7 +39462,7 @@
         {
           "name": "AccordionSummarySlots",
           "file": "src/accordionTypes.ts",
-          "line": 295,
+          "line": 297,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39479,7 +39479,7 @@
         {
           "name": "AccordionSummaryRootSlotPropsOverrides",
           "file": "src/accordionTypes.ts",
-          "line": 284,
+          "line": 286,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39496,7 +39496,7 @@
         {
           "name": "AccordionSummaryContentSlotPropsOverrides",
           "file": "src/accordionTypes.ts",
-          "line": 285,
+          "line": 287,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39513,7 +39513,7 @@
         {
           "name": "AccordionSummaryExpandIconWrapperSlotPropsOverrides",
           "file": "src/accordionTypes.ts",
-          "line": 286,
+          "line": 288,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39540,7 +39540,7 @@
         {
           "name": "AccordionSummarySlotsAndSlotProps",
           "file": "src/accordionTypes.ts",
-          "line": 300,
+          "line": 304,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39604,13 +39604,13 @@
         {
           "name": "AccordionSummaryOwnProps",
           "file": "src/accordionTypes.ts",
-          "line": 319,
+          "line": 323,
           "package": "@altroo/mui-native"
         },
         {
           "name": "AccordionSummaryProps",
           "file": "src/accordionTypes.ts",
-          "line": 342,
+          "line": 346,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39633,7 +39633,7 @@
         {
           "name": "AccordionSummaryTypeMap",
           "file": "src/accordionTypes.ts",
-          "line": 335,
+          "line": 339,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39653,7 +39653,7 @@
         {
           "name": "AccordionSummaryOwnerState",
           "file": "src/accordionTypes.ts",
-          "line": 387,
+          "line": 415,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39690,7 +39690,7 @@
         {
           "name": "AccordionSummaryProps",
           "file": "src/accordionTypes.ts",
-          "line": 342,
+          "line": 346,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39749,7 +39749,7 @@
         {
           "name": "AccordionSummarySlots",
           "file": "src/accordionTypes.ts",
-          "line": 295,
+          "line": 297,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39766,7 +39766,7 @@
         {
           "name": "AccordionSummaryRootSlotPropsOverrides",
           "file": "src/accordionTypes.ts",
-          "line": 284,
+          "line": 286,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39783,7 +39783,7 @@
         {
           "name": "AccordionSummaryContentSlotPropsOverrides",
           "file": "src/accordionTypes.ts",
-          "line": 285,
+          "line": 287,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39800,7 +39800,7 @@
         {
           "name": "AccordionSummaryExpandIconWrapperSlotPropsOverrides",
           "file": "src/accordionTypes.ts",
-          "line": 286,
+          "line": 288,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39827,7 +39827,7 @@
         {
           "name": "AccordionSummarySlotsAndSlotProps",
           "file": "src/accordionTypes.ts",
-          "line": 300,
+          "line": 304,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39891,13 +39891,13 @@
         {
           "name": "AccordionSummaryOwnProps",
           "file": "src/accordionTypes.ts",
-          "line": 319,
+          "line": 323,
           "package": "@altroo/mui-native"
         },
         {
           "name": "AccordionSummaryProps",
           "file": "src/accordionTypes.ts",
-          "line": 342,
+          "line": 346,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39920,7 +39920,7 @@
         {
           "name": "AccordionSummaryTypeMap",
           "file": "src/accordionTypes.ts",
-          "line": 335,
+          "line": 339,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39940,7 +39940,7 @@
         {
           "name": "AccordionSummaryOwnerState",
           "file": "src/accordionTypes.ts",
-          "line": 387,
+          "line": 415,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39977,7 +39977,7 @@
         {
           "name": "AccordionSummaryProps",
           "file": "src/accordionTypes.ts",
-          "line": 342,
+          "line": 346,
           "package": "@altroo/mui-native"
         }
       ]
@@ -182758,10 +182758,10 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
-          "declaration": "component?: React.ComponentType<any>;",
+          "declaration": "component?: React.ComponentType<any> | 'div';",
           "line": 233,
           "kind": "property",
-          "type": "React.ComponentType<any>"
+          "type": "React.ComponentType<any> | 'div'"
         },
         {
           "name": "base",
@@ -182820,7 +182820,7 @@
     {
       "name": "NativeAccordionDetailsComponent",
       "file": "src/accordion.tsx",
-      "line": 1694,
+      "line": 1725,
       "kind": "type",
       "members": [
         {
@@ -182830,7 +182830,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionDetailsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;",
-          "line": 1701,
+          "line": 1732,
           "kind": "signature",
           "type": "(props: AccordionDetailsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;"
         }
@@ -182850,7 +182850,7 @@
     {
       "name": "NativeAccordionActionsComponent",
       "file": "src/accordion.tsx",
-      "line": 1794,
+      "line": 1825,
       "kind": "type",
       "members": [
         {
@@ -182860,7 +182860,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;",
-          "line": 1798,
+          "line": 1829,
           "kind": "signature",
           "type": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;"
         }
@@ -183783,10 +183783,10 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
-          "declaration": "root?: React.ComponentType<AccordionRootSlotProps>;",
+          "declaration": "root?: React.ComponentType<AccordionRootSlotProps> | 'div';",
           "line": 45,
           "kind": "slot",
-          "type": "React.ComponentType<AccordionRootSlotProps>"
+          "type": "React.ComponentType<AccordionRootSlotProps> | 'div'"
         },
         {
           "name": "heading",
@@ -183794,10 +183794,10 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
-          "declaration": "heading?: React.ComponentType<NativeAccordionSlotProps>;",
+          "declaration": "heading?: React.ComponentType<NativeAccordionSlotProps> | 'div';",
           "line": 46,
           "kind": "slot",
-          "type": "React.ComponentType<NativeAccordionSlotProps>"
+          "type": "React.ComponentType<NativeAccordionSlotProps> | 'div'"
         },
         {
           "name": "transition",
@@ -183816,10 +183816,10 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
-          "declaration": "region?: React.ComponentType<NativeAccordionSlotProps>;",
+          "declaration": "region?: React.ComponentType<NativeAccordionSlotProps> | 'div';",
           "line": 48,
           "kind": "slot",
-          "type": "React.ComponentType<NativeAccordionSlotProps>"
+          "type": "React.ComponentType<NativeAccordionSlotProps> | 'div'"
         }
       ],
       "references": [
@@ -184657,8 +184657,19 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
-          "declaration": "<\n    R extends ConfiguredAccordionRoot = typeof View,\n    A extends AccordionRoot = R,\n    S extends AccordionSlotOptions = AccordionSlotOptions,\n  >(\n    props: AccordionOwnProps & {\n      component?: R | undefined;\n      as?: A | undefined;\n      slotProps?: S;\n    } & AccordionRootRoute<NoInfer<R>, A, AccordionRootSlot<NoInfer<S>>>,\n  ): React.JSX.Element;",
+          "declaration": "(props: AccordionProps & { slots: AccordionSlots & { root: 'div' } }): React.JSX.Element;",
           "line": 251,
+          "kind": "signature",
+          "type": "(props: AccordionProps & { slots: AccordionSlots & { root: 'div' } }): React.JSX.Element;"
+        },
+        {
+          "name": "[[call]]",
+          "optional": false,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSCallSignatureDeclaration",
+          "declaration": "<\n    R extends ConfiguredAccordionRoot = typeof View,\n    A extends AccordionRoot = R,\n    S extends AccordionSlotOptions = AccordionSlotOptions,\n  >(\n    props: AccordionOwnProps & {\n      component?: R | undefined;\n      as?: A | undefined;\n      slotProps?: S;\n    } & AccordionRootRoute<NoInfer<R>, A, AccordionRootSlot<NoInfer<S>>>,\n  ): React.JSX.Element;",
+          "line": 253,
           "kind": "signature",
           "type": "<\n    R extends ConfiguredAccordionRoot = typeof View,\n    A extends AccordionRoot = R,\n    S extends AccordionSlotOptions = AccordionSlotOptions,\n  >(\n    props: AccordionOwnProps & {\n      component?: R | undefined;\n      as?: A | undefined;\n      slotProps?: S;\n    } & AccordionRootRoute<NoInfer<R>, A, AccordionRootSlot<NoInfer<S>>>,\n  ): React.JSX.Element;"
         },
@@ -184669,7 +184680,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "<P extends AccordionProps>(\n    props: P &\n      NoInfer<InferredAccordionNativeProps<P>> &\n      Record<\n        Exclude<\n          keyof P,\n          | keyof AccordionOwnProps\n          | 'component'\n          | NoInfer<AccordionRootKeys<InferredAccordionNativeProps<P>>>\n        >,\n        never\n      >,\n  ): React.JSX.Element;",
-          "line": 264,
+          "line": 266,
           "kind": "signature",
           "type": "<P extends AccordionProps>(\n    props: P &\n      NoInfer<InferredAccordionNativeProps<P>> &\n      Record<\n        Exclude<\n          keyof P,\n          | keyof AccordionOwnProps\n          | 'component'\n          | NoInfer<AccordionRootKeys<InferredAccordionNativeProps<P>>>\n        >,\n        never\n      >,\n  ): React.JSX.Element;"
         },
@@ -184680,7 +184691,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "displayName?: string | undefined;",
-          "line": 277,
+          "line": 279,
           "kind": "property",
           "type": "string | undefined"
         }
@@ -184694,6 +184705,7 @@
         "AccordionRootRoute",
         "AccordionRootSlot",
         "AccordionSlotOptions",
+        "AccordionSlots",
         "ConfiguredAccordionRoot",
         "Exclude",
         "InferredAccordionNativeProps",
@@ -184710,7 +184722,7 @@
     {
       "name": "AccordionOwnerState",
       "file": "src/accordionTypes.ts",
-      "line": 279,
+      "line": 281,
       "kind": "type",
       "members": [
         {
@@ -184720,7 +184732,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "expanded: boolean;",
-          "line": 280,
+          "line": 282,
           "kind": "property",
           "type": "boolean"
         },
@@ -184731,7 +184743,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disabled: boolean;",
-          "line": 281,
+          "line": 283,
           "kind": "property",
           "type": "boolean"
         },
@@ -184742,7 +184754,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableGutters: boolean;",
-          "line": 282,
+          "line": 284,
           "kind": "property",
           "type": "boolean"
         }
@@ -184756,7 +184768,7 @@
     {
       "name": "AccordionSummaryRootSlotPropsOverrides",
       "file": "src/accordionTypes.ts",
-      "line": 284,
+      "line": 286,
       "kind": "type",
       "members": [],
       "references": [],
@@ -184766,7 +184778,7 @@
     {
       "name": "AccordionSummaryContentSlotPropsOverrides",
       "file": "src/accordionTypes.ts",
-      "line": 285,
+      "line": 287,
       "kind": "type",
       "members": [],
       "references": [],
@@ -184776,7 +184788,7 @@
     {
       "name": "AccordionSummaryExpandIconWrapperSlotPropsOverrides",
       "file": "src/accordionTypes.ts",
-      "line": 286,
+      "line": 288,
       "kind": "type",
       "members": [],
       "references": [],
@@ -184786,7 +184798,7 @@
     {
       "name": "AccordionSummaryRootSlotProps",
       "file": "src/accordionTypes.ts",
-      "line": 287,
+      "line": 289,
       "kind": "type",
       "members": [
         {
@@ -184796,7 +184808,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 288,
+          "line": 290,
           "kind": "slot",
           "type": "string | undefined"
         },
@@ -184807,7 +184819,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focusVisibleClassName?: string | undefined;",
-          "line": 289,
+          "line": 291,
           "kind": "slot",
           "type": "string | undefined"
         },
@@ -184818,7 +184830,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "children?: React.ReactNode;",
-          "line": 290,
+          "line": 292,
           "kind": "slot",
           "type": "React.ReactNode"
         },
@@ -184829,7 +184841,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ownerState?: AccordionSummaryOwnerState;",
-          "line": 291,
+          "line": 293,
           "kind": "slot",
           "type": "AccordionSummaryOwnerState"
         },
@@ -184840,7 +184852,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "as?: React.ComponentType<any> | 'div' | undefined;",
-          "line": 292,
+          "line": 294,
           "kind": "slot",
           "type": "React.ComponentType<any> | 'div' | undefined"
         },
@@ -184851,7 +184863,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "theme?: Theme | undefined;",
-          "line": 293,
+          "line": 295,
           "kind": "slot",
           "type": "Theme | undefined"
         }
@@ -184870,7 +184882,7 @@
     {
       "name": "AccordionSummarySlots",
       "file": "src/accordionTypes.ts",
-      "line": 295,
+      "line": 297,
       "kind": "type",
       "members": [
         {
@@ -184879,10 +184891,10 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
-          "declaration": "root?: React.ComponentType<AccordionSummaryRootSlotProps>;",
-          "line": 296,
+          "declaration": "root?: React.ComponentType<AccordionSummaryRootSlotProps> | 'div';",
+          "line": 298,
           "kind": "slot",
-          "type": "React.ComponentType<AccordionSummaryRootSlotProps>"
+          "type": "React.ComponentType<AccordionSummaryRootSlotProps> | 'div'"
         },
         {
           "name": "content",
@@ -184890,10 +184902,10 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
-          "declaration": "content?: React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>>;",
-          "line": 297,
+          "declaration": "content?: React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>> | 'div';",
+          "line": 299,
           "kind": "slot",
-          "type": "React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>>"
+          "type": "React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>> | 'div'"
         },
         {
           "name": "expandIconWrapper",
@@ -184901,10 +184913,10 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
-          "declaration": "expandIconWrapper?: React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>>;",
-          "line": 298,
+          "declaration": "expandIconWrapper?:\n    | React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>>\n    | 'div';",
+          "line": 300,
           "kind": "slot",
-          "type": "React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>>"
+          "type": "| React.ComponentType<NativeAccordionSlotProps<AccordionSummaryOwnerState>>\n    | 'div'"
         }
       ],
       "references": [
@@ -184919,7 +184931,7 @@
     {
       "name": "AccordionSummarySlotsAndSlotProps",
       "file": "src/accordionTypes.ts",
-      "line": 300,
+      "line": 304,
       "kind": "type",
       "members": [
         {
@@ -184929,7 +184941,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slots?: AccordionSummarySlots;",
-          "line": 301,
+          "line": 305,
           "kind": "slot",
           "type": "AccordionSummarySlots"
         },
@@ -184940,7 +184952,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slotProps?: {\n    root?: SlotProps<\n      AccordionSummaryRootSlotProps & AccordionSummaryRootSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >;\n    content?: SlotProps<\n      AccordionInnerSlotProps<AccordionSummaryOwnerState> &\n        AccordionSummaryContentSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >;\n    expandIconWrapper?: SlotProps<\n      AccordionInnerSlotProps<AccordionSummaryOwnerState> &\n        AccordionSummaryExpandIconWrapperSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >;\n  };",
-          "line": 302,
+          "line": 306,
           "kind": "slot",
           "type": "{\n    root?: SlotProps<\n      AccordionSummaryRootSlotProps & AccordionSummaryRootSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >;\n    content?: SlotProps<\n      AccordionInnerSlotProps<AccordionSummaryOwnerState> &\n        AccordionSummaryContentSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >;\n    expandIconWrapper?: SlotProps<\n      AccordionInnerSlotProps<AccordionSummaryOwnerState> &\n        AccordionSummaryExpandIconWrapperSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >;\n  }"
         },
@@ -184951,7 +184963,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root?: SlotProps<\n      AccordionSummaryRootSlotProps & AccordionSummaryRootSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >;",
-          "line": 303,
+          "line": 307,
           "kind": "slot",
           "type": "SlotProps<\n      AccordionSummaryRootSlotProps & AccordionSummaryRootSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >"
         },
@@ -184962,7 +184974,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "content?: SlotProps<\n      AccordionInnerSlotProps<AccordionSummaryOwnerState> &\n        AccordionSummaryContentSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >;",
-          "line": 307,
+          "line": 311,
           "kind": "slot",
           "type": "SlotProps<\n      AccordionInnerSlotProps<AccordionSummaryOwnerState> &\n        AccordionSummaryContentSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >"
         },
@@ -184973,7 +184985,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "expandIconWrapper?: SlotProps<\n      AccordionInnerSlotProps<AccordionSummaryOwnerState> &\n        AccordionSummaryExpandIconWrapperSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >;",
-          "line": 312,
+          "line": 316,
           "kind": "slot",
           "type": "SlotProps<\n      AccordionInnerSlotProps<AccordionSummaryOwnerState> &\n        AccordionSummaryExpandIconWrapperSlotPropsOverrides,\n      AccordionSummaryOwnerState\n    >"
         }
@@ -184994,7 +185006,7 @@
     {
       "name": "AccordionSummaryOwnProps",
       "file": "src/accordionTypes.ts",
-      "line": 319,
+      "line": 323,
       "kind": "type",
       "members": [
         {
@@ -185004,7 +185016,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "as?: AccordionWrapperRoot | 'div' | undefined;",
-          "line": 320,
+          "line": 324,
           "kind": "property",
           "type": "AccordionWrapperRoot | 'div' | undefined"
         },
@@ -185015,7 +185027,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<AccordionSummaryClasses> | undefined;",
-          "line": 321,
+          "line": 325,
           "kind": "property",
           "type": "Partial<AccordionSummaryClasses> | undefined"
         },
@@ -185026,7 +185038,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 322,
+          "line": 326,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -185037,7 +185049,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focusVisibleClassName?: string | undefined;",
-          "line": 323,
+          "line": 327,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -185048,7 +185060,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "expandIcon?: React.ReactNode;",
-          "line": 324,
+          "line": 328,
           "kind": "property",
           "type": "React.ReactNode"
         },
@@ -185059,7 +185071,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "'aria-controls'?: string | undefined;",
-          "line": 325,
+          "line": 329,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -185070,7 +185082,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "theme?: Theme | undefined;",
-          "line": 326,
+          "line": 330,
           "kind": "property",
           "type": "Theme | undefined"
         }
@@ -185089,7 +185101,7 @@
     {
       "name": "ConfiguredSummaryRoot",
       "file": "src/accordionTypes.ts",
-      "line": 328,
+      "line": 332,
       "kind": "type",
       "members": [],
       "references": [
@@ -185104,7 +185116,7 @@
     {
       "name": "AccordionSummaryBaseProps",
       "file": "src/accordionTypes.ts",
-      "line": 331,
+      "line": 335,
       "kind": "type",
       "members": [
         {
@@ -185114,7 +185126,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "children?: React.ReactNode;",
-          "line": 333,
+          "line": 337,
           "kind": "property",
           "type": "React.ReactNode"
         }
@@ -185131,7 +185143,7 @@
     {
       "name": "AccordionSummaryTypeMap",
       "file": "src/accordionTypes.ts",
-      "line": 335,
+      "line": 339,
       "kind": "type",
       "members": [
         {
@@ -185141,7 +185153,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "props: AdditionalProps & AccordionSummaryBaseProps;",
-          "line": 339,
+          "line": 343,
           "kind": "property",
           "type": "AdditionalProps & AccordionSummaryBaseProps"
         },
@@ -185152,7 +185164,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "defaultComponent: NativeRoot<RootComponent>;",
-          "line": 340,
+          "line": 344,
           "kind": "property",
           "type": "NativeRoot<RootComponent>"
         }
@@ -185170,7 +185182,7 @@
     {
       "name": "AccordionSummaryProps",
       "file": "src/accordionTypes.ts",
-      "line": 342,
+      "line": 346,
       "kind": "type",
       "members": [],
       "references": [
@@ -185187,9 +185199,86 @@
       "package": "@altroo/mui-native"
     },
     {
+      "name": "AccordionSummaryDivSlotProps",
+      "file": "src/accordionTypes.ts",
+      "line": 360,
+      "kind": "type",
+      "members": [
+        {
+          "name": "as",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "as?: ConfiguredSummaryRoot | undefined;",
+          "line": 361,
+          "kind": "slot",
+          "type": "ConfiguredSummaryRoot | undefined"
+        },
+        {
+          "name": "slots",
+          "optional": false,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "slots: AccordionSummarySlots & { root: 'div' };",
+          "line": 362,
+          "kind": "slot",
+          "type": "AccordionSummarySlots & { root: 'div' }"
+        },
+        {
+          "name": "slots.root",
+          "optional": false,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "root: 'div'",
+          "line": 362,
+          "kind": "slot",
+          "type": "'div'"
+        },
+        {
+          "name": "slotProps",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "slotProps?: Omit<NonNullable<AccordionSummarySlotsAndSlotProps['slotProps']>, 'root'> & {\n    root?: SlotProps<\n      Omit<AccordionSummaryRootSlotProps, 'component'> &\n        AccordionSummaryRootSlotPropsOverrides & {\n          component?: ConfiguredSummaryRoot | undefined;\n        },\n      AccordionSummaryOwnerState\n    >;\n  };",
+          "line": 363,
+          "kind": "slot",
+          "type": "Omit<NonNullable<AccordionSummarySlotsAndSlotProps['slotProps']>, 'root'> & {\n    root?: SlotProps<\n      Omit<AccordionSummaryRootSlotProps, 'component'> &\n        AccordionSummaryRootSlotPropsOverrides & {\n          component?: ConfiguredSummaryRoot | undefined;\n        },\n      AccordionSummaryOwnerState\n    >;\n  }"
+        },
+        {
+          "name": "slotProps.root",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "root?: SlotProps<\n      Omit<AccordionSummaryRootSlotProps, 'component'> &\n        AccordionSummaryRootSlotPropsOverrides & {\n          component?: ConfiguredSummaryRoot | undefined;\n        },\n      AccordionSummaryOwnerState\n    >;",
+          "line": 364,
+          "kind": "slot",
+          "type": "SlotProps<\n      Omit<AccordionSummaryRootSlotProps, 'component'> &\n        AccordionSummaryRootSlotPropsOverrides & {\n          component?: ConfiguredSummaryRoot | undefined;\n        },\n      AccordionSummaryOwnerState\n    >"
+        }
+      ],
+      "references": [
+        "AccordionSummaryOwnerState",
+        "AccordionSummaryProps",
+        "AccordionSummaryRootSlotProps",
+        "AccordionSummaryRootSlotPropsOverrides",
+        "AccordionSummarySlots",
+        "AccordionSummarySlotsAndSlotProps",
+        "ConfiguredSummaryRoot",
+        "NonNullable",
+        "Omit",
+        "SlotProps"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
       "name": "OrdinarySummaryProps",
       "file": "src/accordionTypes.ts",
-      "line": 356,
+      "line": 373,
       "kind": "type",
       "members": [
         {
@@ -185199,7 +185288,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: undefined",
-          "line": 356,
+          "line": 373,
           "kind": "property",
           "type": "undefined"
         }
@@ -185214,11 +185303,12 @@
     {
       "name": "InferredSummaryProps",
       "file": "src/accordionTypes.ts",
-      "line": 358,
+      "line": 375,
       "kind": "type",
       "members": [],
       "references": [
         "AccordionRoot",
+        "AccordionSummaryDivSlotProps",
         "AccordionSummaryProps",
         "NonNullable",
         "OrdinarySummaryProps",
@@ -185229,9 +185319,25 @@
       "package": "@altroo/mui-native"
     },
     {
+      "name": "ContextualSummaryRootProps",
+      "file": "src/accordionTypes.ts",
+      "line": 386,
+      "kind": "type",
+      "members": [],
+      "references": [
+        "AccordionRoot",
+        "AccordionSummaryProps",
+        "C",
+        "OrdinarySummaryProps",
+        "P"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
       "name": "KeysOf",
       "file": "src/accordionTypes.ts",
-      "line": 365,
+      "line": 391,
       "kind": "type",
       "members": [],
       "references": [
@@ -185243,7 +185349,7 @@
     {
       "name": "InferredSummaryKeys",
       "file": "src/accordionTypes.ts",
-      "line": 366,
+      "line": 392,
       "kind": "type",
       "members": [],
       "references": [
@@ -185258,7 +185364,7 @@
     {
       "name": "NativeAccordionSummaryComponent",
       "file": "src/accordionTypes.ts",
-      "line": 370,
+      "line": 396,
       "kind": "type",
       "members": [
         {
@@ -185267,8 +185373,19 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
+          "declaration": "(props: AccordionSummaryDivSlotProps): React.JSX.Element;",
+          "line": 399,
+          "kind": "signature",
+          "type": "(props: AccordionSummaryDivSlotProps): React.JSX.Element;"
+        },
+        {
+          "name": "[[call]]",
+          "optional": false,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSCallSignatureDeclaration",
           "declaration": "<R extends AccordionRoot = typeof Pressable>(\n    props: AccordionSummaryProps<NoInfer<R>> & {\n      component?: (R & NativeRoot<NoInfer<R>>) | undefined;\n    },\n  ): React.JSX.Element;",
-          "line": 373,
+          "line": 401,
           "kind": "signature",
           "type": "<R extends AccordionRoot = typeof Pressable>(\n    props: AccordionSummaryProps<NoInfer<R>> & {\n      component?: (R & NativeRoot<NoInfer<R>>) | undefined;\n    },\n  ): React.JSX.Element;"
         },
@@ -185279,7 +185396,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: OrdinarySummaryProps): React.JSX.Element;",
-          "line": 378,
+          "line": 406,
           "kind": "signature",
           "type": "(props: OrdinarySummaryProps): React.JSX.Element;"
         },
@@ -185289,15 +185406,19 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
-          "declaration": "<P extends AccordionSummaryProps>(\n    props: P &\n      NoInfer<InferredSummaryProps<P>> &\n      Record<Exclude<keyof P, NoInfer<InferredSummaryKeys<P>>>, never>,\n  ): React.JSX.Element;",
-          "line": 381,
+          "declaration": "<P extends AccordionSummaryProps, C extends ConfiguredSummaryRoot | undefined>(\n    props: P & { component?: C | P['component'] } & NoInfer<InferredSummaryProps<P>> &\n      NoInfer<ContextualSummaryRootProps<P, C>> &\n      Record<Exclude<keyof P, NoInfer<InferredSummaryKeys<P>>>, never>,\n  ): React.JSX.Element;",
+          "line": 409,
           "kind": "signature",
-          "type": "<P extends AccordionSummaryProps>(\n    props: P &\n      NoInfer<InferredSummaryProps<P>> &\n      Record<Exclude<keyof P, NoInfer<InferredSummaryKeys<P>>>, never>,\n  ): React.JSX.Element;"
+          "type": "<P extends AccordionSummaryProps, C extends ConfiguredSummaryRoot | undefined>(\n    props: P & { component?: C | P['component'] } & NoInfer<InferredSummaryProps<P>> &\n      NoInfer<ContextualSummaryRootProps<P, C>> &\n      Record<Exclude<keyof P, NoInfer<InferredSummaryKeys<P>>>, never>,\n  ): React.JSX.Element;"
         }
       ],
       "references": [
         "AccordionRoot",
+        "AccordionSummaryDivSlotProps",
         "AccordionSummaryProps",
+        "C",
+        "ConfiguredSummaryRoot",
+        "ContextualSummaryRootProps",
         "Exclude",
         "InferredSummaryKeys",
         "InferredSummaryProps",
@@ -185317,7 +185438,7 @@
     {
       "name": "AccordionSummaryOwnerState",
       "file": "src/accordionTypes.ts",
-      "line": 387,
+      "line": 415,
       "kind": "type",
       "members": [
         {
@@ -185327,7 +185448,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "expanded?: boolean | undefined;",
-          "line": 389,
+          "line": 417,
           "kind": "property",
           "type": "boolean | undefined"
         },
@@ -185338,7 +185459,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disabled: boolean;",
-          "line": 390,
+          "line": 418,
           "kind": "property",
           "type": "boolean"
         },
@@ -185349,7 +185470,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableGutters?: boolean | undefined;",
-          "line": 391,
+          "line": 419,
           "kind": "property",
           "type": "boolean | undefined"
         }
@@ -185364,7 +185485,7 @@
     {
       "name": "AccordionWrapperRoot",
       "file": "src/accordionTypes.ts",
-      "line": 393,
+      "line": 421,
       "kind": "type",
       "members": [],
       "references": [
@@ -185379,7 +185500,7 @@
     {
       "name": "AccordionDetailsProps",
       "file": "src/accordionTypes.ts",
-      "line": 396,
+      "line": 424,
       "kind": "type",
       "members": [
         {
@@ -185389,7 +185510,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<AccordionDetailsClasses> | undefined;",
-          "line": 397,
+          "line": 425,
           "kind": "property",
           "type": "Partial<AccordionDetailsClasses> | undefined"
         },
@@ -185400,7 +185521,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 398,
+          "line": 426,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -185411,7 +185532,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps | undefined;",
-          "line": 399,
+          "line": 427,
           "kind": "property",
           "type": "SxProps | undefined"
         },
@@ -185422,7 +185543,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: AccordionWrapperRoot | undefined;",
-          "line": 400,
+          "line": 428,
           "kind": "property",
           "type": "AccordionWrapperRoot | undefined"
         },
@@ -185433,7 +185554,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "as?: AccordionWrapperRoot | 'div' | undefined;",
-          "line": 401,
+          "line": 429,
           "kind": "property",
           "type": "AccordionWrapperRoot | 'div' | undefined"
         },
@@ -185444,7 +185565,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "theme?: Theme | undefined;",
-          "line": 402,
+          "line": 430,
           "kind": "property",
           "type": "Theme | undefined"
         }
@@ -185464,7 +185585,7 @@
     {
       "name": "AccordionActionsProps",
       "file": "src/accordionTypes.ts",
-      "line": 404,
+      "line": 432,
       "kind": "type",
       "members": [
         {
@@ -185474,7 +185595,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: React.ComponentType<any> | undefined;",
-          "line": 405,
+          "line": 433,
           "kind": "property",
           "type": "React.ComponentType<any> | undefined"
         },
@@ -185485,7 +185606,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "as?: AccordionWrapperRoot | 'div' | undefined;",
-          "line": 406,
+          "line": 434,
           "kind": "property",
           "type": "AccordionWrapperRoot | 'div' | undefined"
         },
@@ -185496,7 +185617,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "theme?: Theme | undefined;",
-          "line": 407,
+          "line": 435,
           "kind": "property",
           "type": "Theme | undefined"
         },
@@ -185507,7 +185628,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<AccordionActionsClasses> | undefined;",
-          "line": 408,
+          "line": 436,
           "kind": "property",
           "type": "Partial<AccordionActionsClasses> | undefined"
         },
@@ -185518,7 +185639,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 409,
+          "line": 437,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -185529,7 +185650,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableSpacing?: boolean | undefined;",
-          "line": 410,
+          "line": 438,
           "kind": "property",
           "type": "boolean | undefined"
         }

@@ -9,6 +9,7 @@ import {
   type ViewProps,
 } from 'react-native';
 import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
+import { NativePressable } from '@altroo/mui-native-host';
 import {
   Accordion,
   AccordionActions,
@@ -380,6 +381,164 @@ test.each(['as', 'component'] as const)(
     expect(screen.getByTestId('replacement-region').type).toBe('View');
     expect(screen.getByTestId('replacement-content')).toHaveTextContent('Summary');
     expect(screen.getByTestId('replacement-icon')).toHaveTextContent('Expand');
+  },
+);
+
+test.each(['heading', 'region', 'content', 'expandIconWrapper'] as const)(
+  'the div replacement for %s keeps inline style and the outer cascade',
+  (slot) => {
+    const panelSlot = slot === 'heading' || slot === 'region';
+    const name = panelSlot ? 'MuiAccordion' : 'MuiAccordionSummary';
+    const terminal = jest.fn(() => <View />);
+    const theme = createTheme({
+      motion: { reducedMotion: 'always' },
+      components: { [name]: { styleOverrides: { [slot]: { paddingLeft: 127 } } } },
+    });
+    const replacement = {
+      slots: { [slot]: 'div' },
+      slotProps: {
+        [slot]: {
+          id: 'div-replacement-id',
+          testID: 'div-replacement',
+          component: terminal,
+          style: { paddingRight: 13 },
+        },
+      },
+    };
+    render(
+      <ThemeProvider theme={theme}>
+        <Accordion defaultExpanded {...(panelSlot ? replacement : {})}>
+          <AccordionSummary expandIcon="Expand" {...(panelSlot ? {} : replacement)}>
+            Summary
+          </AccordionSummary>
+          <View />
+        </Accordion>
+      </ThemeProvider>,
+    );
+
+    const view = screen.getByTestId('div-replacement');
+    expect(terminal).not.toHaveBeenCalled();
+    expect(view.type).toBe('View');
+    expect(view.props.nativeID).toBe('div-replacement-id');
+    expect(view).toHaveStyle({ paddingRight: 13 });
+    // The panel root emits this selector independently of its region constructor.
+    if (slot === 'region') expect(view).toHaveStyle({ paddingLeft: 127 });
+    else expect(view).not.toHaveStyle({ paddingLeft: 127 });
+  },
+);
+
+test('div root replacements retain native styles and activate without named constructors', () => {
+  const terminal = jest.fn(() => <View />);
+  const calls: string[] = [];
+  const panelStyle = jest.fn(() => ({ paddingTop: 129 }));
+  const summaryStyle = jest.fn(() => ({ minHeight: 139 }));
+  const baseStyle = jest.fn(() => ({ paddingTop: 149 }));
+  const theme = createTheme({
+    motion: { reducedMotion: 'always' },
+    components: {
+      MuiAccordion: { styleOverrides: { root: panelStyle } },
+      MuiAccordionSummary: { styleOverrides: { root: summaryStyle } },
+      MuiButtonBase: { styleOverrides: { root: baseStyle } },
+    },
+  });
+
+  function scene(disabled = false) {
+    return (
+      <ThemeProvider theme={theme}>
+        <Accordion
+          disabled={disabled}
+          elevation={8}
+          slots={{ root: 'div' }}
+          slotProps={{
+            root: {
+              component: terminal,
+              as: terminal,
+              id: 'replacement-panel',
+              testID: 'div-panel',
+              style: { paddingTop: 7 },
+            },
+          }}
+          onChange={(_, expanded) => calls.push(String(expanded))}
+        >
+          <AccordionSummary
+            slots={{ root: 'div' }}
+            slotProps={{
+              root: {
+                component: terminal,
+                as: terminal,
+                id: 'replacement-summary',
+                testID: 'div-summary',
+                onClick: () => calls.push('slot'),
+                style: ({ pressed }) => ({ minHeight: 39, opacity: pressed ? 0.55 : 1 }),
+              },
+            }}
+            onClick={() => calls.push('summary')}
+          >
+            Summary
+          </AccordionSummary>
+          <View />
+        </Accordion>
+      </ThemeProvider>
+    );
+  }
+
+  const tree = render(scene());
+  const panel = screen.getByTestId('div-panel');
+  const summary = screen.getByTestId('div-summary');
+  expect(panel.type).toBe('View');
+  expect(tree.UNSAFE_getByType(NativePressable)).toBeTruthy();
+  expect(panel.props.nativeID).toBe('replacement-panel');
+  expect(summary.props.nativeID).toBe('replacement-summary');
+  expect(panel.props).not.toHaveProperty('elevation');
+  expect(panel).toHaveStyle({ paddingTop: 7 });
+  expect(summary).toHaveStyle({ minHeight: 39, opacity: 1 });
+  expect(summary).toBeCollapsed();
+  expect(summary.props.nativeFocusable).toBe(false);
+  expect(summary.props.nativeTabIndex).toBe(-1);
+  fireEvent(summary, 'pressIn', { nativeEvent: {} });
+  expect(summary).toHaveStyle({ opacity: 0.55 });
+  fireEvent(summary, 'pressOut', { nativeEvent: {} });
+  fireEvent.press(summary, { nativeEvent: {} });
+  expect(calls).toEqual(['slot', 'true', 'summary']);
+  expect(summary).toBeExpanded();
+  expect(terminal).not.toHaveBeenCalled();
+  expect(panel).not.toHaveStyle({ paddingTop: 129 });
+  expect(summary).not.toHaveStyle({ minHeight: 139 });
+  expect(baseStyle).not.toHaveBeenCalled();
+
+  tree.rerender(scene(true));
+  fireEvent.press(screen.getByTestId('div-summary'), { nativeEvent: {} });
+  expect(calls).toHaveLength(3);
+  expect(screen.getByTestId('div-summary')).toBeDisabled();
+  expect(screen.getByTestId('div-summary').props.nativeFocusable).toBe(false);
+});
+
+test.each([
+  { disabled: false, focusableWhenDisabled: false, focusable: true, tabIndex: 0 },
+  { disabled: true, focusableWhenDisabled: false, focusable: false, tabIndex: -1 },
+  { disabled: true, focusableWhenDisabled: true, focusable: true, tabIndex: 0 },
+])(
+  'direct div Summary uses explicit tabIndex with $disabled / $focusableWhenDisabled',
+  (fixture) => {
+    render(
+      <Accordion disabled={fixture.disabled}>
+        <AccordionSummary
+          slots={{ root: 'div' }}
+          slotProps={{
+            root: {
+              testID: 'focus-replacement',
+              tabIndex: 0,
+              focusableWhenDisabled: fixture.focusableWhenDisabled,
+            },
+          }}
+        >
+          Summary
+        </AccordionSummary>
+      </Accordion>,
+    );
+    const host = screen.getByTestId('focus-replacement');
+    expect(host.props.nativeFocusable).toBe(fixture.focusable);
+    expect(host.props.nativeTabIndex).toBe(fixture.tabIndex);
   },
 );
 

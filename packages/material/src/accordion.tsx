@@ -230,7 +230,7 @@ interface FrameProps {
   slot?: string;
   ownerState: object;
   resolved?: AccordionInnerSlotProps<any>;
-  component?: React.ComponentType<any>;
+  component?: React.ComponentType<any> | 'div';
   base?: SxProps;
   states?: string[];
   overrideKeys?: string[];
@@ -427,7 +427,7 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
       )}
     </Host>
   );
-  if (styledSlot) {
+  if (styledSlot || Component === 'div') {
     delete hostProps.theme;
     // Non-root styled slots forward classes to authored terminals. Physical
     // View/Text hosts consume that metadata locally rather than receiving it.
@@ -700,22 +700,28 @@ const AccordionImpl: React.ForwardRefExoticComponent<
   // An as override replaces the named styled Paper base. A custom root slot
   // owns its own constructor and receives as unchanged, just like useSlot.
   const styledRoot = !slots.root;
-  const Root = (slots.root ??
-    (selectedAs
-      ? typeof selectedAs === 'string'
-        ? View
-        : selectedAs
-      : Paper)) as React.ComponentType<AccordionRootSlotProps>;
+  const divRoot = slots.root === 'div';
+  const rootSlot = divRoot ? View : slots.root;
+  const Root = (rootSlot ??
+    (typeof selectedAs === 'string'
+      ? View
+      : selectedAs || Paper)) as React.ComponentType<AccordionRootSlotProps>;
   const cooperatingRoot = Root === Paper || nativeCooperatingRootTarget(Root) !== undefined;
   const theme = useNativeStyledTheme(rootNativeProps.theme as Theme | undefined),
     parent = useNativeTextContext(),
     { width } = useWindowDimensions();
-  if (styledRoot) {
+  if (styledRoot || divRoot) {
     for (const reserved of ['as', 'theme', 'ownerState']) delete rootNativeProps[reserved];
   } else {
     if (Object.hasOwn(root, 'as')) rootNativeProps.as = rootAs;
     if (Object.hasOwn(root, 'sx') || Object.hasOwn(props, 'sx'))
       rootNativeProps.sx = Object.hasOwn(root, 'sx') ? rootSx : sx;
+  }
+  if (divRoot) {
+    // The plain slot owns only the View props. Paper's configuration stays in ownerState.
+    rootNativeProps.nativeID = rootNativeProps.id ?? rootNativeProps.nativeID;
+    for (const reserved of ['id', 'elevation', 'square', 'variant'])
+      delete rootNativeProps[reserved];
   }
   const [summary, ...body] = React.Children.toArray(children);
   if (
@@ -998,7 +1004,9 @@ const AccordionImpl: React.ForwardRefExoticComponent<
                 <Root
                   {...rootNativeProps}
                   ref={cooperatingRoot ? scopeRef : nativeRef}
-                  {...(leaf && (!styledRoot || Root !== View) ? { component: leaf } : {})}
+                  {...(leaf && !divRoot && (!styledRoot || Root !== View)
+                    ? { component: leaf }
+                    : {})}
                   {...(Root === View ? {} : { className: rootClass })}
                   {...(styledRoot || Root === Paper || Root === View
                     ? {}
@@ -1302,14 +1310,17 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
     ...rootNative
   } = root;
   const styledRoot = !slots.root;
+  const divRoot = slots.root === 'div';
   const hasSlotAs = Object.hasOwn(root, 'as');
   const rootTarget = hasSlotAs ? rootAs : explicitAs;
   const Terminal = (
-    styledRoot && rootTarget
-      ? rootTarget === 'div' || rootTarget === View || rootTarget === Pressable
-        ? NativePressable
-        : rootTarget
-      : undefined
+    divRoot
+      ? NativePressable
+      : styledRoot && rootTarget
+        ? rootTarget === 'div' || rootTarget === View || rootTarget === Pressable
+          ? NativePressable
+          : rootTarget
+        : undefined
   ) as React.ComponentType<AccordionSummaryRootSlotProps> | undefined;
   const terminalCooperates =
     Terminal && (Terminal === Paper || nativeCooperatingRootTarget(Terminal) !== undefined);
@@ -1327,6 +1338,25 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
     ...other,
     ...rootNative,
   };
+  if (divRoot) {
+    // Plain replacements enter keyboard navigation only when configured to do so.
+    const allowFocus = !merged.disabled || merged.focusableWhenDisabled === true;
+    merged.focusable = allowFocus && (merged.focusable ?? merged.tabIndex != null);
+    merged.tabIndex = allowFocus ? (merged.tabIndex ?? (merged.focusable ? 0 : -1)) : -1;
+    // A literal replacement has no ButtonBase constructor or link selection.
+    for (const key of [
+      'action',
+      'autoFocus',
+      'LinkComponent',
+      'href',
+      'to',
+      'disableRipple',
+      'disableTouchRipple',
+      'focusRipple',
+      'focusableWhenDisabled',
+    ])
+      Reflect.deleteProperty(merged, key);
+  }
   const disabled = merged.disabled;
   const ariaExpanded = merged['aria-expanded'];
   const expanded = owner.expanded,
@@ -1337,7 +1367,9 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
   const focusClass = Object.hasOwn(root, 'focusVisibleClassName')
     ? rootFocusClass
     : joinClassNames(composed.focusVisible, focusVisibleClassName);
-  const Root = slots.root ?? (ButtonBase as React.ComponentType<AccordionSummaryRootSlotProps>);
+  const Root =
+    (slots.root === 'div' ? undefined : slots.root) ??
+    (ButtonBase as React.ComponentType<AccordionSummaryRootSlotProps>);
   const buttonBaseClass = !Terminal && Root === ButtonBase && 'MuiButtonBase-root';
   // Replacing the slot transfers sx/style ownership to the new constructor.
   // Keep native callback styles composable without resolving its sx here.
@@ -1610,8 +1642,7 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
             <SummaryTerminal
               component={Terminal}
               host={{
-                ...other,
-                ...rootNative,
+                ...merged,
                 component: rootComponent ?? other.component,
                 className: rootClass,
                 focusVisibleClassName: focusClass,
