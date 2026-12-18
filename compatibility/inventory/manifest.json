@@ -11102,7 +11102,7 @@
       "packages/system/src/internal/prepared-style/index.ts": "eaf1757b3200b14646e20ee43a62005edd0ae4949c35c745f65f43bb7808a02c",
       "packages/system/src/merge.ts": "c0c579f78b85584e6a481f8b87dd930a0c1fa484880efb118c6face83a190a46",
       "packages/system/src/nativeColorSources.ts": "ed0ec3eede8a9dd404d049fa2c9a7d983d27241e6b85d74509b54b6dddb4cf7f",
-      "packages/system/src/nativeCssEmission.ts": "159567a3dac55cc70ec4ec9c6accb43f8edb55d937520e8f005105ed1e84488b",
+      "packages/system/src/nativeCssEmission.ts": "b1c522fc08e2c03ef6032bf6f408fb60a657cc9038038b6862ebc9eab3eca2fc",
       "packages/system/src/nativeCssPeerIdentity.ts": "f44b2aa61e0cf081e58ef6c69d4edd6c0213ceba107cba0d18d75102e76f4516",
       "packages/system/src/nativeCssPeerView.tsx": "02f9be256accc1ed53e99413f712d07afd448ded1bbf57505f95c05a1da75f69",
       "packages/system/src/nativeCssProgram.ts": "c752ed1c32e7f0720a808ed31620273a610738956de2e141863ac50aba423e48",
@@ -11128,7 +11128,7 @@
       "packages/system/src/RtlProvider/index.tsx": "b69eb42a9148e815c75cb9c53d7d233ac80c2bef973cde0bd1d4f690fa8cbc62",
       "packages/system/src/shadows.ts": "751cd8b990283474116b276d0bd2abab5f4cd1987ef076105832e01cd03405e0",
       "packages/system/src/spacing.ts": "e4751abd448354e69a065d9115834b7a2de9e7bf183c99b63785e623fd611b31",
-      "packages/system/src/sx.ts": "bd4a21b1264ba8e676c9b5ab9f23306b64f3e66287c4d0c626c094a461a0880b",
+      "packages/system/src/sx.ts": "7f053143105b8ca4736d9aca4896ba593bda3468bf4781fdefae76721b2efab3",
       "packages/system/src/textDecoration.ts": "b066c00d64f050d91f39884842a1f7aa917889440fb86ef430095ce842796ed2",
       "packages/system/src/textScope.tsx": "9819a096b6fbd52f20d9e9f78cef98c3f55f8d23092e42cbfc9ccba9a02c7f7f",
       "packages/system/src/theme.ts": "b3a7c59a2adcc723d222d0d000b69544065348c1fa49661fadb5662dcaf644a9",
@@ -11245,7 +11245,7 @@
       "syntaxReviewItems": 48,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/material.json",
-      "sha256": "d8a0fe2eb0d91c16eba339566d93275f3387f15f6612eebd95d1e53df75215f7"
+      "sha256": "cc0500a2d103a6bdbb6e2d5b19b71bf3583d7b1fa4980e60c622058abb763376"
     },
     {
       "package": "@mui/system",
@@ -11255,7 +11255,7 @@
       "apiSnapshotSha256": "3739a4fef1dae2ca74073b07576787171d6c26bedcfd6f057e622dc312014f02",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "f4ceaba3fb13fdccc34fc1d11bb17e8dabfebbb4ddfe9b80b60b94e46d46d48d",
+      "nativeSourceSha256": "396c4feb18365130740b804ec1fe38e3c8d8a403ddad999a4d7067027177637e",
       "declarationFiles": 226,
       "publishedImportPaths": 42,
       "resolvedRootExports": 267,
@@ -11267,7 +11267,7 @@
       "syntaxReviewItems": 12,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/system.json",
-      "sha256": "2660117fbb29d719db2bf0ea5021472bbe4bcd429fdeef65eaaca7c1264d3f10"
+      "sha256": "d3ae01a8b3ddbe5f65b981ccd4e749f6345fd7d5186c16860a68f14c4279fd3c"
     },
     {
       "package": "@mui/icons-material",

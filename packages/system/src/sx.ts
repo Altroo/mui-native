@@ -28,7 +28,11 @@ import {
   nativeRelativeLength,
   numberPattern,
 } from './nativeTextConditions';
-const { parseSelectors, matchesMedia, allowedCSS: allowed } = nativeTextIntentStyleServices;
+const {
+  parseSelectors: parseSelectorSyntax,
+  matchesMedia,
+  allowedCSS: allowed,
+} = nativeTextIntentStyleServices;
 import {
   retainNativeTextWinner,
   retainNativeTextStyleInputs,
@@ -269,6 +273,23 @@ type StyleNode = {
   base: Record<string, unknown>;
   conditions?: Map<string, StyleNode[] | undefined>;
 };
+// Match against reusable syntax. Viewport and host facts are still read
+// for each evaluation, and authored callbacks are always resolved first.
+const selectorSyntax = new Map<string, ReturnType<typeof parseSelectorSyntax> | null>();
+function parseSelectors(key: string) {
+  const cached = selectorSyntax.get(key);
+  if (cached !== undefined) return cached ?? undefined;
+  const parsed = parseSelectorSyntax(key);
+  if (key.length <= 512) {
+    if (selectorSyntax.size >= 128) {
+      const oldest = selectorSyntax.keys().next();
+      if (!oldest.done) selectorSyntax.delete(oldest.value);
+    }
+    selectorSyntax.set(key, parsed ?? null);
+  }
+  return parsed;
+}
+
 function prepareStyle(
   input: SxProps | undefined,
   theme: Theme,
@@ -711,18 +732,18 @@ function collectRules(
     );
   };
   const advance = (positions: number[], atoms: readonly SelectorCompound[]) => {
+    const targets = path!;
     for (const atom of atoms) {
-      positions = positions.flatMap((previous) =>
-        path!.flatMap((target, index) =>
-          index > previous &&
-          // A pseudo-element belongs to its selected host. Unlike a
-          // descendant element, it cannot jump over another root.
-          (atom.tag !== '::before' || index === previous + 1) &&
-          matchesCompound(atom, target)
-            ? [index]
-            : [],
-        ),
-      );
+      const matched: number[] = [];
+      for (const previous of positions) {
+        const start = previous + 1;
+        // A pseudo-element belongs to its selected host and checks only
+        // the next target. A descendant searches the remaining path.
+        const end = atom.tag === '::before' ? Math.min(start + 1, targets.length) : targets.length;
+        for (let index = start; index < end; index++)
+          if (matchesCompound(atom, targets[index])) matched.push(index);
+      }
+      positions = matched;
     }
     return positions;
   };
