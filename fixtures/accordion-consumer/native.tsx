@@ -13,6 +13,12 @@ import { Accordion as RootAccordion, AccordionSummary } from '@mui/material';
 import Direct from '@altroo/mui-native/Accordion';
 import { createTheme, styled, type ComponentsPropsList, type Theme } from '@mui/material/styles';
 
+declare module '@mui/material/Accordion' {
+  interface AccordionRootSlotPropsOverrides {
+    tracking?: string | undefined;
+  }
+}
+
 const Required = forwardRef<ViewInstance, ViewProps & { tracking: string }>(
   ({ tracking, ...props }, ref) => <View {...props} nativeID={tracking} ref={ref} />,
 );
@@ -41,6 +47,138 @@ export const alias = (
     Body
   </Accordion>
 );
+export const directAs = (
+  <Accordion as={View} ref={createRef<ViewInstance>()}>
+    Body
+  </Accordion>
+);
+export const requiredAs = (
+  <Accordion as={Required} tracking="terminal" component={Required} ref={createRef<ViewInstance>()}>
+    Body
+  </Accordion>
+);
+export const aliasAs = (
+  <Accordion as="div" ref={createRef<ViewInstance>()}>
+    Body
+  </Accordion>
+);
+export const clearedAs = (
+  <Accordion as={Required} slotProps={{ root: { as: undefined } }}>
+    Body
+  </Accordion>
+);
+export const clearedAsWithComponent = (
+  <Accordion
+    as={View}
+    component={Required}
+    tracking="cleared"
+    slotProps={{ root: { as: undefined } }}
+  >
+    Body
+  </Accordion>
+);
+export const callbackClearedAs = (
+  <Accordion as={Required} slotProps={{ root: () => ({ as: undefined }) }}>
+    Body
+  </Accordion>
+);
+export const missingClearedComponentData = (
+  // @ts-expect-error Clearing as restores the custom component and its required data.
+  <Accordion as={View} component={Required} slotProps={{ root: { as: undefined } }}>
+    Body
+  </Accordion>
+);
+export const rootSlotAsWins = (
+  <Accordion as={Required} slotProps={{ root: { as: View } }}>
+    Body
+  </Accordion>
+);
+export const requiredRootSlotAs = (
+  <Accordion as={View} tracking="slot" slotProps={{ root: { as: Required } }}>
+    Body
+  </Accordion>
+);
+export const slotDataStaysOnRoot = (
+  <Accordion slotProps={{ root: { as: Required, tracking: 'slot-only' } }}>Body</Accordion>
+);
+export const slotCallbackDataStaysOnRoot = (
+  <Accordion
+    as={View}
+    slotProps={{
+      root: (owner) => ({ as: Required, tracking: owner.expanded ? 'open' : 'closed' }),
+    }}
+  >
+    Body
+  </Accordion>
+);
+export const missingRootSlotAsData = (
+  // @ts-expect-error The selected root-slot terminal requires its declared props.
+  <Accordion as={View} slotProps={{ root: { as: Required } }}>
+    Body
+  </Accordion>
+);
+const optionalSlotAlias = Math.random() > 0.5 ? { as: View } : {};
+export const conditionalSlotFallback = (
+  <Accordion as={Required} tracking="fallback" slotProps={{ root: optionalSlotAlias }}>
+    Body
+  </Accordion>
+);
+export const missingConditionalSlotData = (
+  // @ts-expect-error The slot can omit as and leave the direct terminal selected.
+  <Accordion as={Required} slotProps={{ root: optionalSlotAlias }}>
+    Body
+  </Accordion>
+);
+export const missingConditionalSlotCallbackData = (
+  // @ts-expect-error The callback can also omit as.
+  <Accordion as={Required} slotProps={{ root: () => optionalSlotAlias }}>
+    Body
+  </Accordion>
+);
+export const wrongSlotValue = (
+  // @ts-expect-error The slot overwrites the valid outer value with undefined.
+  <Accordion tracking="outer" slotProps={{ root: { as: Required, tracking: undefined } }}>
+    Body
+  </Accordion>
+);
+const optionalSlotData: { as: typeof Required; tracking?: string | undefined } = {
+  as: Required,
+  tracking: undefined,
+};
+export const wrongOptionalSlotValue = (
+  // @ts-expect-error The optional field can still overwrite valid top-level data.
+  <Accordion tracking="outer" slotProps={{ root: optionalSlotData }}>
+    Body
+  </Accordion>
+);
+const optionalSlotTerminal: { as?: typeof Required } = { as: Required };
+export const knownOptionalTerminal = (
+  <Accordion as={View} tracking="optional-terminal" slotProps={{ root: optionalSlotTerminal }}>
+    Body
+  </Accordion>
+);
+export const missingKnownOptionalTerminalData = (
+  // @ts-expect-error The declared optional terminal may be selected and require tracking.
+  <Accordion as={View} slotProps={{ root: optionalSlotTerminal }}>
+    Body
+  </Accordion>
+);
+const optionalRootSlot: { root?: { as: typeof Required } } = {
+  root: { as: Required },
+};
+export const knownOptionalRootSlot = (
+  <Accordion tracking="optional-slot" slotProps={optionalRootSlot}>
+    Body
+  </Accordion>
+);
+export const missingOptionalRootSlotData = (
+  // @ts-expect-error An optional root slot may still select a terminal that requires data.
+  <Accordion slotProps={optionalRootSlot}>Body</Accordion>
+);
+// @ts-expect-error The selected native terminal still requires its declared props.
+export const missingAsData = <Accordion as={Required}>Body</Accordion>;
+// @ts-expect-error Native Accordion only accepts the div string alias.
+export const unsupportedAs = <Accordion as="section">Body</Accordion>;
 export const exact: AccordionProps = {
   children: 'Body',
   expanded: undefined,
@@ -51,6 +189,7 @@ export const exact: AccordionProps = {
   classes: undefined,
   className: undefined,
   component: undefined,
+  as: undefined,
   elevation: undefined,
   square: undefined,
   sx: undefined,
@@ -60,6 +199,7 @@ export const exact: AccordionProps = {
 };
 export const defaults: Partial<ComponentsPropsList['MuiAccordion']> = {
   component: Required,
+  as: View,
   expanded: true,
 };
 export const theme = createTheme({ components: { MuiAccordion: { defaultProps: defaults } } });
@@ -88,6 +228,18 @@ export const branch = (
 const conditional =
   Math.random() > 0.5 ? { component: Required, tracking: 'conditional' } : { className: 'default' };
 export const spread = <Accordion {...conditional}>Body</Accordion>;
+const alternate =
+  Math.random() > 0.5 ? { as: Required, tracking: 'conditional' } : { className: 'default' };
+export const alternateSpread = <Accordion {...alternate}>Body</Accordion>;
+const incompleteAlternate = Math.random() > 0.5 ? { as: Required } : { className: 'default' };
+// @ts-expect-error An alternate native root still requires its props in a spread.
+export const invalidAlternate = <Accordion {...incompleteAlternate}>Body</Accordion>;
+export const explicitNativeAs = (
+  <Accordion<typeof Required> as={Required} tracking="explicit">
+    Body
+  </Accordion>
+);
+
 const dom = forwardRef<HTMLDivElement, HTMLAttributes<HTMLDivElement>>((props, ref) => (
   <div {...props} ref={ref} />
 ));
@@ -101,6 +253,13 @@ export const badBranch = (
 );
 // @ts-expect-error A mobile component cannot declare a DOM root ref.
 export const domRoot = <Accordion component={dom}>Body</Accordion>;
+export const domAs = (
+  // @ts-expect-error A selected as terminal cannot expose a browser ref.
+  <Accordion as={dom} component={View}>
+    Body
+  </Accordion>
+);
+
 const domSpread = { component: dom, children: 'Body' };
 // @ts-expect-error Spreading cannot erase the native root constraint.
 export const domNode = <Accordion {...domSpread} />;

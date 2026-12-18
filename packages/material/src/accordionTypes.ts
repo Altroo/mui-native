@@ -61,6 +61,7 @@ export interface AccordionSlotsAndSlotProps {
 export interface AccordionOwnProps
   extends Omit<PaperOwnProps, 'children' | 'classes'>,
     AccordionSlotsAndSlotProps {
+  as?: ConfiguredAccordionRoot | undefined;
   children: NonNullable<React.ReactNode>;
   classes?: Partial<AccordionClasses> | undefined;
   className?: string | undefined;
@@ -69,6 +70,7 @@ export interface AccordionOwnProps
   disableGutters?: boolean | undefined;
   expanded?: boolean | undefined;
   onChange?: ((event: ButtonBaseActivationEvent, expanded: boolean) => void) | undefined;
+  theme?: Theme | undefined;
 }
 type AccordionRoot = React.ComponentType<any> | 'div';
 type ConfiguredAccordionRoot =
@@ -118,19 +120,152 @@ export type AccordionProps<R extends AccordionRoot = typeof View, AdditionalProp
       > & {
         component?: (typeof View extends R ? ConfiguredAccordionRoot : R) | undefined;
       };
-// The bivariant native-root constraint accepts wrappers with required data
-// without admitting declared browser refs. Infer R from component itself.
+type AccordionNativeProps<R extends AccordionRoot> = [NativeRoot<R>] extends [never]
+  ? never
+  : DistributiveOmit<RootProps<R>, keyof AccordionOwnProps | 'component'> &
+      React.RefAttributes<ViewInstance>;
+type AccordionPropsForRoot<Value> = [NonNullable<Value>] extends [never]
+  ? AccordionNativeProps<typeof View>
+  : NonNullable<Value> extends infer R extends AccordionRoot
+    ? AccordionNativeProps<R>
+    : never;
+type AccordionSlotOptions = AccordionSlotsAndSlotProps['slotProps'];
+// A computed slot name is not evidence that an option exists on the root.
+type AccordionDeclaredKeys<T> = keyof {
+  [K in keyof T as string extends K
+    ? never
+    : number extends K
+      ? never
+      : symbol extends K
+        ? never
+        : K]: T[K];
+};
+// An optional field can override an outer value when it is present.
+type AccordionPresentSlotValue<Slot, K extends keyof Slot> =
+  | Required<Pick<Slot, K>>[K]
+  | (Record<K, undefined> extends Pick<Slot, K> ? undefined : never);
+type AccordionResolveSlot<S> = S extends (ownerState: AccordionOwnerState) => infer Props
+  ? Props
+  : S;
+// The full slot schema describes possibilities rather than a supplied root.
+type AccordionRootSlot<S> = 0 extends 1 & S
+  ? undefined
+  : S extends unknown
+    ? 'root' extends keyof S & AccordionDeclaredKeys<S>
+      ? NonNullable<AccordionSlotOptions> extends S
+        ? undefined
+        :
+            | AccordionResolveSlot<AccordionPresentSlotValue<S, 'root'>>
+            | ({} extends Pick<S, 'root'> ? undefined : never)
+      : undefined
+    : never;
+type AccordionSlotTerminal<Slot> = 'as' extends keyof Slot & AccordionDeclaredKeys<Slot>
+  ? Extract<AccordionPresentSlotValue<Slot, 'as'>, AccordionRoot | undefined>
+  : never;
+type AccordionSlotMayOmitAs<Slot> = 'as' extends keyof Slot & AccordionDeclaredKeys<Slot>
+  ? {} extends Pick<Slot, 'as'>
+    ? true
+    : false
+  : true;
+// Slot data replaces outer values. Refs are composed independently.
+type AccordionSlotDataKeys<Props, Slot> = Exclude<
+  keyof Props & keyof Slot & AccordionDeclaredKeys<Slot>,
+  'ref' | 'key'
+>;
+type AccordionInvalidSlotKeys<Props, Slot> = {
+  [K in AccordionSlotDataKeys<Props, Slot>]: AccordionPresentSlotValue<Slot, K> extends Props[K]
+    ? never
+    : K;
+}[AccordionSlotDataKeys<Props, Slot>];
+type AccordionSuppliedSlotKeys<Props, Slot> = {
+  [K in AccordionSlotDataKeys<Props, Slot>]: Slot extends Record<K, unknown> ? K : never;
+}[AccordionSlotDataKeys<Props, Slot>];
+type AccordionMissingNativeProps<Props, Slot> = Props extends unknown
+  ? [AccordionInvalidSlotKeys<Props, Slot>] extends [never]
+    ? Omit<Props, AccordionSuppliedSlotKeys<Props, Slot>>
+    : never
+  : never;
+type AccordionSelectedProps<As, Component> = [NonNullable<As>] extends [never]
+  ? AccordionPropsForRoot<Component>
+  : AccordionPropsForRoot<As> & (undefined extends As ? AccordionPropsForRoot<Component> : unknown);
+// Caller props must work for every root a conditional slot can select.
+type AccordionPropsAcrossSlots<Routes> = [Routes] extends [(props: infer Props) => void]
+  ? Props
+  : never;
+type AccordionCallerPropsForSlot<P extends AccordionProps, Slot> = [
+  AccordionSlotTerminal<Slot>,
+] extends [never]
+  ? AccordionMissingNativeProps<AccordionSelectedProps<P['as'], P['component']>, Slot>
+  : AccordionMissingNativeProps<
+      AccordionSelectedProps<AccordionSlotTerminal<Slot>, P['component']>,
+      Slot
+    > &
+      (AccordionSlotMayOmitAs<Slot> extends true
+        ? AccordionMissingNativeProps<AccordionSelectedProps<P['as'], P['component']>, Slot>
+        : unknown);
+type AccordionNativePropsFromSlot<P extends AccordionProps, Slot> = AccordionPropsAcrossSlots<
+  Slot extends unknown ? (props: AccordionCallerPropsForSlot<P, Slot>) => void : never
+>;
+type InferredAccordionNativeProps<P extends AccordionProps> = P extends unknown
+  ? Pick<P, 'as' | 'component' | 'slotProps'> &
+      AccordionNativePropsFromSlot<P, AccordionRootSlot<P['slotProps']>>
+  : never;
+type AccordionRootKeys<T> = T extends unknown ? keyof T : never;
+type AccordionPaperRoute<R extends AccordionRoot, Slot> =
+  | (AccordionMissingNativeProps<AccordionNativeProps<R>, Slot> & { component?: R | undefined })
+  | (AccordionNativeProps<typeof View> & { component?: undefined });
+type AccordionOrdinaryRoute<R extends AccordionRoot, A extends AccordionRoot, Slot> =
+  | (AccordionMissingNativeProps<AccordionNativeProps<NoInfer<A>>, Slot> & {
+      as: A & NativeRoot<NoInfer<A>>;
+    })
+  | (AccordionPaperRoute<R, Slot> & { as?: undefined });
+type AccordionSelectedSlotRoute<R extends AccordionRoot, As, Slot> = [NonNullable<As>] extends [
+  never,
+]
+  ? AccordionPaperRoute<R, Slot>
+  : AccordionMissingNativeProps<AccordionPropsForRoot<As>, Slot> &
+      (undefined extends As ? AccordionPaperRoute<R, Slot> : unknown);
+type AccordionRouteForSlot<R extends AccordionRoot, A extends AccordionRoot, Slot> = [
+  AccordionSlotTerminal<Slot>,
+] extends [never]
+  ? AccordionOrdinaryRoute<R, A, Slot>
+  : AccordionSelectedSlotRoute<R, AccordionSlotTerminal<Slot>, Slot> &
+      (AccordionSlotMayOmitAs<Slot> extends true ? AccordionOrdinaryRoute<R, A, Slot> : unknown);
+type AccordionRootRoute<
+  R extends AccordionRoot,
+  A extends AccordionRoot,
+  Slot,
+> = AccordionPropsAcrossSlots<
+  Slot extends unknown ? (props: AccordionRouteForSlot<R, A, Slot>) => void : never
+>;
+
 export interface NativeAccordionComponent {
-  <R extends ConfiguredAccordionRoot = typeof View>(
-    props: AccordionOwnProps &
-      (
-        | (DistributiveOmit<RootProps<R>, keyof AccordionOwnProps | 'component'> & {
-            component?: R | undefined;
-          })
-        | (DistributiveOmit<RootProps<typeof View>, keyof AccordionOwnProps | 'component'> & {
-            component?: undefined;
-          })
-      ),
+  // An explicit root-slot as selects the terminal or restores the Paper route.
+  <
+    R extends ConfiguredAccordionRoot = typeof View,
+    A extends AccordionRoot = R,
+    S extends AccordionSlotOptions = AccordionSlotOptions,
+  >(
+    props: AccordionOwnProps & {
+      component?: R | undefined;
+      as?: A | undefined;
+      slotProps?: S;
+    } & AccordionRootRoute<NoInfer<R>, A, AccordionRootSlot<NoInfer<S>>>,
+  ): React.JSX.Element;
+  // A spread can carry a conditional selection. Check each branch and keep
+  // custom props required when that branch can render the matching root.
+  <P extends AccordionProps>(
+    props: P &
+      NoInfer<InferredAccordionNativeProps<P>> &
+      Record<
+        Exclude<
+          keyof P,
+          | keyof AccordionOwnProps
+          | 'component'
+          | NoInfer<AccordionRootKeys<InferredAccordionNativeProps<P>>>
+        >,
+        never
+      >,
   ): React.JSX.Element;
   displayName?: string | undefined;
 }

@@ -775,8 +775,19 @@ const AccordionImpl: React.ForwardRefExoticComponent<
     rootNativeProps.classes = Object.hasOwn(root, 'classes') ? root.classes : classes;
   if (styledRoot || Root === View) delete rootNativeProps.classes;
   const structuralMarker = useAccordionStructuralRootMarker();
+  const rootId = useId();
+  const forwardedRootClass =
+    styledRoot && !cooperatingRoot && Root !== View
+      ? `altroo-accordion-scope-${rootId}`
+      : undefined;
   const states = [...(expanded ? ['expanded'] : []), ...(disabled ? ['disabled'] : [])];
-  const rootClass = joinClassNames(composed.root, className, rootSlotClass, structuralMarker);
+  const rootClass = joinClassNames(
+    composed.root,
+    className,
+    rootSlotClass,
+    structuralMarker,
+    forwardedRootClass,
+  );
   const source = componentRootStyle(
     theme,
     styledRoot ? 'MuiAccordion' : '',
@@ -974,7 +985,7 @@ const AccordionImpl: React.ForwardRefExoticComponent<
                 <Root
                   {...rootNativeProps}
                   ref={cooperatingRoot ? scopeRef : nativeRef}
-                  {...(leaf ? { component: leaf } : {})}
+                  {...(leaf && (!styledRoot || Root !== View) ? { component: leaf } : {})}
                   {...(Root === View ? {} : { className: rootClass })}
                   {...(styledRoot || Root === Paper || Root === View
                     ? {}
@@ -1023,6 +1034,7 @@ const AccordionImpl: React.ForwardRefExoticComponent<
                         theme={theme}
                         classes={rootClass.split(/\s+/).filter(Boolean)}
                         prepared={prepared}
+                        forwardedRootClass={forwardedRootClass}
                       >
                         <AccordionRootTextScope
                           owner={structuralMarker}

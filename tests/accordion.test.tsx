@@ -1473,3 +1473,39 @@ test('a repeated Accordion descendant selector follows accepted source-class ide
   rerender(scene(false));
   expect(screen.getByTestId('repeated-descendant')).toHaveStyle({ backgroundColor: '#c62828' });
 });
+
+test.each(['direct', 'slot'] as const)(
+  'a %s forwarded Accordion terminal applies descendant CSS to real children only',
+  (route) => {
+    const ForwardedBox = forwardRef<
+      ViewInstance,
+      React.ComponentProps<typeof View> & {
+        className?: string | undefined;
+      }
+    >((props, ref) => <Box {...props} ref={ref} />);
+    render(
+      <ThemeProvider theme={createTheme({ motion: { reducedMotion: 'always' } })}>
+        <Accordion
+          {...(route === 'direct'
+            ? { as: ForwardedBox }
+            : { slotProps: { root: { as: ForwardedBox } } })}
+          testID="accordion-terminal"
+          defaultExpanded
+          sx={{
+            '& .MuiBox-root': { backgroundColor: '#ff0000' },
+            '& .MuiAccordion-root .MuiBox-root': { backgroundColor: '#0000ff' },
+          }}
+        >
+          <AccordionSummary>Summary</AccordionSummary>
+          <Box testID="accordion-terminal-child" />
+        </Accordion>
+      </ThemeProvider>,
+    );
+    expect(
+      StyleSheet.flatten(screen.getByTestId('accordion-terminal').props.style).backgroundColor,
+    ).toBeUndefined();
+    expect(screen.getByTestId('accordion-terminal-child')).toHaveStyle({
+      backgroundColor: '#ff0000',
+    });
+  },
+);
