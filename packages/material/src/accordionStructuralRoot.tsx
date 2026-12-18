@@ -127,10 +127,24 @@ function onlyMetrics(value: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(value).filter(([key]) => metricKeys.has(key)));
 }
 const colorBarriers = new WeakMap<object, number>();
+function captureStructuralInput(input: Input): Input {
+  const { baseStyle: _base, rootProps: _props, ancestors: _ancestors, ...context } = input.context;
+  return {
+    theme: input.theme,
+    parent: input.parent,
+    direction: input.direction,
+    context,
+    programme: snapshotNativeStyleProgramme(input.programme),
+  };
+}
+
 /** Only evaluate prepared declarations. Genuine native inline values remain last. */
 export function prepareAccordionStructuralCases(input: Input): readonly NativeStyle[] {
-  const { baseStyle: _base, rootProps: _props, ancestors: _ancestors, ...context } = input.context;
-  const programme = snapshotNativeStyleProgramme(input.programme);
+  return projectStructuralCases(captureStructuralInput(input));
+}
+
+function projectStructuralCases(input: Input): readonly NativeStyle[] {
+  const { context, programme } = input;
   // Match NativeTextScope's View inheritance basis, including a colorless
   // explicit parent versus the default scope at the top of the tree.
   const inheritedColor = input.parent ? input.parent.style.color : input.theme.palette.text.primary;
@@ -187,11 +201,16 @@ export function prepareAccordionStructuralCases(input: Input): readonly NativeSt
     evaluated.push({ facts, result });
     return result;
   });
-  const differentMetrics = cases.some(
-    (value) =>
-      !sameFacet(onlyMetrics(ordinary.text.style), onlyMetrics(value.text.style)) ||
-      !sameFacet(onlyMetrics(ordinary.text.metrics), onlyMetrics(value.text.metrics)),
-  );
+  let differentMetrics = false;
+  if (supportsNativeTextMetrics) {
+    const ordinaryStyles = onlyMetrics(ordinary.text.style);
+    const ordinaryMetrics = onlyMetrics(ordinary.text.metrics);
+    differentMetrics = evaluated.some(
+      ({ result }) =>
+        !sameFacet(ordinaryStyles, onlyMetrics(result.text.style)) ||
+        !sameFacet(ordinaryMetrics, onlyMetrics(result.text.metrics)),
+    );
+  }
   const parentMetrics = nativeMetricBinding(input.parent);
   const baseMetrics = input.parent
     ? nativeMetricState(input.parent)
@@ -223,48 +242,54 @@ export function prepareAccordionStructuralCases(input: Input): readonly NativeSt
           parentMetrics,
         )
       : undefined;
-  const differentFonts = cases.some((value) =>
-    nativeTextTransportKeys.some(
-      (key) =>
-        !Object.is(ordinary.text.style[key], value.text.style[key]) ||
-        !Object.is(ordinary.text.metrics[key], value.text.metrics[key]),
-    ),
-  );
   const parentFonts = nativeFontBinding(input.parent);
-  // Default font inheritance is already present in each real Text's ordinary
-  // emission. Unknown base fields use that packet instead of rereading theme
-  // getters or assuming a platform default; authored case fields clear the bit.
-  const fontBase = nativeFontState(input.parent) ?? unknownFontBase;
-  const fontStep = ({ metricInput }: typeof ordinary) =>
-    nativeFontStep(metricInput.presentation, false, {
-      cssValue: metricInput.metrics.textAlign,
-      inherited: nativeAlignmentIsInherited(metricInput.metrics),
-      captureReset: true,
-    });
-  const fontOrdinary = fontStep(ordinary);
-  const fontCases = cases.map(fontStep);
-  const fontBank =
-    supportsNativeTextFonts && (differentFonts || parentFonts) && fontBase
-      ? prepareNativeFontBank(fontCases, fontOrdinary, fontBase, parentFonts)
-      : undefined;
-  // Unknown inherited fields fall back to each Text's ordinary native props.
-  // Only an authored opaque case is unsupported: its alternative value cannot
-  // be recreated without replaying the caller's nested data through processing.
-  const fontFields = fontBank
-    ? new Set(
-        nativeTextTransportKeys.filter((_key, index) =>
-          [fontOrdinary, ...fontCases].every((step) => !(step.blocked & (1 << index))),
-        ),
-      )
-    : new Set<string>();
-  const metricFacet = metricsBank ? withoutMetrics : (value: Record<string, unknown>) => value;
-  const facet = (value: Record<string, unknown>) =>
-    Object.fromEntries(Object.entries(metricFacet(value)).filter(([key]) => !fontFields.has(key)));
-  const differentText = cases.some(
-    (value) =>
-      ordinary.text.direction !== value.text.direction ||
-      !sameFacet(facet(ordinary.text.style), facet(value.text.style)) ||
-      !sameFacet(facet(ordinary.text.metrics), facet(value.text.metrics)),
+  const differentFonts =
+    supportsNativeTextFonts &&
+    evaluated.some(({ result }) =>
+      nativeTextTransportKeys.some(
+        (key) =>
+          !Object.is(ordinary.text.style[key], result.text.style[key]) ||
+          !Object.is(ordinary.text.metrics[key], result.text.metrics[key]),
+      ),
+    );
+  let fontBank: NativeFontBank | undefined;
+  let fontFields: Set<string> | undefined;
+  if (supportsNativeTextFonts && (differentFonts || parentFonts)) {
+    // Default font inheritance is already present in each real Text's ordinary
+    // emission. Unknown base fields use that packet without rereading the theme.
+    const fontBase = nativeFontState(input.parent) ?? unknownFontBase;
+    const fontStep = ({ metricInput }: typeof ordinary) =>
+      nativeFontStep(metricInput.presentation, false, {
+        cssValue: metricInput.metrics.textAlign,
+        inherited: nativeAlignmentIsInherited(metricInput.metrics),
+        captureReset: true,
+      });
+    const fontOrdinary = fontStep(ordinary);
+    const fontCases = cases.map(fontStep);
+    fontBank = prepareNativeFontBank(fontCases, fontOrdinary, fontBase, parentFonts);
+    if (fontBank) {
+      // An authored opaque value cannot be recreated from the native bank.
+      const blocked = fontCases.reduce((mask, step) => mask | step.blocked, fontOrdinary.blocked);
+      fontFields = new Set(
+        nativeTextTransportKeys.filter((_key, index) => !(blocked & (1 << index))),
+      );
+    }
+  }
+  // Compare each distinct result to ordinary and omit fields already carried
+  // by native. When there is no bank, the original owned maps can be compared.
+  const facet = (value: Record<string, unknown>) => {
+    const metricFacet = metricsBank ? withoutMetrics(value) : value;
+    return fontFields?.size
+      ? Object.fromEntries(Object.entries(metricFacet).filter(([key]) => !fontFields?.has(key)))
+      : metricFacet;
+  };
+  const ordinaryStyle = facet(ordinary.text.style);
+  const ordinaryMetrics = facet(ordinary.text.metrics);
+  const differentText = evaluated.some(
+    ({ result }) =>
+      ordinary.text.direction !== result.text.direction ||
+      !sameFacet(ordinaryStyle, facet(result.text.style)) ||
+      !sameFacet(ordinaryMetrics, facet(result.text.metrics)),
   );
   if (differentText) {
     // Preserve the same owned host/ref and descendant state. Ordinary text
@@ -293,16 +318,9 @@ export function prepareAccordionStructuralCases(input: Input): readonly NativeSt
  * children, prop callbacks or a newer render's input through a mutable channel.
  */
 export function createAccordionStructuralPreparation(input: Input) {
-  const { baseStyle: _base, rootProps: _props, ancestors: _ancestors, ...context } = input.context;
-  const captured: Input = {
-    theme: input.theme,
-    parent: input.parent,
-    direction: input.direction,
-    context,
-    programme: snapshotNativeStyleProgramme(input.programme),
-  };
+  const captured = captureStructuralInput(input);
   const project = (): readonly NativeStyle[] =>
-    retainNativeRootPreparation(Object.freeze(prepareAccordionStructuralCases(captured)), project);
+    retainNativeRootPreparation(Object.freeze(projectStructuralCases(captured)), project);
   return project();
 }
 

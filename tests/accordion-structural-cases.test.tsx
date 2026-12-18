@@ -7,6 +7,7 @@ import {
 import { refreshNativeRootPreparation } from '@altroo/mui-native-system/internal/prepared-style';
 import { nativeStyleCacheRegistry } from '../packages/system/src/nativeStyleCache';
 import * as preparedStyles from '../packages/system/src/sx';
+import * as nativeCandidates from '../packages/material/src/cardContentCandidates';
 const theme = createTheme();
 const context = {
   classes: ['MuiAccordion-root'],
@@ -131,6 +132,7 @@ test('a conditional direction cannot be hidden by equal physical heights', () =>
 
 test('cache projection snapshots genuine inline getters once and reuses its epoch result', () => {
   const cache = createNativeStyleCache({ key: 'case-projection-getter' });
+  const snapshot = jest.spyOn(nativeCandidates, 'snapshotNativeStyleProgramme');
   try {
     nativeStyleCacheRegistry.commit([{ cache, css: 'padding:1px;', hasRules: true }]);
     let reads = 0;
@@ -146,13 +148,16 @@ test('cache projection snapshots genuine inline getters once and reuses its epoc
       },
     });
     expect(reads).toBe(1);
+    expect(snapshot).toHaveBeenCalledTimes(1);
     cache.reset();
     const refreshed = refreshNativeRootPreparation(preparation);
     expect(refreshed).not.toBe(preparation);
     expect(refreshed.every((value) => value.opacity === 0.3)).toBe(true);
     expect(refreshNativeRootPreparation(preparation)).toBe(refreshed);
     expect(reads).toBe(1);
+    expect(snapshot).toHaveBeenCalledTimes(1);
   } finally {
+    snapshot.mockRestore();
     cache.dispose();
   }
 });
