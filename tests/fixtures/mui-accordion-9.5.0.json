@@ -702,6 +702,28 @@
     { "kind": "undefined-first", "reads": 2, "observed": { "present": true, "value": "selected" } },
     { "kind": "explicit-undefined", "reads": 2, "observed": { "present": true, "value": null } }
   ],
+  "transitionTerminalContracts": [
+    {
+      "kind": "component-over-as",
+      "forwarded": { "componentPresent": false, "asPresent": true, "selected": "preferred" },
+      "collapseTerminal": "preferred"
+    },
+    {
+      "kind": "authored-as",
+      "forwarded": { "componentPresent": false, "asPresent": true, "selected": "preferred" },
+      "collapseTerminal": "preferred"
+    },
+    {
+      "kind": "undefined-component",
+      "forwarded": { "componentPresent": false, "asPresent": false, "selected": null },
+      "collapseTerminal": "other"
+    },
+    {
+      "kind": "undefined-as",
+      "forwarded": { "componentPresent": false, "asPresent": true, "selected": null },
+      "collapseTerminal": null
+    }
+  ],
   "refOrderContracts": [
     { "family": "Accordion", "trace": ["outer-attach:true", "outer-cleanup:true"] },
     { "family": "AccordionSummary", "trace": ["outer-attach:true", "outer-cleanup:true"] }

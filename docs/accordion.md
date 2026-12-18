@@ -58,6 +58,8 @@ The first nonempty child must be a valid summary element. Use `AccordionSummary`
 
 The body remains mounted while collapsed by default, preserving local editor state. `slotProps.transition.unmountOnExit` opts into removal after exit; the next expansion remounts it. The default transition receives `in={expanded}` and `timeout="auto"`; explicit transition slot props can override those values. Its remaining props follow [Collapse](collapse.md).
 
+Accordion forwards `slotProps.transition.component` as `as` to the transition. The built-in Collapse gives this transition-level terminal precedence over its nested root slot terminal. A replacement transition can use the forwarded `as` to render its own native root.
+
 Accordion exposes `root`, `heading`, `transition` and `region` slots. Summary exposes `root`, `content` and `expandIconWrapper`. Slot props accept objects or owner-state callbacks. Native root/slot refs use React Native View instances, with composed cleanup. Custom summary roots must implement the ButtonBase activation/ref/style contract; a plain layout View does not provide keyboard activation.
 
 `component` and a slot's `as`/`component` change its native terminal while retaining the named constructor. Replacing a slot through `slots` transfers styling to that constructor: it receives the selected raw `sx`, native styles and owner state. An explicit `slots.root={ButtonBase}` also replaces Summary's constructor. Root-slot refs attach before the forwarded ref, and both receive cleanup.

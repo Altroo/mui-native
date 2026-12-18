@@ -85,6 +85,7 @@ export interface CollapseProps
   children?: React.ReactNode;
   collapsedSize?: string | number;
   component?: React.ComponentType<any>;
+  as?: React.ComponentType<any> | undefined;
   classes?: Partial<CollapseClasses>;
   className?: string;
   id?: string;
@@ -195,6 +196,11 @@ const Frame = forwardRef<
   );
 });
 
+function collapseRootTerminal(props: CollapseProps, root: NativeCollapseSlotProps) {
+  // A transition-level as arrives after the root slot props, even when undefined.
+  return Object.hasOwn(props, 'as') ? props.as : (root.component ?? props.component ?? root.as);
+}
+
 interface SurfaceProps {
   props: CollapseProps;
   status: Exclude<TransitionStatus, 'unmounted'>;
@@ -242,7 +248,7 @@ function Surface({
     collapsedSize = '0px',
     in: open = false,
     children,
-    component,
+    component: _component,
     slots = {},
     slotProps: _slotProps,
     sx,
@@ -266,6 +272,7 @@ function Surface({
     onExiting: _onExiting,
     onExited: _onExited,
     ownerState: _incomingOwnerState,
+    as: _as,
     ...native
   } = props as CollapseProps & { ownerState?: unknown };
   if (classes || className)
@@ -278,7 +285,8 @@ function Surface({
   const owner: CollapseOwnerState = { ...props, orientation, collapsedSize, state: status };
   const { root, wrapper, inner } = resolved;
   const RootSlot = slots.root ?? View;
-  const RootLeaf = root.component ?? component ?? root.as;
+  const hasAs = Object.hasOwn(props, 'as');
+  const RootLeaf = collapseRootTerminal(props, root);
   const Root = RootSlot === View ? (RootLeaf ?? View) : RootSlot,
     Wrapper = slots.wrapper ?? View,
     Inner = slots.wrapperInner ?? View;
@@ -426,7 +434,7 @@ function Surface({
       {(viewStyle) => (
         <AnimatedRoot
           {...mergedNative}
-          {...(RootSlot !== View && RootLeaf ? { as: RootLeaf } : {})}
+          {...(RootSlot !== View && (hasAs || RootLeaf) ? { as: RootLeaf } : {})}
           key={rootKey}
           ref={scopeRef}
           {...(Root === View ? {} : { ownerState: owner })}
@@ -534,16 +542,18 @@ export const Collapse: React.ForwardRefExoticComponent<
       wrapper: resolveSlotProps(props.slotProps?.wrapper, slotOwner) ?? {},
       inner: resolveSlotProps(props.slotProps?.wrapperInner, slotOwner) ?? {},
     };
+    const RootSlot = slots.root ?? View;
+    const rootLeaf = collapseRootTerminal(props, resolved.root);
+    // Equivalent default roots reuse the measurement already taken on that host.
+    const layoutTerminal = RootSlot === View ? (rootLeaf ?? View) : rootLeaf;
     const identity = useMemo(
       () => Symbol('collapse-layout'),
       [
         orientation,
-        props.component,
-        slots.root,
+        RootSlot,
+        layoutTerminal,
         slots.wrapper,
         slots.wrapperInner,
-        resolved.root.component,
-        resolved.root.as,
         resolved.wrapper.component,
         resolved.wrapper.as,
         resolved.inner.component,

@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import { createRef, forwardRef, type ReactNode } from 'react';
-import { View, StyleSheet, type ViewInstance } from 'react-native';
+import { View, StyleSheet, type ViewInstance, type ViewProps } from 'react-native';
 import { cleanup, render, screen } from '@testing-library/react-native';
 import {
   Accordion,
@@ -12,6 +12,7 @@ import {
   Paper,
   createTheme,
   type NativeAccordionSlotProps,
+  type CollapseProps,
 } from '@altroo/mui-native';
 import { useNativeTextContext, type NativeTextScopeValue } from '@altroo/mui-native-system';
 import reference from './fixtures/mui-accordion-9.5.0.json';
@@ -314,6 +315,62 @@ test.each(reference.transitionClassContracts)(
     );
     expect(reads).toBe(expectedReads);
     expect(observed).toEqual(expected);
+  },
+);
+
+test.each(reference.transitionTerminalContracts)(
+  'matches pinned Accordion transition terminal selection: $kind',
+  ({ kind, forwarded, collapseTerminal }) => {
+    const Preferred = forwardRef<ViewInstance, ViewProps>((props, ref) => (
+      <View {...props} ref={ref} testID="preferred-terminal" />
+    ));
+    const Other = forwardRef<ViewInstance, ViewProps>((props, ref) => (
+      <View {...props} ref={ref} testID="other-terminal" />
+    ));
+    const slotOptions: Record<string, CollapseProps> = {
+      'component-over-as': { component: Preferred, as: Other },
+      'authored-as': { as: Preferred },
+      'undefined-component': { component: undefined },
+      'undefined-as': { as: undefined },
+    };
+    const slot = slotOptions[kind];
+    let observed: unknown;
+    const Transition = (props: CollapseProps) => {
+      observed = {
+        componentPresent: Object.hasOwn(props, 'component'),
+        asPresent: Object.hasOwn(props, 'as'),
+        selected: props.as === Preferred ? 'preferred' : props.as === Other ? 'other' : null,
+      };
+      return <View>{props.children}</View>;
+    };
+    const custom = render(
+      <Accordion
+        defaultExpanded
+        slots={{ transition: Transition }}
+        slotProps={{ transition: slot }}
+      >
+        <AccordionSummary>Summary</AccordionSummary>
+        <View testID="transition-body" />
+      </Accordion>,
+    );
+    expect(observed).toEqual(forwarded);
+    expect(screen.getByTestId('transition-body')).toBeTruthy();
+    custom.unmount();
+
+    render(
+      <Accordion
+        defaultExpanded
+        slotProps={{ transition: { slotProps: { root: { component: Other } }, ...slot } }}
+      >
+        <AccordionSummary>Summary</AccordionSummary>
+        <View testID="transition-body" />
+      </Accordion>,
+    );
+    expect(Boolean(screen.queryByTestId('preferred-terminal'))).toBe(
+      collapseTerminal === 'preferred',
+    );
+    expect(Boolean(screen.queryByTestId('other-terminal'))).toBe(collapseTerminal === 'other');
+    expect(screen.getByTestId('transition-body')).toBeTruthy();
   },
 );
 

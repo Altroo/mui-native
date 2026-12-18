@@ -10765,7 +10765,7 @@
       "packages/icons/src/ZoomOutSharp/index.ts": "9cddbf3cd084349d582f124b3fcd68a23fa75ccad808f14f84cda4bab2428eed",
       "packages/icons/src/ZoomOutTwoTone/index.ts": "c66203f5be3a21bc0de38541d8537b8227b743f60129dca75feff78e65c8ba32",
       "packages/material/package.json": "bf2741a997bdcbdb2fe095e85d6c2e82edc0325bde6ffb72fbcb9d329f410134",
-      "packages/material/src/accordion.tsx": "734dc062ccc7a0b8fe72c84ec8a29e33a8d2f4d2b5eff2b1156255614d740b8b",
+      "packages/material/src/accordion.tsx": "14b8e011ad9e1a1b5655df5ee10cf60353fc7edcfb842fd33f196cd0c6dfdfae",
       "packages/material/src/Accordion/accordionClasses/index.ts": "7bd64e00bf10c8bb5b05ecba5fa2b85e18eb8eab54de23cd011038d951a9ed4c",
       "packages/material/src/Accordion/index.ts": "294e49767548b28701ec7effd0492c9ddfd3f25e1c8d6a566be1c5385ec9f06d",
       "packages/material/src/AccordionActions/accordionActionsClasses/index.ts": "5be3181aa79737e2f61160eb2334e3dae5855d1bf258a98707dcbacf52e22dec",
@@ -10842,7 +10842,7 @@
       "packages/material/src/circularProgressTypes.ts": "14841acc8d12de820c1decc5ccf521b761de1b104cc0afc78f5212f7347aa5bb",
       "packages/material/src/className/index.ts": "707723d122f8bd1643d625c1391317ab88d8fce17886795e8db6190cc5f21d7d",
       "packages/material/src/classNameGenerator.ts": "e748766ada69c95eed2d1b7489078631f4b8dcf647576b6da822096355987888",
-      "packages/material/src/collapse.tsx": "94ced06eeff766821c969722d056e266ce86d82d220a14d7fe84569e38764b44",
+      "packages/material/src/collapse.tsx": "9f912366c13ef5c8ea07f846033ecc610235c9eb13556d33774461637cc32ebf",
       "packages/material/src/Collapse/index.ts": "f57b5f58397613a9a8deecdc16bf2dbd654df03acd191422a989e556deca371a",
       "packages/material/src/collapseClasses.ts": "00180d83a375ae8e0bfa1429f7e22162232b278745fd12c8eb39253a4ae8308a",
       "packages/material/src/controlClasses.ts": "a7e36eee45231f85c4faff2e13ac5c1d609ac22f46dba6254588e0674d43aba2",
@@ -11231,7 +11231,7 @@
       "apiSnapshotSha256": "fa15edda870dcc80b940fa720270e8055811a7c7b2a46e845e02d99b6ec9db45",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "55841d4198cf1639f423af5962e4da47f61f948148548bba15441c0229bac09c",
+      "nativeSourceSha256": "b2ad571acc97d3adeffe691889dbe2d86ebb8d195ce4e6eeb28bfaf6a5eb442a",
       "declarationFiles": 1288,
       "publishedImportPaths": 155,
       "resolvedRootExports": 1492,
@@ -11243,7 +11243,7 @@
       "syntaxReviewItems": 48,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/material.json",
-      "sha256": "d4b8c902560848b847d11803670e43c745b6eab3d129a044bb7a4a2d53af0d40"
+      "sha256": "57aa61e55b9d8e8159f685c1a2befe3ee9b402e1e52bb6d155195665f20d3a2a"
     },
     {
       "package": "@mui/system",

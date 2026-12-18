@@ -411,6 +411,83 @@ test('normal expanded content and hidden retained children respect overlay measu
   expect(enter).toHaveBeenCalledTimes(1);
 });
 
+test.each([undefined, View])(
+  'a retained default Collapse reuses its measurement for an equivalent as override (%p)',
+  (as) => {
+    const { slots } = measuredSlots();
+    const nativeSlots = { wrapper: slots.wrapper };
+    const onEntered = jest.fn();
+    const ref = React.createRef<ViewInstance>();
+    const tree = (open: boolean, props: Partial<CollapseProps> = {}) => (
+      <Collapse
+        {...props}
+        in={open}
+        slots={nativeSlots}
+        testID="surface"
+        ref={ref}
+        timeout={100}
+        onEntered={onEntered}
+      >
+        <Text>Retained body</Text>
+      </Collapse>
+    );
+    const { rerender } = render(tree(false));
+    layout();
+    const host = ref.current;
+    expect(host).not.toBeNull();
+    rerender(tree(true, { as }));
+    tick(100);
+    expect(ref.current).toBe(host);
+    expect(onEntered).toHaveBeenCalledTimes(1);
+    expect(onEntered).toHaveBeenCalledWith(host, false);
+  },
+);
+
+test.each([false, true])(
+  'a custom root receives an explicit undefined as and can keep or change its geometry (%p)',
+  (changesLayout) => {
+    const { slots, size } = measuredSlots();
+    const theme = createTheme({ motion: { reducedMotion: 'never' } });
+    const autoDuration = jest.fn(() => 100);
+    theme.transitions.getAutoHeightDuration = autoDuration;
+    let forwarded = false;
+    const Root = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Root(props, ref) {
+      const { as: _as, ownerState: _owner, ...native } = props;
+      forwarded = Object.hasOwn(props, 'as');
+      size.height = forwarded && changesLayout ? 65 : 36;
+      return <View {...native} ref={ref} />;
+    });
+    const nativeSlots = { root: Root, wrapper: slots.wrapper };
+    const ref = React.createRef<ViewInstance>();
+    const onEntered = jest.fn();
+    const tree = (open: boolean, props: Partial<CollapseProps> = {}) => (
+      <ThemeProvider theme={theme}>
+        <Collapse
+          {...props}
+          in={open}
+          slots={nativeSlots}
+          ref={ref}
+          timeout="auto"
+          onEntered={onEntered}
+        >
+          <Text>Retained body</Text>
+        </Collapse>
+      </ThemeProvider>
+    );
+    const { rerender } = render(tree(false));
+    expect(forwarded).toBe(false);
+    layout();
+    const host = ref.current;
+    expect(host).not.toBeNull();
+    rerender(tree(true, { as: undefined }));
+    expect(forwarded).toBe(true);
+    expect(autoDuration).toHaveBeenLastCalledWith(changesLayout ? 65 : 36);
+    tick(100);
+    expect(ref.current).toBe(host);
+    expect(onEntered).toHaveBeenCalledWith(host, false);
+  },
+);
+
 test('StrictMode replay leaves no stale animation completion after unmount', () => {
   const exited = jest.fn();
   const { rerender, unmount } = render(

@@ -722,6 +722,54 @@ for (const kind of ['absent', 'empty-first', 'undefined-first', 'explicit-undefi
   await act(async () => tree.unmount());
 }
 
+const transitionTerminalContracts = [];
+const PreferredTerminal = (props) =>
+  React.createElement('preferred-terminal', null, props.children);
+const OtherTerminal = (props) => React.createElement('other-terminal', null, props.children);
+for (const [kind, slot] of [
+  ['component-over-as', { component: PreferredTerminal, as: OtherTerminal }],
+  ['authored-as', { as: PreferredTerminal }],
+  ['undefined-component', { component: undefined }],
+  ['undefined-as', { as: undefined }],
+]) {
+  let forwarded;
+  const Transition = (props) => {
+    forwarded = {
+      componentPresent: Object.hasOwn(props, 'component'),
+      asPresent: Object.hasOwn(props, 'as'),
+      selected:
+        props.as === PreferredTerminal ? 'preferred' : props.as === OtherTerminal ? 'other' : null,
+    };
+    return React.createElement('transition', null, props.children);
+  };
+  const panel = (props) =>
+    React.createElement(
+      Accordion,
+      { defaultExpanded: true, ...props },
+      React.createElement('summary', null, 'Summary'),
+      React.createElement('section', null, 'Body'),
+    );
+  let tree;
+  await act(async () => {
+    tree = create(panel({ slots: { transition: Transition }, slotProps: { transition: slot } }));
+  });
+  await act(async () => tree.unmount());
+  await act(async () => {
+    tree = create(
+      panel({
+        slotProps: { transition: { slotProps: { root: { component: OtherTerminal } }, ...slot } },
+      }),
+    );
+  });
+  const collapseTerminal = tree.root.findAllByType('preferred-terminal').length
+    ? 'preferred'
+    : tree.root.findAllByType('other-terminal').length
+      ? 'other'
+      : null;
+  await act(async () => tree.unmount());
+  transitionTerminalContracts.push({ kind, forwarded, collapseTerminal });
+}
+
 const refOrderContracts = [];
 for (const family of ['Accordion', 'AccordionSummary']) {
   const trace = [];
@@ -882,6 +930,7 @@ await writeFile(
       slotConstructorContracts,
       slotReadContracts,
       transitionClassContracts,
+      transitionTerminalContracts,
       refOrderContracts,
       styleValueReadContracts,
       sourceClassContracts,

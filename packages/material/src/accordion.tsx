@@ -654,7 +654,10 @@ const AccordionImpl: React.ForwardRefExoticComponent<
   const rootSlotClass = mergedRoot.className;
   const slotRef = mergedRoot.ref;
   const heading = frameSlot(resolveSlotProps(slotProps.heading, owner) ?? {});
-  const transition = frameSlot(resolveSlotProps(slotProps.transition, owner) ?? {}, false);
+  const { component: transitionTerminal, ...transition } = frameSlot(
+    resolveSlotProps(slotProps.transition, owner) ?? {},
+    false,
+  );
   const region = frameSlot(resolveSlotProps(slotProps.region, owner) ?? {});
   const {
     sx: rootSx,
@@ -721,6 +724,7 @@ const AccordionImpl: React.ForwardRefExoticComponent<
       in={expanded}
       timeout="auto"
       {...transition}
+      {...(transitionTerminal ? { as: transitionTerminal } : {})}
       ownerState={{ ...transition.ownerState, ...owner }}
     >
       <Frame

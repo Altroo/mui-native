@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "55841d4198cf1639f423af5962e4da47f61f948148548bba15441c0229bac09c",
+  "nativeSourceSha256": "b2ad571acc97d3adeffe691889dbe2d86ebb8d195ce4e6eeb28bfaf6a5eb442a",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -63891,7 +63891,7 @@
         {
           "name": "CollapseOwnerState",
           "file": "src/collapse.tsx",
-          "line": 96,
+          "line": 97,
           "package": "@altroo/mui-native"
         }
       ]
@@ -64244,7 +64244,7 @@
         {
           "name": "CollapseOwnerState",
           "file": "src/collapse.tsx",
-          "line": 96,
+          "line": 97,
           "package": "@altroo/mui-native"
         }
       ]
@@ -182809,7 +182809,7 @@
     {
       "name": "NativeAccordionDetailsComponent",
       "file": "src/accordion.tsx",
-      "line": 1436,
+      "line": 1440,
       "kind": "type",
       "members": [
         {
@@ -182819,7 +182819,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionDetailsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;",
-          "line": 1443,
+          "line": 1447,
           "kind": "signature",
           "type": "(props: AccordionDetailsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;"
         }
@@ -182839,7 +182839,7 @@
     {
       "name": "NativeAccordionActionsComponent",
       "file": "src/accordion.tsx",
-      "line": 1513,
+      "line": 1517,
       "kind": "type",
       "members": [
         {
@@ -182849,7 +182849,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;",
-          "line": 1517,
+          "line": 1521,
           "kind": "signature",
           "type": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;"
         }
@@ -193856,13 +193856,24 @@
           "type": "React.ComponentType<any>"
         },
         {
+          "name": "as",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "as?: React.ComponentType<any> | undefined;",
+          "line": 88,
+          "kind": "property",
+          "type": "React.ComponentType<any> | undefined"
+        },
+        {
           "name": "classes",
           "optional": true,
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<CollapseClasses>;",
-          "line": 88,
+          "line": 89,
           "kind": "property",
           "type": "Partial<CollapseClasses>"
         },
@@ -193873,7 +193884,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string;",
-          "line": 89,
+          "line": 90,
           "kind": "property",
           "type": "string"
         },
@@ -193884,7 +193895,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "id?: string;",
-          "line": 90,
+          "line": 91,
           "kind": "property",
           "type": "string"
         },
@@ -193895,7 +193906,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "orientation?: 'horizontal' | 'vertical';",
-          "line": 91,
+          "line": 92,
           "kind": "property",
           "type": "'horizontal' | 'vertical'"
         },
@@ -193906,7 +193917,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style?: StyleProp<NativeStyle>;",
-          "line": 92,
+          "line": 93,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -193917,7 +193928,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps;",
-          "line": 93,
+          "line": 94,
           "kind": "property",
           "type": "SxProps"
         },
@@ -193928,7 +193939,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "timeout?: TransitionProps['timeout'] | 'auto';",
-          "line": 94,
+          "line": 95,
           "kind": "property",
           "type": "TransitionProps['timeout'] | 'auto'"
         }
@@ -193951,7 +193962,7 @@
     {
       "name": "CollapseOwnerState",
       "file": "src/collapse.tsx",
-      "line": 96,
+      "line": 97,
       "kind": "type",
       "members": [
         {
@@ -193961,7 +193972,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "state: TransitionStatus;",
-          "line": 97,
+          "line": 98,
           "kind": "property",
           "type": "TransitionStatus"
         }
@@ -193976,7 +193987,7 @@
     {
       "name": "Geometry",
       "file": "src/collapse.tsx",
-      "line": 99,
+      "line": 100,
       "kind": "type",
       "members": [
         {
@@ -193986,7 +193997,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "width: number;",
-          "line": 99,
+          "line": 100,
           "kind": "property",
           "type": "number"
         },
@@ -193997,7 +194008,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "height: number",
-          "line": 99,
+          "line": 100,
           "kind": "property",
           "type": "number"
         }
@@ -194009,7 +194020,7 @@
     {
       "name": "SurfaceProps",
       "file": "src/collapse.tsx",
-      "line": 198,
+      "line": 204,
       "kind": "type",
       "members": [
         {
@@ -194019,7 +194030,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "props: CollapseProps;",
-          "line": 199,
+          "line": 205,
           "kind": "property",
           "type": "CollapseProps"
         },
@@ -194030,7 +194041,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "status: Exclude<TransitionStatus, 'unmounted'>;",
-          "line": 200,
+          "line": 206,
           "kind": "property",
           "type": "Exclude<TransitionStatus, 'unmounted'>"
         },
@@ -194041,7 +194052,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "phase: number;",
-          "line": 201,
+          "line": 207,
           "kind": "property",
           "type": "number"
         },
@@ -194052,7 +194063,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "identity: symbol;",
-          "line": 202,
+          "line": 208,
           "kind": "property",
           "type": "symbol"
         },
@@ -194063,7 +194074,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ready: boolean;",
-          "line": 203,
+          "line": 209,
           "kind": "property",
           "type": "boolean"
         },
@@ -194074,7 +194085,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "paused: boolean;",
-          "line": 204,
+          "line": 210,
           "kind": "property",
           "type": "boolean"
         },
@@ -194085,7 +194096,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "geometry: Geometry;",
-          "line": 205,
+          "line": 211,
           "kind": "property",
           "type": "Geometry"
         },
@@ -194096,7 +194107,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "timing: NativeOpacityTiming;",
-          "line": 206,
+          "line": 212,
           "kind": "property",
           "type": "NativeOpacityTiming"
         },
@@ -194107,7 +194118,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "resolved: {\n    root: NativeCollapseSlotProps;\n    wrapper: NativeCollapseSlotProps;\n    inner: NativeCollapseSlotProps;\n  };",
-          "line": 207,
+          "line": 213,
           "kind": "property",
           "type": "{\n    root: NativeCollapseSlotProps;\n    wrapper: NativeCollapseSlotProps;\n    inner: NativeCollapseSlotProps;\n  }"
         },
@@ -194118,7 +194129,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root: NativeCollapseSlotProps;",
-          "line": 208,
+          "line": 214,
           "kind": "property",
           "type": "NativeCollapseSlotProps"
         },
@@ -194129,7 +194140,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "wrapper: NativeCollapseSlotProps;",
-          "line": 209,
+          "line": 215,
           "kind": "property",
           "type": "NativeCollapseSlotProps"
         },
@@ -194140,7 +194151,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "inner: NativeCollapseSlotProps;",
-          "line": 210,
+          "line": 216,
           "kind": "property",
           "type": "NativeCollapseSlotProps"
         },
@@ -194151,7 +194162,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "reduce: boolean;",
-          "line": 212,
+          "line": 218,
           "kind": "property",
           "type": "boolean"
         },
@@ -194162,7 +194173,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "rootRef: React.Ref<ViewInstance>;",
-          "line": 213,
+          "line": 219,
           "kind": "property",
           "type": "React.Ref<ViewInstance>"
         },
@@ -194173,7 +194184,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "wrapperRef: React.RefObject<ViewInstance | null>;",
-          "line": 214,
+          "line": 220,
           "kind": "property",
           "type": "React.RefObject<ViewInstance | null>"
         },
@@ -194184,7 +194195,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "captureWrapper: React.Ref<ViewInstance>;",
-          "line": 215,
+          "line": 221,
           "kind": "property",
           "type": "React.Ref<ViewInstance>"
         },
@@ -194195,7 +194206,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "terminalCurrent?: () => boolean;",
-          "line": 216,
+          "line": 222,
           "kind": "property",
           "type": "() => boolean"
         },
@@ -194206,7 +194217,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "measure: (value: Geometry, identity: symbol) => void;",
-          "line": 217,
+          "line": 223,
           "kind": "property",
           "type": "(value: Geometry, identity: symbol) => void"
         },
@@ -194217,7 +194228,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "resolveCollapsed: (value: string | number, axis: 'width' | 'height') => number;",
-          "line": 218,
+          "line": 224,
           "kind": "property",
           "type": "(value: string | number, axis: 'width' | 'height') => number"
         }

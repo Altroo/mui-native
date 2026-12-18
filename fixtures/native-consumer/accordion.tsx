@@ -10,6 +10,7 @@ import {
   type AccordionOwnerState,
   type AccordionSummaryRootSlotProps,
   type AccordionSummaryTypeMap,
+  type CollapseProps,
 } from '@mui/material';
 import DeepAccordion, { type AccordionProps } from '@mui/material/Accordion';
 import DeepSummary, {
@@ -30,6 +31,20 @@ export const rootProps: AccordionProps = {
     transition: { timeout: 'auto', unmountOnExit: true },
   },
 };
+const ForwardingTransition = React.forwardRef<ViewInstance, CollapseProps>(
+  function ForwardingTransition({ as: Root = View, children }, ref) {
+    return <Root ref={ref}>{children}</Root>;
+  },
+);
+export const customTransition = (
+  <DeepAccordion
+    slots={{ transition: ForwardingTransition }}
+    slotProps={{ transition: { component: View, as: View } }}
+  >
+    <DeepSummary>Summary</DeepSummary>
+    <DeepDetails>Body</DeepDetails>
+  </DeepAccordion>
+);
 export const content = (
   <Accordion
     ref={React.createRef<ViewInstance>()}
