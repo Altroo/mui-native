@@ -2,7 +2,6 @@
 import XCTest
 
 /// XCTest's native tree can establish descendant exposure and activation.
-/// It does not establish VoiceOver order, announcements, or rotor behavior.
 @MainActor
 final class FormGroupAccessibilityCatalogUITests: XCTestCase {
   private let app = XCUIApplication(bundleIdentifier: "dev.altroo.muinative.catalog")
