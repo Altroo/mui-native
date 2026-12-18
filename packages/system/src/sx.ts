@@ -18,6 +18,12 @@ import type {
 export type ResponsiveStyleValue<T> = T | readonly (T | null)[] | { [key: string]: T | null };
 import { diagnostic } from './diagnostics';
 import {
+  extractNativeCssTransitions,
+  isNativeCssTransitionDeclaration,
+  parseNativeCssTransitionDeclaration,
+  retainNativeCssTransitions,
+} from './nativeCssTransitions';
+import {
   nativeTextIntentStyleServices,
   nativeRelativeLength,
   numberPattern,
@@ -276,6 +282,15 @@ function prepareStyle(
       // A responsive hole replaces declarations in this media branch only.
       // Retain its key position, then omit it when applying native rules.
       for (const nativeKey of aliases[key] ?? [key]) setStyle(target, nativeKey, value);
+      return;
+    }
+    if (isNativeCssTransitionDeclaration(key)) {
+      emit(node, key, value, mode);
+      const transition = parseNativeCssTransitionDeclaration(key, value);
+      if (transition)
+        for (const [property, declaration] of Object.entries(transition))
+          setStyle(target, property, declaration);
+      else diagnostic('style', `Unsupported CSS ${key}: ${String(value)}`);
       return;
     }
     if (key === 'typography') {
@@ -815,6 +830,7 @@ function finishRules(
       if (textMetricKeys.has(key)) textOwners[key] = rule.style;
     }
   }
+  const transitions = extractNativeCssTransitions(result);
   const normalized = normalizeTextStyle(result, theme, context, (code, message, property) => {
     // Native metric overrides do not belong to a prepared CSS declaration.
     const owner = Object.hasOwn(context.nativeTextMetrics ?? {}, property)
@@ -928,6 +944,7 @@ function finishRules(
     (typeof result.color === 'string' &&
       ['inherit', 'unset', 'currentcolor'].includes(result.color.toLowerCase()));
   retainNativeColorSource(finished, colorInherits ? 'inherited' : 'authored');
+  retainNativeCssTransitions(finished, transitions);
   if (retainTextInputs) retainNativeTextWinner(finished, result, nativeTextEmissionKeys);
   return finished;
 }

@@ -112,3 +112,15 @@ export {
 } from '../../nativeFontSources';
 
 export { nativeTextShadowPresentation } from '../../nativeText';
+
+export {
+  compileNativeLinearEasing,
+  flattenNativeStyleWithTransitions,
+  initialNativeCssTransitions,
+  nativeStyleTransitions,
+  parseNativeCssTransition,
+  parseNativeCubicBezier,
+  parseNativeStepEasing,
+  retainNativeCssTransitions,
+} from '../../nativeCssTransitions';
+export type { NativeCssTransitions } from '../../nativeCssTransitions';

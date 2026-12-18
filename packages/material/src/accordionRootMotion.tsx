@@ -10,8 +10,9 @@ import {
   type RefObject,
   type ReactNode,
 } from 'react';
-import { StyleSheet, type StyleProp, type ViewInstance } from 'react-native';
+import type { StyleProp, ViewInstance } from 'react-native';
 import type { NativeStyle, Theme } from '@altroo/mui-native-system';
+import { flattenNativeStyleWithTransitions } from '@altroo/mui-native-system/internal/prepared-style';
 import {
   NativePressablePresentationContext,
   type NativePressablePresentation,
@@ -136,7 +137,7 @@ export function AccordionRootMotionBoundary({
   );
   useLayoutEffect(() => scope.owner.claim(candidate), [scope.owner, candidate]);
   useLayoutEffect(scope.owner.refresh);
-  const finalStyle = StyleSheet.flatten(style) ?? {};
+  const finalStyle = flattenNativeStyleWithTransitions(style) ?? {};
   const patch = useAccordionMotion(
     finalStyle,
     scope.theme,

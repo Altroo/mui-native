@@ -2,10 +2,19 @@
 // Finite Accordion presentation clock. Keep caller callbacks and prepared CSS
 // outside frame updates; this hook changes only finite native presentation.
 import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from 'react';
-import { processColor } from 'react-native';
+import { Easing, processColor } from 'react-native';
 import type { NativeStyle, Theme } from '@altroo/mui-native-system';
+import {
+  compileNativeLinearEasing,
+  initialNativeCssTransitions,
+  nativeStyleTransitions,
+  parseNativeCssTransition,
+  parseNativeCubicBezier,
+  parseNativeStepEasing,
+} from '@altroo/mui-native-system/internal/prepared-style';
 import { useNativeReducedMotion } from './motionPreference';
 import {
+  nativeCssPropertyTiming,
   nativeEasing,
   nativeMatchingPropertyTiming,
   type NativeOpacityTiming,
@@ -90,6 +99,19 @@ function vector(style: NativeStyle, property: Property | undefined): Vector {
     ...(typeof bottom === 'number' && Number.isFinite(bottom) ? { marginBottom: bottom } : {}),
   };
 }
+function accordionEasing(value: string) {
+  const linear = compileNativeLinearEasing(value);
+  if (linear) return linear;
+  const cubic = parseNativeCubicBezier(value);
+  if (cubic) return Easing.bezier(...cubic);
+  const stepped = parseNativeStepEasing(value);
+  if (!stepped) return nativeEasing(value);
+  // The track starts sampling at its delay boundary. CSS then uses the top of the active step.
+  const { count, jumps, initialJump } = stepped;
+  return (input: number) =>
+    Math.min(jumps, Math.floor(input * count) + (initialJump ? 1 : 0)) / jumps;
+}
+
 // Each source property group owns its clock. Changing opacity must not delay
 // a color transition already in flight, and a discrete color change must not
 // finish an unrelated opacity fade.
@@ -160,29 +182,43 @@ function useMotionTrack(
     const delay = track.delay < 0 ? track.delay * shortening : track.delay;
     const now = performance.now();
     const start = now + delay;
-    const easing = nativeEasing(track.easing);
+    const easing = accordionEasing(track.easing);
     const tick = (now: number) => {
       if (!active) return;
       const elapsed = now - start;
-      const progress = elapsed < 0 ? 0 : duration > 0 ? Math.min(1, elapsed / duration) : 1;
-      const value = easing(progress);
-      motion.easedProgress = value;
-      const next = Object.fromEntries(
-        keys.map((name) => [
-          name,
-          progress === 1 ? endpoint[name] : from[name]! + (endpoint[name]! - from[name]!) * value,
-        ]),
-      ) as Vector;
-      current.current = next;
-      if (progress === 1) running.current = null;
-      setPresentation(next);
+      // Keep the last rendered sample until the authored delay expires.
+      if (elapsed < 0) {
+        frame = requestAnimationFrame(tick);
+        return;
+      }
+      const progress = duration > 0 ? Math.min(1, elapsed / duration) : 1;
+      const easedValue = easing(progress);
+      const value = Number.isFinite(easedValue) ? easedValue : progress;
+      // A stepped curve can hold the same value across several display frames.
+      if (progress === 1 || value !== motion.easedProgress) {
+        motion.easedProgress = value;
+        const next =
+          progress === 1
+            ? endpoint
+            : (Object.fromEntries(
+                keys.map((name) => {
+                  const start = from[name]!;
+                  const end = endpoint[name]!;
+                  const sample = start + (end - start) * value;
+                  return [name, Number.isFinite(sample) ? sample : end];
+                }),
+              ) as Vector);
+        current.current = next;
+        if (progress === 1) running.current = null;
+        setPresentation(next);
+      }
       if (progress < 1 && active) frame = requestAnimationFrame(tick);
     };
     if (duration + delay <= 0) {
       running.current = null;
       current.current = endpoint;
       setPresentation(endpoint);
-    } else if (delay < 0) tick(now);
+    } else if (delay <= 0) tick(now);
     else frame = requestAnimationFrame(tick);
     return () => {
       active = false;
@@ -205,6 +241,7 @@ export function useAccordionMotion(
   resetKey?: object | null,
   sourceTiming?: Readonly<{ declaration: unknown }>,
 ): NativeStyle | undefined {
+  const authoredTiming = nativeStyleTransitions(style);
   const reduced = useNativeReducedMotion(theme.motion?.reducedMotion, property === undefined);
   const target = vector(style, property);
   const timing = useMemo(() => {
@@ -232,17 +269,23 @@ export function useAccordionMotion(
       delay: 0,
       easing: theme.transitions.easing.easeInOut,
     });
-    const timing = (name: Parameters<typeof nativeMatchingPropertyTiming>[2]) =>
-      typeof declaration === 'string'
-        ? nativeMatchingPropertyTiming(declaration, fallback, name)
-        : undefined;
+    const declared =
+      typeof declaration === 'string' ? parseNativeCssTransition(declaration) : undefined;
+    const css = authoredTiming
+      ? { ...initialNativeCssTransitions, ...declared, ...authoredTiming }
+      : declared;
+    const timing = (name: Parameters<typeof nativeMatchingPropertyTiming>[2]) => {
+      if (css) return nativeCssPropertyTiming(css, name);
+      if (typeof declaration === 'string')
+        return nativeMatchingPropertyTiming(declaration, fallback, name);
+    };
     if (property === 'before')
       return { primary: timing('opacity'), secondary: timing('background-color') };
     if (property === 'summary')
       return { primary: timing('min-height'), secondary: timing('background-color') };
     if (property === 'transform') return { primary: timing('transform') };
     return { primary: timing('margin-top'), secondary: timing('margin-bottom') };
-  }, [theme, property, sourceTiming]);
+  }, [theme, property, sourceTiming, authoredTiming]);
   // Margin longhands can retarget or reverse independently, just like opacity and color.
   const secondaryCoordinate = (name: string) =>
     name === 'marginBottom' || colorCoordinates.includes(name as (typeof colorCoordinates)[number]);

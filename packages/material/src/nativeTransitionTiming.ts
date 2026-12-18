@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import { Easing as NativeEasing, type ViewStyle } from 'react-native';
 import {
+  parseNativeCssTransition,
+  type NativeCssTransitions,
+} from '@altroo/mui-native-system/internal/prepared-style';
+import {
   diagnostic,
   nativeStyleTextMetrics,
   applyNativeTextMetrics,
@@ -97,12 +101,32 @@ type NativeTransitionProperty =
   | 'margin-bottom'
   | 'background-color';
 
+function matchesNativeTransitionProperty(candidate: string, property: NativeTransitionProperty) {
+  if (candidate === property || candidate === 'all') return true;
+  if (property === 'background-color') return candidate === 'background';
+  return (property === 'margin-top' || property === 'margin-bottom') && candidate === 'margin';
+}
+
+/** Select the last matching property and repeat shorter timing lists. */
+export function nativeCssPropertyTiming(
+  css: Required<NativeCssTransitions>,
+  property: NativeTransitionProperty,
+): NativeOpacityTiming | undefined {
+  for (let index = css.transitionProperty.length - 1; index >= 0; index--) {
+    if (!matchesNativeTransitionProperty(css.transitionProperty[index], property)) continue;
+    return {
+      duration: css.transitionDuration[index % css.transitionDuration.length],
+      easing: css.transitionTimingFunction[index % css.transitionTimingFunction.length],
+      delay: css.transitionDelay[index % css.transitionDelay.length],
+    };
+  }
+}
+
 function parseNativeTransitionTiming(
   declaration: string,
   clause: string | undefined,
   fallback: NativeOpacityTiming | (() => NativeOpacityTiming),
   property: NativeTransitionProperty,
-  allowNegativeDelay = false,
 ): NativeOpacityTiming {
   const match = clause
     ?.trim()
@@ -113,14 +137,10 @@ function parseNativeTransitionTiming(
     diagnostic('transition-create', `Unsupported native ${property} transition: ${declaration}`);
     return typeof fallback === 'function' ? fallback() : fallback;
   }
-  const offset = match[3];
   return {
     duration: nativeMilliseconds(match[1]),
     easing: match[2],
-    delay:
-      allowNegativeDelay && offset?.startsWith('-')
-        ? -nativeMilliseconds(offset.slice(1))
-        : nativeMilliseconds(offset),
+    delay: nativeMilliseconds(match[3]),
   };
 }
 
@@ -145,18 +165,19 @@ export function nativeMatchingPropertyTiming(
   fallback: () => NativeOpacityTiming,
   property: NativeTransitionProperty,
 ): NativeOpacityTiming | undefined {
-  const shorthand = property === 'margin-top' || property === 'margin-bottom' ? 'margin' : null;
+  const parsed = parseNativeCssTransition(declaration);
+  if (parsed) return nativeCssPropertyTiming(parsed, property);
   const clause = declaration
     .toLowerCase()
     .split(/,(?![^()]*\))/)
     .reverse()
     .find((value) => {
       const name = value.trim().split(/\s+/, 1)[0];
-      return name === property || name === shorthand || name === 'all';
+      return matchesNativeTransitionProperty(name, property);
     });
-  return clause === undefined
-    ? undefined
-    : parseNativeTransitionTiming(declaration, clause, fallback, property, true);
+  if (clause === undefined) return;
+  diagnostic('transition-create', `Unsupported native ${property} transition: ${declaration}`);
+  return fallback();
 }
 
 export const nativeOpacityTiming = (declaration: string, fallback: NativeOpacityTiming) =>

@@ -2,6 +2,11 @@
  * Copyright (c) MUI contributors. See NOTICE and upstream/css-borders.json.
  * Native parsing/paint: Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT */
 import { StyleSheet, processColor, type StyleProp } from 'react-native';
+import {
+  nativeStyleTransitions,
+  retainNativeCssTransitions,
+  type NativeCssTransitions,
+} from './nativeCssTransitions';
 import type { NativeStyle } from './sx';
 import { beginNativeTextInputCapture } from './nativeTextInputProvenance';
 import {
@@ -74,6 +79,7 @@ const cssNone = new WeakMap<object, CssNone>();
 /** @internal Preserve declaration provenance through an existing owned style clone. */
 export function copyNativeBorderStyle<Style extends object>(source: object, target: Style): Style {
   const declaration = cssNone.get(source);
+  retainNativeCssTransitions(target, nativeStyleTransitions(source as NativeStyle));
   if (declaration) cssNone.set(target, declaration);
   return copyNativeColorSource(source, target);
 }
@@ -83,6 +89,7 @@ export function nativeStyleBorderDeclarations(style: StyleProp<NativeStyle>): Ow
   const result: Record<string, unknown> = {};
   let none = false;
   let colorSource: NativeColorSource = 'inherited';
+  let transitions: NativeCssTransitions | undefined;
   const visit = (entry: StyleProp<NativeStyle>, channel?: NativeColorSource) => {
     if (Array.isArray(entry)) {
       const inheritedChannel = channel ?? nativeColorLayerSource(entry);
@@ -92,6 +99,8 @@ export function nativeStyleBorderDeclarations(style: StyleProp<NativeStyle>): Ow
     const flat = StyleSheet.flatten(entry);
     if (!flat) return;
     const declaration = cssNone.get(flat);
+    const timing = nativeStyleTransitions(flat);
+    if (timing) transitions = transitions ? { ...transitions, ...timing } : timing;
     const source: Record<string, unknown> = inputCapture ? inputCapture.copy(flat) : { ...flat };
     // source is the owned copy produced by the existing spread/capture above.
     // Inspecting it never introduces another read of caller getters or Proxies.
@@ -108,6 +117,7 @@ export function nativeStyleBorderDeclarations(style: StyleProp<NativeStyle>): Ow
   visit(style);
   if (none) cssNone.set(result, {});
   retainNativeColorSource(result, colorSource);
+  retainNativeCssTransitions(result, transitions);
   inputCapture?.finish(result);
   return result as OwnedNativeStyle;
 }

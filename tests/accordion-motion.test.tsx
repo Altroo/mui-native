@@ -13,9 +13,11 @@ jest.mock('react-native', () => {
 import { createRef, forwardRef, memo, useState } from 'react';
 import { act, cleanup, renderHook, render, fireEvent } from '@testing-library/react-native';
 import { Text, View, StyleSheet, PlatformColor, type ViewInstance } from 'react-native';
-import { createTheme, type NativeStyle, type Theme } from '@altroo/mui-native-system';
+import { createTheme, resolveSx, type NativeStyle, type Theme } from '@altroo/mui-native-system';
 import { Accordion, AccordionSummary, Box, Paper, ThemeProvider } from '@altroo/mui-native';
 import { useAccordionMotion } from '../packages/material/src/accordionMotion';
+import { mergeNativeButtonStyle } from '../packages/material/src/buttonBase';
+import { nativeStyleTransitions } from '../packages/system/src/nativeCssTransitions';
 import {
   AccordionRootMotionScope,
   AccordionRootMotionBoundary,
@@ -244,6 +246,83 @@ test('the last matching clause wins and removing one margin preserves the other 
   expect(hook.result.current).toMatchObject({ marginTop: 100, marginBottom: 48 });
   advance(16);
   expect(hook.result.current).toMatchObject({ marginTop: 100, marginBottom: 64 });
+});
+
+test.each([0, 100])(
+  'an authored positive delay holds the presented margin without re-rendering (duration %d ms)',
+  (duration) => {
+    const selected = timingTheme(`margin ${duration}ms linear 64ms`);
+    const renderMargin = jest.fn(({ margin }: { margin: number }) =>
+      useStyle({ marginTop: margin }, selected, 'margin'),
+    );
+    const hook = renderHook(renderMargin, { initialProps: { margin: 0 } });
+    hook.rerender({ margin: 100 });
+    const initialFrames = renderMargin.mock.calls.length;
+
+    advance(48);
+    expect(hook.result.current.marginTop).toBe(0);
+    expect(renderMargin).toHaveBeenCalledTimes(initialFrames);
+
+    advance(16);
+    expect(hook.result.current.marginTop).toBe(duration ? 0 : 100);
+    advance(16);
+    expect(hook.result.current.marginTop).toBeCloseTo(duration ? 16 : 100);
+    advance(100);
+    expect(hook.result.current.marginTop).toBe(100);
+    expect(jest.getTimerCount()).toBe(0);
+  },
+);
+
+test.each([
+  ['step-start', [120, 120, 120, 120]],
+  ['step-end', [0, 0, 0, 0]],
+  ['steps(4)', [0, 30, 60, 90]],
+  ['steps(4, start)', [30, 60, 90, 120]],
+  ['steps(4, jump-end)', [0, 30, 60, 90]],
+  ['steps(4, jump-none)', [0, 40, 80, 120]],
+  ['steps(4, jump-both)', [24, 48, 72, 96]],
+] as const)('an authored %s easing keeps its discrete timing after a delay', (easing, samples) => {
+  const selected = timingTheme(`margin-top 128ms ${easing} 64ms, margin-bottom 128ms linear`);
+  const hook = renderHook(
+    ({ margin }: { margin: number }) =>
+      useStyle({ marginTop: margin, marginBottom: margin }, selected, 'margin'),
+    { initialProps: { margin: 0 } },
+  );
+  hook.rerender({ margin: 120 });
+
+  advance(48);
+  expect(hook.result.current.marginTop).toBe(0);
+  advance(16);
+  expect(hook.result.current.marginTop).toBeCloseTo(samples[0]);
+  expect(hook.result.current.marginBottom).toBeCloseTo(60);
+  for (const expected of samples.slice(1)) {
+    advance(32);
+    expect(hook.result.current.marginTop).toBeCloseTo(expected);
+  }
+  advance(32);
+  expect(hook.result.current.marginTop).toBe(120);
+  expect(jest.getTimerCount()).toBe(0);
+});
+
+test('a zero-delay step jumps immediately and reverses from the presented step', () => {
+  const selected = timingTheme('margin 128ms steps(4, start)');
+  const renderMargin = jest.fn(({ margin }: { margin: number }) =>
+    useStyle({ marginTop: margin }, selected, 'margin'),
+  );
+  const hook = renderHook(renderMargin, { initialProps: { margin: 0 } });
+  hook.rerender({ margin: 120 });
+  expect(hook.result.current.marginTop).toBe(30);
+  const firstStepRenders = renderMargin.mock.calls.length;
+  advance(16);
+  expect(renderMargin).toHaveBeenCalledTimes(firstStepRenders);
+
+  hook.rerender({ margin: 0 });
+  expect(hook.result.current.marginTop).toBe(22.5);
+  advance(16);
+  expect(hook.result.current.marginTop).toBe(7.5);
+  advance(16);
+  expect(hook.result.current.marginTop).toBe(0);
+  expect(jest.getTimerCount()).toBe(0);
 });
 
 test('a negative delay presents the elapsed part of the transition immediately', () => {
@@ -1121,3 +1200,351 @@ test('a transparent custom Summary terminal retains the named constructor height
   advance(150);
   expect(tree.getByTestId('summary')).toHaveStyle({ minHeight: 64 });
 });
+
+test('collecting inline timing adds no style-array accessor reads', () => {
+  const order: string[] = [];
+  const first = resolveSx({ transition: 'margin 64ms linear', opacity: 0.5 }, theme);
+  const second = resolveSx({ transitionDelay: '32ms' }, theme);
+  Object.defineProperty(first, 'opacity', {
+    enumerable: true,
+    get: () => {
+      order.push('first property');
+      return 0.5;
+    },
+  });
+  const authored: NativeStyle[] = [];
+  Object.defineProperty(authored, 0, {
+    get: () => {
+      order.push('first layer');
+      return [first];
+    },
+  });
+  Object.defineProperty(authored, 1, {
+    get: () => {
+      order.push('second layer');
+      return second;
+    },
+  });
+  const style = mergeNativeButtonStyle({}, authored);
+  // The existing text-metric pass reads the layers after native flattening.
+  expect(order).toEqual([
+    'first layer',
+    'first property',
+    'second layer',
+    'first layer',
+    'second layer',
+  ]);
+  expect(style.opacity).toBe(0.5);
+  expect(style).not.toHaveProperty('transition');
+  expect(nativeStyleTransitions(style)).toMatchObject({
+    transitionProperty: ['margin'],
+    transitionDuration: [64],
+    transitionDelay: [32],
+  });
+});
+
+test('Summary preserves transition metadata from a resolved native style array', () => {
+  const instantaneous = resolveSx({ transition: 'none' }, theme);
+  const scene = (expanded: boolean) => (
+    <ThemeProvider theme={theme}>
+      <Accordion expanded={expanded}>
+        <AccordionSummary
+          testID="summary"
+          sx={{ transition: 'min-height 100ms linear' }}
+          style={[instantaneous, { paddingLeft: 12 }]}
+        >
+          Summary
+        </AccordionSummary>
+        <Text>Body</Text>
+      </Accordion>
+    </ThemeProvider>
+  );
+  const tree = render(scene(false), { createNodeMock: () => ({}) });
+  expect(tree.getByTestId('summary')).toHaveStyle({ minHeight: 48, paddingLeft: 12 });
+  tree.rerender(scene(true));
+  expect(tree.getByTestId('summary')).toHaveStyle({ minHeight: 64, paddingLeft: 12 });
+  expect(StyleSheet.flatten(tree.getByTestId('summary').props.style)).not.toHaveProperty(
+    'transition',
+  );
+});
+
+test.each([undefined, Box, OpaqueBox])(
+  'Summary content uses the authored transition cascade at its selected host (%p)',
+  (Root) => {
+    const selected = createTheme({
+      ...theme,
+      components: {
+        MuiAccordionSummary: {
+          styleOverrides: { content: { transition: 'none' } },
+        },
+      },
+    });
+    function scene(expanded: boolean, timing?: string) {
+      return (
+        <ThemeProvider theme={selected}>
+          <Accordion expanded={expanded}>
+            <AccordionSummary
+              slotProps={{
+                content: {
+                  component: Root,
+                  testID: 'content',
+                  sx: timing === undefined ? undefined : { transition: timing },
+                },
+              }}
+            >
+              Summary
+            </AccordionSummary>
+            <Text>Body</Text>
+          </Accordion>
+        </ThemeProvider>
+      );
+    }
+    const tree = render(scene(false), { createNodeMock: () => ({}) });
+    const content = () => tree.getByTestId('content');
+    tree.rerender(scene(true));
+    expect(content()).toHaveStyle({ marginTop: 20, marginBottom: 20 });
+
+    tree.rerender(scene(false, '64ms linear margin'));
+    expect(content()).toHaveStyle({ marginTop: 20, marginBottom: 20 });
+    advance(32);
+    expect(content()).toHaveStyle({ marginTop: 16, marginBottom: 16 });
+    expect(StyleSheet.flatten(content().props.style)).not.toHaveProperty('transition');
+
+    tree.rerender(scene(false, 'none'));
+    expect(content()).toHaveStyle({ marginTop: 12, marginBottom: 12 });
+    advance(100);
+    expect(content()).toHaveStyle({ marginTop: 12, marginBottom: 12 });
+  },
+);
+
+test.each([undefined, OpaqueBox])(
+  'authored Summary duration and easing still apply with gutters disabled (%p)',
+  (Root) => {
+    const scene = (expanded: boolean) => (
+      <ThemeProvider theme={theme}>
+        <Accordion expanded={expanded} disableGutters>
+          <AccordionSummary
+            slotProps={{
+              content: {
+                component: Root,
+                testID: 'content',
+                sx: {
+                  marginTop: expanded ? '20px' : '12px',
+                  transitionDuration: '64ms',
+                  transitionTimingFunction: 'linear',
+                },
+              },
+            }}
+          >
+            Summary
+          </AccordionSummary>
+          <Text>Body</Text>
+        </Accordion>
+      </ThemeProvider>
+    );
+    const tree = render(scene(false), { createNodeMock: () => ({}) });
+    const content = () => tree.getByTestId('content');
+    tree.rerender(scene(true));
+    expect(content()).toHaveStyle({ marginTop: 12 });
+    advance(32);
+    expect(content()).toHaveStyle({ marginTop: 16 });
+    advance(32);
+    expect(content()).toHaveStyle({ marginTop: 20 });
+  },
+);
+
+test('a winning Summary slot transition longhand combines with the previous shorthand', () => {
+  const scene = (expanded: boolean) => (
+    <ThemeProvider theme={theme}>
+      <Accordion expanded={expanded}>
+        <AccordionSummary
+          slotProps={{
+            content: {
+              testID: 'content',
+              sx: [
+                { transition: 'margin-top linear 64ms, margin-bottom linear 128ms' },
+                { transitionDelay: '32ms', transitionDuration: '32ms, 64ms' },
+              ],
+            },
+          }}
+        >
+          Summary
+        </AccordionSummary>
+        <Text>Body</Text>
+      </Accordion>
+    </ThemeProvider>
+  );
+  const tree = render(scene(false), { createNodeMock: () => ({}) });
+  tree.rerender(scene(true));
+  const content = tree.getByTestId('content');
+  advance(16);
+  expect(content).toHaveStyle({ marginTop: 12, marginBottom: 12 });
+  advance(32);
+  expect(content).toHaveStyle({ marginTop: 16, marginBottom: 14 });
+  advance(16);
+  expect(content).toHaveStyle({ marginTop: 20, marginBottom: 16 });
+  advance(32);
+  expect(content).toHaveStyle({ marginTop: 20, marginBottom: 20 });
+});
+
+test.each([undefined, Box, OpaqueBox])(
+  'a state rule selects root timing and keeps separate Summary, chevron and separator overrides (%p)',
+  (Root) => {
+    function scene(expanded: boolean) {
+      return (
+        <ThemeProvider theme={theme}>
+          <Accordion
+            component={Root}
+            expanded={expanded}
+            testID="panel"
+            sx={{
+              transition: 'margin-top 64ms linear',
+              marginTop: '4px',
+              '&.Mui-expanded': { transition: 'none', marginTop: '24px' },
+              '&::before': { transition: 'none' },
+            }}
+          >
+            <AccordionSummary
+              testID="summary"
+              sx={{ transition: 'none' }}
+              expandIcon={<Text>Expand</Text>}
+              slotProps={{
+                expandIconWrapper: { testID: 'icon', sx: { transition: 'none' } },
+              }}
+            >
+              Summary
+            </AccordionSummary>
+            <Text>Body</Text>
+          </Accordion>
+        </ThemeProvider>
+      );
+    }
+    const parent = { children: [] as object[] };
+    const host = { parentElement: parent, tagName: 'View', isConnected: true };
+    parent.children = [{ tagName: 'View' }, host, { tagName: 'View' }];
+    const tree = render(scene(false), {
+      createNodeMock: (node) =>
+        (node.props as { testID?: string }).testID === 'panel' ? host : {},
+    });
+    const element = (id: string) => tree.getByTestId(id, { includeHiddenElements: true });
+    tree.rerender(scene(true));
+    expect(element('panel')).toHaveStyle({ marginTop: 24 });
+    expect(element('summary')).toHaveStyle({ minHeight: 64 });
+    expect(turn(StyleSheet.flatten(element('icon').props.style))).toBe(180);
+    expect(element('mui-accordion-before')).toHaveStyle({ opacity: 0 });
+    tree.rerender(scene(false));
+    expect(element('panel')).toHaveStyle({ marginTop: 24 });
+    advance(32);
+    expect(element('panel')).toHaveStyle({ marginTop: 14 });
+    advance(32);
+    expect(element('panel')).toHaveStyle({ marginTop: 4 });
+  },
+);
+
+test.each([
+  { transition: 'background 64ms cubic-bezier(0e0, 0, 1, 1)' },
+  {
+    transitionProperty: 'background',
+    transitionDuration: '64ms',
+    transitionTimingFunction: 'cubic-bezier(0, 0, 1, 1)',
+  },
+])('Summary resolves background shorthand and ignores an invalid later declaration (%p)', (css) => {
+  const warnings = jest.spyOn(console, 'warn').mockImplementation(() => {});
+  const scene = (expanded: boolean) => (
+    <ThemeProvider theme={theme}>
+      <Accordion expanded={expanded}>
+        <AccordionSummary
+          testID="summary"
+          sx={[
+            { ...css, backgroundColor: expanded ? 'blue' : 'red' },
+            { transition: 'none, background-color 16ms linear' },
+          ]}
+        >
+          Summary
+        </AccordionSummary>
+        <Text>Body</Text>
+      </Accordion>
+    </ThemeProvider>
+  );
+  const tree = render(scene(false), { createNodeMock: () => ({}) });
+  tree.rerender(scene(true));
+  advance(16);
+  const mid: string = StyleSheet.flatten(tree.getByTestId('summary').props.style).backgroundColor;
+  const channels = mid.match(/[\d.]+/g)?.map(Number);
+  expect(channels?.[0]).toBeCloseTo(191.25);
+  expect(channels?.[2]).toBeCloseTo(63.75);
+  advance(48);
+  expect(tree.getByTestId('summary')).toHaveStyle({ backgroundColor: 'blue' });
+  expect(warnings).toHaveBeenCalled();
+  for (const [message] of warnings.mock.calls) {
+    expect(message).toBe(
+      '[mui-native:style] Unsupported CSS transition: none, background-color 16ms linear',
+    );
+  }
+});
+
+test('Accordion applies the exact endpoint when a linear() curve finishes below one', () => {
+  const selected = createTheme({
+    ...theme,
+    transitions: { ...theme.transitions, create: () => 'margin 64ms linear(0, 0.5)' },
+  });
+  const hook = renderHook(
+    ({ margin }: { margin: number }) => useStyle({ marginTop: margin }, selected, 'margin'),
+    { initialProps: { margin: 0 } },
+  );
+  hook.rerender({ margin: 100 });
+  advance(48);
+  expect(hook.result.current.marginTop).toBeCloseTo(37.5);
+  advance(16);
+  expect(hook.result.current.marginTop).toBe(100);
+  expect(jest.getTimerCount()).toBe(0);
+});
+
+test.each(['sx', 'theme factory', 'reordered theme factory'] as const)(
+  'Summary content follows the authored piecewise-linear plateau through %s',
+  (source) => {
+    const curve = 'linear(0, 0.25 25% 75%, 1)';
+    const create: typeof theme.transitions.create = (props, options) =>
+      props === 'margin' || (Array.isArray(props) && props.join(',') === 'margin')
+        ? source === 'reordered theme factory'
+          ? `${curve} 64ms margin`
+          : `margin 64ms ${curve}`
+        : theme.transitions.create(props, options);
+    const selected =
+      source !== 'sx'
+        ? createTheme({
+            ...theme,
+            transitions: { ...theme.transitions, create },
+          })
+        : theme;
+    function scene(expanded: boolean) {
+      return (
+        <ThemeProvider theme={selected}>
+          <Accordion expanded={expanded}>
+            <AccordionSummary
+              slotProps={{
+                content: {
+                  sx: source === 'sx' ? { transition: `margin 64ms ${curve}` } : undefined,
+                  testID: 'content',
+                },
+              }}
+            >
+              Summary
+            </AccordionSummary>
+            <Text>Body</Text>
+          </Accordion>
+        </ThemeProvider>
+      );
+    }
+    const tree = render(scene(false), { createNodeMock: () => ({}) });
+    const content = () => tree.getByTestId('content');
+    expect(content()).toHaveStyle({ marginTop: 12 });
+    tree.rerender(scene(true));
+    for (let frame = 0; frame < 3; frame++) {
+      advance(16);
+      expect(content()).toHaveStyle({ marginTop: 14 });
+    }
+    advance(16);
+    expect(content()).toHaveStyle({ marginTop: 20 });
+  },
+);

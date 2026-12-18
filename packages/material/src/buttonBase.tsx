@@ -1,7 +1,10 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 // Activation/style contracts adapt MIT Material UI 9.5.0. See NOTICE and upstream/reuse.json.
 import {
+  flattenNativeStyleWithTransitions,
   nativeCssProgramTree,
+  nativeStyleTransitions,
+  retainNativeCssTransitions,
   retainNativeCssProgram,
   retainNativeStyleTransform,
   refreshNativeStyle,
@@ -170,9 +173,10 @@ export function mergeNativeButtonStyle(
   authored: StyleProp<NativeStyle>,
   feedback?: NativeStyle,
 ): NativeStyle {
-  const flattened = StyleSheet.flatten(authored);
+  const flattened = flattenNativeStyleWithTransitions(authored);
   const inline = flattened && { ...flattened };
-  if (inline)
+  if (inline) {
+    retainNativeCssTransitions(inline, nativeStyleTransitions(flattened));
     for (const edge of ['Top', 'Right', 'Bottom', 'Left'] as const) {
       const value =
         inline[`padding${edge}`] ??
@@ -180,6 +184,7 @@ export function mergeNativeButtonStyle(
         inline.padding;
       if (value != null) inline[`padding${edge}`] = value;
     }
+  }
   const value = nativeInlineBorderBase(
     feedback ? nativeStyleBorderDeclarations([computed, feedback]) : computed,
     inline,

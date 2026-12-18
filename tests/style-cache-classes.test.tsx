@@ -138,11 +138,7 @@ test.each(scenarios)('a styled cache bridge matches original $name', (spec) => {
     expect(nativeCss).toEqual(originalCss);
   }
 
-  expect(
-    diagnostics.every(
-      (value) => value.code === 'style' && value.message === 'Unsupported native style transition',
-    ),
-  ).toBe(true);
+  expect(diagnostics).toEqual([]);
 });
 
 test('resetting an unmounted foreign emitter removes its class while the receiving root remains mounted', () => {

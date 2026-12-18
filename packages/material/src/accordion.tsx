@@ -361,10 +361,10 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
     () =>
       motionProperty
         ? {
-            // Preserve the host and its last numeric endpoint when the source
-            // removes this transition, so re-enabling gutters can animate again.
+            // Keep the host eligible for authored timing when gutters remove
+            // the default margin transition. Longhands then use CSS initial values.
             declaration: motionDisabled
-              ? 'none'
+              ? undefined
               : theme.transitions.create(
                   motionProperty === 'margin' ? ['margin'] : motionProperty,
                   {
