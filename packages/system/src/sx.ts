@@ -686,8 +686,11 @@ function collectRules(
   nodes: readonly PreparedNode[],
   context: SelectorContext,
   owner?: NativeCssInsertion,
+  facts?: Record<StructuralKey, boolean>,
+  observeRootFact?: (key: StructuralKey, value: boolean) => void,
 ): StyleRule[] {
   const path = context.descendantPath;
+  const rootFacts = facts ?? context;
   const root = [
     ...(context.classes ?? []),
     ...(context.states ?? []).map((state) => `Mui-${state}`),
@@ -714,7 +717,13 @@ function collectRules(
   const hasPredicates = (
     target: Pick<SelectorContext, StructuralKey> | undefined,
     predicates: readonly StructuralPredicate[],
-  ) => predicates.every((predicate) => target?.[structuralPredicateKeys[predicate]] === true);
+  ) =>
+    predicates.every((predicate) => {
+      const key = structuralPredicateKeys[predicate];
+      const value = target?.[key] === true;
+      if (observeRootFact && target === rootFacts) observeRootFact(key, value);
+      return value;
+    });
   const matchesCompound = (compound: SelectorCompound, target: NativeStyleTarget) =>
     (!compound.tag || compound.tag === target.tag) &&
     (!compound.owner ||
@@ -739,7 +748,13 @@ function collectRules(
             ...(context.states ?? []).map((state) => `Mui-${state}`),
           ]
         : root;
-    const target = path ? (index >= 0 ? path[index] : context) : descendant ? undefined : context;
+    const target = path
+      ? index >= 0
+        ? path[index]
+        : rootFacts
+      : descendant
+        ? undefined
+        : rootFacts;
     return (
       selector.self.every((name) => available.includes(name)) &&
       hasPredicates(target, selector.predicates)
@@ -1647,7 +1662,11 @@ function withoutOwnPseudos(sheets: readonly PreparedSheet[]): PreparedSheet[] {
   });
 }
 
-function collectSheets(sheets: readonly PreparedSheet[]): StyleRule[] {
+function collectSheets(
+  sheets: readonly PreparedSheet[],
+  facts?: Record<StructuralKey, boolean>,
+  observeRootFact?: (key: StructuralKey, value: boolean) => void,
+): StyleRule[] {
   try {
     return sheets.flatMap((sheet) => {
       const order =
@@ -1656,12 +1675,18 @@ function collectSheets(sheets: readonly PreparedSheet[]): StyleRule[] {
           ? nativeStyleCacheRegistry.committedOrder(sheet.emissionProgramme.insertion)
           : nativeStyleCacheRegistry.order(sheet.emissionProgramme.insertion));
       if (sheet.emissionForeign && !order) return [];
-      return collectRules(sheet.nodes, sheet.context, sheet.emissionProgramme?.insertion).map(
-        (rule) => ({
-          ...rule,
-          ...(order ? { cssOrder: [...order, sheet.emissionPosition ?? 0] as const } : {}),
-        }),
-      );
+      return collectRules(
+        sheet.nodes,
+        sheet.context,
+        sheet.emissionProgramme?.insertion,
+        // A case changes only the native host being projected. Ancestors keep
+        // their own physical facts, including when they target this host.
+        facts && !sheet.ancestor ? facts : undefined,
+        observeRootFact && !sheet.ancestor ? observeRootFact : undefined,
+      ).map((rule) => ({
+        ...rule,
+        ...(order ? { cssOrder: [...order, sheet.emissionPosition ?? 0] as const } : {}),
+      }));
     });
   } finally {
     // Retained wrappers/ancestors rebind to their current owner before reuse.
@@ -1834,20 +1859,14 @@ export interface NativeRootStyleResult {
   /** @internal Only this physical root's CSS, without inherited sheets. */
   prepared: import('./nativeStyledMetadata').NativePreparedStyle;
 }
-/**
- * @internal Resolve styles once the participating component knows its final root
- * classes. Outer callbacks keep their original arguments; only selectors bind
- * to this root. Native inline declarations keep RN semantics and apply last.
- */
-export function componentRootStyle(
+function prepareComponentRoot(
   theme: Theme,
   name: string,
   props: Record<string, unknown>,
   sx: SxProps | undefined,
   authored: StyleProp<NativeStyle>,
-  context: StyleContext = {},
-  retainProgramme = false,
-): NativeRootStyleResult {
+  context: StyleContext,
+) {
   const wrappers: PreparedSheet[] = [];
   const native: StyleProp<NativeStyle>[] = [];
   const readLastChild = deferredStructure(context);
@@ -1914,6 +1933,71 @@ export function componentRootStyle(
       : [...component, ...wrappers],
     nativeCssProgramTree(component),
     context.styleCache ?? defaultNativeStyleCache,
+  );
+  return { native, component, base, sheets, finalContext, readLastChild };
+}
+
+/** Resolve paint-only cases from one anonymous, already captured style programme. */
+export function prepareNativeRootStyleProjection(
+  theme: Theme,
+  programme: StyleProp<NativeStyle>,
+  context: StyleContext,
+) {
+  const { native, sheets, finalContext, readLastChild } = prepareComponentRoot(
+    theme,
+    '',
+    {},
+    undefined,
+    programme,
+    context,
+  );
+  for (const sheet of sheets) if (!sheet.ancestor) retainPreparedNodes(sheet.nodes);
+  const ordinaryFacts: Partial<Record<StructuralKey, boolean>> = {};
+  const ordinaryRevision = nativeStyleCacheRegistry.snapshot();
+  let ordinary: NativeStyle;
+  try {
+    const rules = collectSheets(sheets, undefined, (key, value) => {
+      ordinaryFacts[key] = value;
+    });
+    ordinary = finishRules(rules, theme, finalContext);
+  } finally {
+    readLastChild.release();
+  }
+  // Registry rank is read when each cascade is evaluated. The bound sheets
+  // are reused because only selectors on this physical host vary by case.
+  return {
+    authored: native,
+    ordinary,
+    get ordinaryFacts() {
+      return ordinaryRevision === nativeStyleCacheRegistry.snapshot() ? ordinaryFacts : undefined;
+    },
+    resolve(facts: Record<StructuralKey, boolean>) {
+      return finishRules(collectSheets(sheets, facts), theme, finalContext);
+    },
+  };
+}
+
+/**
+ * @internal Resolve styles once the participating component knows its final root
+ * classes. Outer callbacks keep their original arguments; only selectors bind
+ * to this root. Native inline declarations keep RN semantics and apply last.
+ */
+export function componentRootStyle(
+  theme: Theme,
+  name: string,
+  props: Record<string, unknown>,
+  sx: SxProps | undefined,
+  authored: StyleProp<NativeStyle>,
+  context: StyleContext = {},
+  retainProgramme = false,
+): NativeRootStyleResult {
+  const { native, component, base, sheets, finalContext, readLastChild } = prepareComponentRoot(
+    theme,
+    name,
+    props,
+    sx,
+    authored,
+    context,
   );
   const ownSheets = sheets.filter((sheet) => !sheet.ancestor);
   let ownBaseStart = 0;

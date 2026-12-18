@@ -12,7 +12,6 @@ import {
 import { type StyleProp, type ViewInstance, type ViewProps } from 'react-native';
 import {
   NativeTextScope,
-  componentRootStyle,
   diagnostic,
   applyNativeTextMetrics,
   isNativeTextStyleProperty,
@@ -56,6 +55,7 @@ import {
   nativeAlignmentIsInherited,
   nativeFontBinding,
   nativeFontState,
+  prepareNativeRootStyleProjection,
 } from '@altroo/mui-native-system/internal/prepared-style';
 
 const reportRuntimeError: Parameters<
@@ -127,6 +127,11 @@ function onlyMetrics(value: Record<string, unknown>) {
   return Object.fromEntries(Object.entries(value).filter(([key]) => metricKeys.has(key)));
 }
 const colorBarriers = new WeakMap<object, number>();
+const factBits = [
+  ['lastChild', 1],
+  ['firstOfType', 2],
+  ['lastOfType', 4],
+] as const;
 function captureStructuralInput(input: Input): Input {
   const { baseStyle: _base, rootProps: _props, ancestors: _ancestors, ...context } = input.context;
   return {
@@ -148,30 +153,31 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
   // Match NativeTextScope's View inheritance basis, including a colorless
   // explicit parent versus the default scope at the top of the tree.
   const inheritedColor = input.parent ? input.parent.style.color : input.theme.palette.text.primary;
+  const projection = prepareNativeRootStyleProjection(input.theme, programme, {
+    ...context,
+    captureMetricPlan: supportsNativeTextMetrics,
+  });
+  const { authored } = projection;
   const resolve = (facts?: number) => {
-    const caseContext = { ...context, captureMetricPlan: supportsNativeTextMetrics };
     let observedFacts = 0;
+    let computed = projection.ordinary;
     if (facts !== undefined) {
       const read = (bit: number) => {
         observedFacts |= bit;
         return (facts & bit) !== 0;
       };
-      // Keep the fact getters lazy through context spreads. The prepared
-      // resolver reads them only when a matching path checks that predicate.
-      Object.defineProperties(caseContext, {
-        lastChild: { get: () => read(1), enumerable: false },
-        firstOfType: { get: () => read(2), enumerable: false },
-        lastOfType: { get: () => read(4), enumerable: false },
+      computed = projection.resolve({
+        get lastChild() {
+          return read(1);
+        },
+        get firstOfType() {
+          return read(2);
+        },
+        get lastOfType() {
+          return read(4);
+        },
       });
     }
-    const { computed, authored } = componentRootStyle(
-      input.theme,
-      '',
-      {},
-      undefined,
-      programme,
-      caseContext,
-    );
     const merged = mergeNativeRootStyle(input.direction, computed, authored);
     const metrics = nativeStyleTextMetrics([computed, authored]);
     const presentation = applyNativeTextMetrics(merged, computed, metrics) ?? merged;
@@ -190,11 +196,28 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
   };
   const ordinary = resolve();
   const evaluated: { facts: number; result: ReturnType<typeof resolve> }[] = [];
+  const ordinaryFacts = projection.ordinaryFacts;
+  let ordinaryCase: (typeof evaluated)[number] | undefined;
+  if (ordinaryFacts) {
+    let facts = 0;
+    let observedFacts = 0;
+    for (const [key, bit] of factBits) {
+      const value = ordinaryFacts[key];
+      if (value === undefined) continue;
+      observedFacts |= bit;
+      if (value) facts |= bit;
+    }
+    ordinaryCase = { facts, result: { ...ordinary, observedFacts } };
+    evaluated.push(ordinaryCase);
+  }
   const cases = Array.from({ length: 8 }, (_, facts) => {
     // If the consulted facts agree, the same prepared rules match. Retain
     // all eight native indices while sharing their equivalent evaluations.
+    // A prior case can change cache order through a diagnostic handler.
     const existing = evaluated.find(
-      (entry) => ((entry.facts ^ facts) & entry.result.observedFacts) === 0,
+      (entry) =>
+        ((entry.facts ^ facts) & entry.result.observedFacts) === 0 &&
+        (entry !== ordinaryCase || projection.ordinaryFacts === ordinaryFacts),
     );
     if (existing) return existing.result;
     const result = resolve(facts);

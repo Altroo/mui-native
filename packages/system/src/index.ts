@@ -1,6 +1,16 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 export * from './theme';
-export * from './sx';
+export { resolveSx, componentStyle, createNativeStyledStyle, componentRootStyle } from './sx';
+export type {
+  ResponsiveStyleValue,
+  SxObject,
+  SxProps,
+  NativeStyle,
+  NativeStyleTarget,
+  NativePreparedStyle,
+  StyleContext,
+  NativeRootStyleResult,
+} from './sx';
 export * from './diagnostics';
 export * from './provider';
 export * from './colorManipulator';

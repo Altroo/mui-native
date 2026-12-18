@@ -1,10 +1,15 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
+import * as material from '@altroo/mui-native';
+import * as system from '@altroo/mui-native-system';
 import { componentRootStyle, createTheme, createNativeStyleCache } from '@altroo/mui-native-system';
 import {
   prepareAccordionStructuralCases as compileAccordionStructuralCases,
   createAccordionStructuralPreparation,
 } from '../packages/material/src/accordionStructuralRoot';
-import { refreshNativeRootPreparation } from '@altroo/mui-native-system/internal/prepared-style';
+import {
+  prepareNativeRootStyleProjection,
+  refreshNativeRootPreparation,
+} from '@altroo/mui-native-system/internal/prepared-style';
 import { nativeStyleCacheRegistry } from '../packages/system/src/nativeStyleCache';
 import * as preparedStyles from '../packages/system/src/sx';
 import * as nativeCandidates from '../packages/material/src/cardContentCandidates';
@@ -16,9 +21,17 @@ const context = {
   lastOfType: false,
   lastChild: false,
 };
-function compile(programme: Parameters<typeof compileAccordionStructuralCases>[0]['programme']) {
-  return compileAccordionStructuralCases({ theme, programme, context, direction: 'ltr' });
+function compile(
+  programme: Parameters<typeof compileAccordionStructuralCases>[0]['programme'],
+  facts = context,
+) {
+  return compileAccordionStructuralCases({ theme, programme, context: facts, direction: 'ltr' });
 }
+test('Accordion case preparation is confined to the internal entry point', () => {
+  expect(prepareNativeRootStyleProjection).toEqual(expect.any(Function));
+  expect(system).not.toHaveProperty('prepareNativeRootStyleProjection');
+  expect(material).not.toHaveProperty('prepareNativeRootStyleProjection');
+});
 test('retained Accordion CSS selects all structural combinations without callback replay', () => {
   const source = jest.fn(() => ({
     minHeight: 48,
@@ -40,29 +53,148 @@ test('retained Accordion CSS selects all structural combinations without callbac
     opacity: 0.6,
   });
 });
-test('structural cases reuse cascades when only unread facts differ', () => {
-  const prepared = componentRootStyle(
+test.each([false, true])(
+  'structural cases reuse the ordinary cascade with first and last facts set to %s',
+  (ordinary) => {
+    const prepared = componentRootStyle(
+      theme,
+      '',
+      {},
+      {
+        minHeight: 48,
+        '&:first-of-type': { minHeight: 64 },
+        '&:first-of-type:last-child': { minHeight: 80 },
+      },
+      undefined,
+      context,
+      true,
+    );
+    const project = preparedStyles.prepareNativeRootStyleProjection;
+    const prepare = jest
+      .spyOn(preparedStyles, 'prepareNativeRootStyleProjection')
+      .mockImplementation((...args) => {
+        const projection = project(...args);
+        jest.spyOn(projection, 'resolve');
+        return projection;
+      });
+    try {
+      const cases = compile(prepared.programme, {
+        ...context,
+        firstOfType: ordinary,
+        lastChild: ordinary,
+      });
+      expect(cases.map((value) => value.minHeight)).toEqual([48, 48, 64, 80, 48, 48, 64, 80]);
+      expect(prepare).toHaveBeenCalledTimes(1);
+      // The ordinary result and two different branches cover all eight cases.
+      expect(prepare.mock.results[0]!.value.resolve).toHaveBeenCalledTimes(2);
+    } finally {
+      prepare.mockRestore();
+    }
+  },
+);
+test('a new stylesheet revision invalidates ordinary selector facts', () => {
+  const cache = createNativeStyleCache({ key: 'ordinary-root-facts' });
+  try {
+    nativeStyleCacheRegistry.commit([{ cache, css: 'padding:1px;', hasRules: true }]);
+    const source = componentRootStyle(
+      theme,
+      '',
+      {},
+      { '&:first-of-type': { opacity: 0.3 } },
+      undefined,
+      { ...context, styleCache: cache },
+      true,
+    );
+    const projection = prepareNativeRootStyleProjection(theme, source.programme, {
+      ...context,
+      styleCache: cache,
+    });
+    expect(projection.ordinaryFacts).toEqual({ firstOfType: false });
+    cache.reset();
+    expect(projection.ordinaryFacts).toBeUndefined();
+  } finally {
+    cache.dispose();
+  }
+});
+test('case evaluation drops an ordinary match if the cache changes between cases', () => {
+  const cache = createNativeStyleCache({ key: 'ordinary-case-revision' });
+  const project = prepareNativeRootStyleProjection;
+  const prepare = jest
+    .spyOn(preparedStyles, 'prepareNativeRootStyleProjection')
+    .mockImplementation((...args) => {
+      const projection = project(...args);
+      const resolve = projection.resolve;
+      jest.spyOn(projection, 'resolve').mockImplementationOnce((facts) => {
+        const result = resolve(facts);
+        cache.reset();
+        return result;
+      });
+      return projection;
+    });
+  try {
+    nativeStyleCacheRegistry.commit([{ cache, css: 'padding:1px;', hasRules: true }]);
+    const source = componentRootStyle(
+      theme,
+      '',
+      {},
+      { minHeight: 48, '&:last-child': { minHeight: 80 } },
+      undefined,
+      { ...context, styleCache: cache },
+      true,
+    );
+    const cases = compile(source.programme, { ...context, lastChild: true });
+    expect(cases.map((value) => value.minHeight)).toEqual([48, 80, 48, 80, 48, 80, 48, 80]);
+    expect(prepare.mock.results[0]!.value.resolve).toHaveBeenCalledTimes(2);
+  } finally {
+    prepare.mockRestore();
+    cache.dispose();
+  }
+});
+test('projected root facts leave retained ancestor selectors unchanged', () => {
+  const parent = componentRootStyle(
     theme,
     '',
     {},
-    {
-      minHeight: 48,
-      '&:first-of-type': { minHeight: 64 },
-      '&:first-of-type:last-child': { minHeight: 80 },
-    },
+    { '&:first-of-type .MuiAccordion-root': { paddingTop: '11px' } },
     undefined,
-    context,
+    { firstOfType: true },
+  );
+  const child = componentRootStyle(
+    theme,
+    '',
+    {},
+    { '&:first-of-type': { minHeight: 80 } },
+    undefined,
+    {
+      ...context,
+      ancestors: [
+        {
+          theme,
+          name: '',
+          props: {},
+          prepared: parent.prepared,
+          context: {
+            firstOfType: true,
+            descendantClasses: context.classes,
+            descendantPath: [{ classes: context.classes }],
+          },
+        },
+      ],
+    },
     true,
   );
-  const evaluate = jest.spyOn(preparedStyles, 'componentRootStyle');
-  try {
-    const cases = compile(prepared.programme);
-    expect(cases.map((value) => value.minHeight)).toEqual([48, 48, 64, 80, 48, 48, 64, 80]);
-    // The ordinary result plus three branches cover all eight cases.
-    expect(evaluate).toHaveBeenCalledTimes(4);
-  } finally {
-    evaluate.mockRestore();
-  }
+  const cases = compile(child.programme);
+  expect(cases.map((value) => value.paddingTop)).toEqual(Array(8).fill(11));
+  expect(cases.map((value) => value.minHeight)).toEqual([
+    undefined,
+    undefined,
+    80,
+    80,
+    undefined,
+    undefined,
+    80,
+    80,
+  ]);
 });
 test('genuine native shorthand wins in every case and getters are captured once', () => {
   const prepared = componentRootStyle(

@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native-system",
-  "nativeSourceSha256": "d902cff43a32ed5a1593a7d130fd4812b262881545384fd5406202e2edc7e170",
+  "nativeSourceSha256": "eb01e96b5b4c247a15e10008d68955bb4f47f331b8a8c38ec742ab2e59b59475",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -7015,7 +7015,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "componentRootStyle",
           "kind": "value",
-          "line": 1842
+          "line": 1985
         }
       ]
     },
@@ -7037,7 +7037,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "componentStyle",
           "kind": "value",
-          "line": 1686
+          "line": 1711
         }
       ]
     },
@@ -7158,7 +7158,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "createNativeStyledStyle",
           "kind": "value",
-          "line": 1708
+          "line": 1733
         }
       ]
     },
@@ -7422,7 +7422,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "NativeRootStyleResult",
           "kind": "type",
-          "line": 1829
+          "line": 1854
         }
       ]
     },
@@ -7708,7 +7708,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "resolveSx",
           "kind": "value",
-          "line": 1148
+          "line": 1163
         }
       ]
     },
@@ -20944,7 +20944,7 @@
     {
       "name": "NativeRootStyleResult",
       "file": "src/sx.ts",
-      "line": 1829,
+      "line": 1854,
       "kind": "type",
       "members": [
         {
@@ -20954,7 +20954,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "programme?: StyleProp<NativeStyle>;",
-          "line": 1831,
+          "line": 1856,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -20965,7 +20965,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "computed: NativeStyle;",
-          "line": 1832,
+          "line": 1857,
           "kind": "property",
           "type": "NativeStyle"
         },
@@ -20976,7 +20976,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "authored: StyleProp<NativeStyle>;",
-          "line": 1833,
+          "line": 1858,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -20987,7 +20987,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "prepared: import('./nativeStyledMetadata').NativePreparedStyle;",
-          "line": 1835,
+          "line": 1860,
           "kind": "property",
           "type": "import('./nativeStyledMetadata').NativePreparedStyle"
         }
