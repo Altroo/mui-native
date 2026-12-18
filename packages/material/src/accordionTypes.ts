@@ -147,7 +147,7 @@ export interface AccordionSummaryRootSlotProps extends Omit<ButtonBaseProps, 'ch
   focusVisibleClassName?: string | undefined;
   children?: React.ReactNode;
   ownerState?: AccordionSummaryOwnerState;
-  as?: React.ComponentType<any>;
+  as?: React.ComponentType<any> | 'div' | undefined;
   theme?: Theme | undefined;
 }
 export interface AccordionSummarySlots {
@@ -175,6 +175,7 @@ export interface AccordionSummarySlotsAndSlotProps {
   };
 }
 export interface AccordionSummaryOwnProps extends AccordionSummarySlotsAndSlotProps {
+  as?: AccordionWrapperRoot | 'div' | undefined;
   classes?: Partial<AccordionSummaryClasses> | undefined;
   className?: string | undefined;
   focusVisibleClassName?: string | undefined;

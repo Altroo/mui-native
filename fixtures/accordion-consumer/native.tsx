@@ -69,6 +69,11 @@ export const summaryProps: AccordionSummaryProps = {
 };
 const StyledSummary = styled(Summary)({ opacity: 0.8 });
 export const summarySlotThemes = <StyledSummary {...summaryProps}>Summary</StyledSummary>;
+export const summaryNativeAs = <Summary as={View} ref={createRef<ViewInstance>()} />;
+export const summarySlotAs = <Summary slotProps={{ root: { as: 'div' } }} />;
+export const summaryClearAs = <StyledSummary as={View} slotProps={{ root: { as: undefined } }} />;
+// @ts-expect-error Native Summary aliases only support a native component or div.
+export const invalidSummaryAs = <Summary as="span" />;
 // @ts-expect-error A Summary root theme must be a native theme.
 export const invalidSummaryTheme = <Summary slotProps={{ root: { theme: { palette: {} } } }} />;
 const Styled = styled(Accordion)({ opacity: 0.8 });

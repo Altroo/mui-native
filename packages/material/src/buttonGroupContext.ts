@@ -36,6 +36,8 @@ export interface NativeButtonGroupRule {
   /** Committed source classes on this exact host, independent of native paint. */
   readonly sourceClasses?: readonly NativeStyleClassIdentity[];
   readonly scopeDepth?: number;
+  /** Private class shared only with a transparent terminal forwarding this physical root. */
+  readonly forwardedRootClass?: string | undefined;
   readonly selector?: NativeStyleTarget | undefined;
   /** Owning CSS shared by every projection of this rule's physical path. */
   readonly prepared?: NativePreparedStyle | undefined;

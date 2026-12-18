@@ -33,6 +33,7 @@ import {
   useNativeStyleCacheRevision,
 } from '@altroo/mui-native-system/internal/prepared-style';
 import { useTheme } from './themeProvider';
+import { activeNativeStyleRules } from './nativeStyleScope';
 import { useForkRef } from './utils';
 import { nativeStyleTree } from './nativeStyleAncestry';
 import { directionOf } from './nativeControlStyles';
@@ -274,7 +275,9 @@ export const ButtonGroup = forwardRef<ViewInstance, ButtonGroupProps>(
         },
         protectPhysicalGeometry: true,
         rootProps,
-        ancestors: ancestry.map((rule) => rule.cascade(rootClass.split(/\s+/))),
+        ancestors: activeNativeStyleRules(ancestry, rootClass.split(/\s+/)).map((rule) =>
+          rule.cascade(rootClass.split(/\s+/)),
+        ),
       }),
       [theme, parent, width, owner, rootProps, ancestry, providerDirection, styleCache],
     );

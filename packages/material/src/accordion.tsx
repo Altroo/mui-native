@@ -2,8 +2,9 @@
  * Copyright (c) MUI contributors. See NOTICE and upstream/accordion.json.
  * Native layout and interaction: Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
  * Details contract observations: upstream/accordion-details.json. */
-import React, { createContext, forwardRef, useContext, useMemo } from 'react';
+import React, { createContext, forwardRef, useContext, useId, useMemo, useState } from 'react';
 import {
+  Pressable,
   Text,
   View,
   StyleSheet,
@@ -11,6 +12,7 @@ import {
   type ViewInstance,
   type StyleProp,
 } from 'react-native';
+import { NativePressable } from '@altroo/mui-native-host';
 import {
   NativeTextScope,
   NativeTextStyleContext,
@@ -73,7 +75,12 @@ import {
   accordionOverrideCss,
   accordionMotionTiming,
 } from './nativeAccordionCss';
-import { AccordionRootMotionScope, AccordionRootMotionBoundary } from './accordionRootMotion';
+import {
+  AccordionRootMotionScope,
+  AccordionRootMotionBoundary,
+  useAccordionRootMotion,
+} from './accordionRootMotion';
+import { nativeButtonModality } from './nativeButtonModality';
 import { NativeButtonGroupRules } from './buttonGroupContext';
 import { NativeStyleScope, nativeStyleAncestors, useNativeStyleRef } from './nativeStyleScope';
 import { Paper } from './layout';
@@ -1053,6 +1060,158 @@ const AccordionImpl: React.ForwardRefExoticComponent<
 
 export const Accordion: NativeAccordionComponent = AccordionImpl as NativeAccordionComponent;
 
+/** Render the named Summary styles on the selected terminal, without constructing ButtonBase. */
+function SummaryTerminal({
+  component: Terminal,
+  host,
+  root,
+  rootRef,
+  theme,
+  cooperating,
+  hasAuthoredStyle,
+  resolveStyle,
+  children,
+}: {
+  component: React.ComponentType<AccordionSummaryRootSlotProps>;
+  host: AccordionSummaryRootSlotProps;
+  root: React.RefObject<ViewInstance | null>;
+  rootRef: React.RefCallback<ViewInstance>;
+  theme: Theme;
+  cooperating: boolean;
+  hasAuthoredStyle: boolean;
+  resolveStyle(
+    state: ButtonBaseState,
+    hovered: boolean,
+  ): {
+    style: StyleProp<NativeStyle>;
+    authored: StyleProp<NativeStyle>;
+    programme?: StyleProp<NativeStyle>;
+    prepared: NativePreparedStyle;
+  };
+  children: React.ReactNode;
+}) {
+  const [pressed, setPressed] = useState(false);
+  const [hovered, setHovered] = useState(false);
+  const [focusVisible, setFocusVisible] = useState(false);
+  const motion = useAccordionRootMotion();
+  const parent = useNativeTextContext();
+  useNativeStyleCacheRevision(!cooperating);
+  const ref = useNativeStyleRef(root, rootRef);
+  const {
+    className,
+    component,
+    focusVisibleClassName,
+    onFocusVisible,
+    onClick,
+    ownerState: _ownerState,
+    ...native
+  } = host;
+  const disabled = host.disabled === true;
+  const suppressFocus = disabled || host.suppressFocusVisible === true;
+  if (suppressFocus && focusVisible) setFocusVisible(false);
+  if (disabled && pressed) setPressed(false);
+  const visible = focusVisible && !suppressFocus;
+  const active = !disabled && (pressed || host.testOnly_pressed === true);
+  const pointerOver = hovered && !disabled;
+  const rootId = useId();
+  const forwardedRootClass =
+    !cooperating && Terminal !== NativePressable ? `altroo-summary-root-${rootId}` : undefined;
+  const classes = joinClassNames(
+    className,
+    forwardedRootClass,
+    visible && focusVisibleClassName,
+    active && 'Mui-active',
+    pointerOver && 'Mui-hover',
+  );
+  const { style, authored, programme, prepared } = resolveStyle(
+    { pressed: active, focusVisible: visible, disabled },
+    pointerOver,
+  );
+  const renderHost = (presentation: StyleProp<NativeStyle>, fallback?: NativeTextScopeValue) => (
+    <Terminal
+      {...native}
+      {...(Terminal === NativePressable
+        ? {}
+        : { className: classes, onClick, ...(component ? { component } : {}) })}
+      ref={cooperating ? rootRef : ref}
+      style={retainNativeRootCss(authored, programme, hasAuthoredStyle, presentation)}
+      accessibilityRole={host.accessibilityRole ?? 'button'}
+      onPress={onClick}
+      onPointerDownCapture={(event) => {
+        nativeButtonModality.pointer();
+        host.onPointerDownCapture?.(event);
+      }}
+      onTouchStart={(event) => {
+        nativeButtonModality.pointer();
+        host.onTouchStart?.(event);
+      }}
+      onPressIn={(event) => {
+        nativeButtonModality.pointer();
+        setPressed(!disabled);
+        host.onPressIn?.(event);
+      }}
+      onPressOut={(event) => {
+        setPressed(false);
+        host.onPressOut?.(event);
+      }}
+      onHoverIn={(event) => {
+        setHovered(true);
+        host.onHoverIn?.(event);
+      }}
+      onHoverOut={(event) => {
+        setHovered(false);
+        host.onHoverOut?.(event);
+      }}
+      onFocus={(event) => {
+        const visible = !suppressFocus && nativeButtonModality.isKeyboard();
+        setFocusVisible(visible);
+        if (visible) onFocusVisible?.(event);
+        host.onFocus?.(event);
+      }}
+      onBlur={(event) => {
+        setFocusVisible(false);
+        host.onBlur?.(event);
+      }}
+    >
+      {fallback ? (
+        <NativeRootTextBoundary parent={parent} fallback={fallback} rootRef={root} theme={theme}>
+          {children}
+        </NativeRootTextBoundary>
+      ) : (
+        children
+      )}
+    </Terminal>
+  );
+  // A cooperating terminal binds the retained CSS to the same native view and owns its scope.
+  if (cooperating) return renderHost(style);
+  const render = (presentation: StyleProp<NativeStyle>) => (
+    <NativeTextScope rootRef={root} theme={theme} style={presentation}>
+      {(hostStyle, _content, fallback) => (
+        <NativeTextStyleContext.Provider value={parent}>
+          {renderHost(hostStyle, fallback)}
+        </NativeTextStyleContext.Provider>
+      )}
+    </NativeTextScope>
+  );
+  return (
+    <NativeStyleScope
+      root={root}
+      theme={theme}
+      classes={classes.split(/\s+/).filter(Boolean)}
+      prepared={prepared}
+      forwardedRootClass={forwardedRootClass}
+    >
+      {motion && Terminal !== NativePressable ? (
+        <AccordionRootMotionBoundary scope={motion} root={root} style={style}>
+          {render}
+        </AccordionRootMotionBoundary>
+      ) : (
+        render(style)
+      )}
+    </NativeStyleScope>
+  );
+}
+
 const AccordionSummaryImpl: React.ForwardRefExoticComponent<
   React.PropsWithoutRef<AccordionSummaryProps> & React.RefAttributes<ViewInstance>
 > = forwardRef<ViewInstance, AccordionSummaryProps>(function AccordionSummary(inProps, forwarded) {
@@ -1072,6 +1231,7 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
     focusVisibleClassName,
     onClick,
     onPress,
+    as: explicitAs,
     theme: explicitTheme,
     ...other
   } = props;
@@ -1117,6 +1277,17 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
     ...rootNative
   } = root;
   const styledRoot = !slots.root;
+  const hasSlotAs = Object.hasOwn(root, 'as');
+  const rootTarget = hasSlotAs ? rootAs : explicitAs;
+  const Terminal = (
+    styledRoot && rootTarget
+      ? rootTarget === 'div' || rootTarget === View || rootTarget === Pressable
+        ? NativePressable
+        : rootTarget
+      : undefined
+  ) as React.ComponentType<AccordionSummaryRootSlotProps> | undefined;
+  const terminalCooperates =
+    Terminal && (Terminal === Paper || nativeCooperatingRootTarget(Terminal) !== undefined);
   const hasSlotTheme = Object.hasOwn(root, 'theme');
   const rootTheme = hasSlotTheme ? slotTheme : explicitTheme;
   const mergedRef = useForkRef(slotRef, forwarded);
@@ -1142,6 +1313,7 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
     ? rootFocusClass
     : joinClassNames(composed.focusVisible, focusVisibleClassName);
   const Root = slots.root ?? (ButtonBase as React.ComponentType<AccordionSummaryRootSlotProps>);
+  const buttonBaseClass = !Terminal && Root === ButtonBase && 'MuiButtonBase-root';
   // Replacing the slot transfers sx/style ownership to the new constructor.
   // Keep native callback styles composable without resolving its sx here.
   const replacementStyle =
@@ -1182,9 +1354,7 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
         {
           sourceClass: true,
           styleCache,
-          classes: joinClassNames(rootClass, Root === ButtonBase && 'MuiButtonBase-root')
-            .split(/\s+/)
-            .filter(Boolean),
+          classes: joinClassNames(rootClass, buttonBaseClass).split(/\s+/).filter(Boolean),
           rootProps: {
             ...props,
             ...root,
@@ -1236,27 +1406,29 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
         styleCache,
         classes: joinClassNames(
           rootClass,
-          Root === ButtonBase && 'MuiButtonBase-root',
+          buttonBaseClass,
           state.focusVisible && focusClass,
           state.pressed && 'Mui-active',
           hovered && !state.disabled && 'Mui-hover',
         )
           .split(/\s+/)
           .filter(Boolean),
-        ancestors: [
-          ...(sheet && !sheet.sourcePrepared ? [sheet] : []),
-          ...nativeStyleAncestors(ancestry, {
-            classes: joinClassNames(
-              rootClass,
-              Root === ButtonBase && 'MuiButtonBase-root',
-              state.focusVisible && focusClass,
-              state.pressed && 'Mui-active',
-              hovered && !state.disabled && 'Mui-hover',
-            )
-              .split(/\s+/)
-              .filter(Boolean),
-          }),
-        ],
+        ancestors: terminalCooperates
+          ? undefined
+          : [
+              ...(sheet && !sheet.sourcePrepared ? [sheet] : []),
+              ...nativeStyleAncestors(ancestry, {
+                classes: joinClassNames(
+                  rootClass,
+                  buttonBaseClass,
+                  state.focusVisible && focusClass,
+                  state.pressed && 'Mui-active',
+                  hovered && !state.disabled && 'Mui-hover',
+                )
+                  .split(/\s+/)
+                  .filter(Boolean),
+              }),
+            ],
         ...nativeTextStyleContext(parent, inline, theme),
         width,
         states: [
@@ -1267,6 +1439,7 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
           ...(hovered && !state.disabled ? ['hover'] : []),
         ],
       },
+      Boolean(Terminal),
     );
   const sourceFor = useMemo(
     () => (sheet: NativeButtonBaseStyleSheet) =>
@@ -1291,6 +1464,8 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
         style: StyleProp<NativeStyle>;
         computed: NativeStyle;
         authored: StyleProp<NativeStyle>;
+        programme?: StyleProp<NativeStyle>;
+        prepared: NativePreparedStyle;
       }
     | undefined;
   const styled = (
@@ -1331,9 +1506,71 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
       style: output,
       computed: result.computed,
       authored: inline,
+      programme: Terminal
+        ? retainAccordionSourceClasses(result.programme, source.prepared)
+        : result.programme,
+      prepared:
+        Terminal && source.prepared.classTokens
+          ? { ...result.prepared, classTokens: source.prepared.classTokens }
+          : result.prepared,
     };
     return output;
   };
+  if (typeof Terminal === 'string')
+    throw new TypeError('AccordionSummary as expects a native component or the div alias.');
+  const accessibilityState = {
+    ...other.accessibilityState,
+    ...rootNative.accessibilityState,
+    ...(ariaExpanded !== undefined ? { expanded: ariaExpanded } : {}),
+    ...(disabled !== undefined ? { disabled } : {}),
+  };
+  const activate = (event: ButtonBaseActivationEvent) => {
+    if (disabled) return;
+    // Slot callbacks precede expansion and authored callbacks, including when prevented.
+    (rootPress ?? rootClick)?.(event);
+    context?.toggle(event);
+    (onPress ?? onClick)?.(event);
+  };
+  const summaryContent = (
+    <Frame
+      name="MuiAccordionSummary"
+      slot="content"
+      className={composed.content}
+      ownerState={owner}
+      resolved={content}
+      component={slots.content}
+      states={states}
+      base={{
+        textAlign: 'start',
+        flexDirection: 'row',
+        flexGrow: 1,
+        flexShrink: 1,
+        minWidth: 0,
+        marginTop: expanded && gutters ? 20 : 12,
+        marginBottom: expanded && gutters ? 20 : 12,
+      }}
+    >
+      {children}
+    </Frame>
+  );
+  const summaryIcon = expandIcon && (
+    <Frame
+      name="MuiAccordionSummary"
+      slot="expandIconWrapper"
+      className={composed.expandIconWrapper}
+      ownerState={owner}
+      resolved={icon}
+      component={slots.expandIconWrapper}
+      states={states}
+      base={(iconTheme) => ({
+        flexShrink: 0,
+        color: iconTheme.palette.action.active,
+        transform: [{ rotate: expanded ? '180deg' : '0deg' }],
+      })}
+    >
+      {expandIcon}
+    </Frame>
+  );
   return (
     <NativeCssInsertionScope style={source.computed}>
       <AccordionRootMotionScope
@@ -1343,100 +1580,85 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
         timing={summaryTiming}
         property="summary"
       >
-        {() => (
-          <Root
-            focusRipple={false}
-            disableRipple
-            {...other}
-            {...rootNative}
-            {...(!styledRoot && (hasSlotTheme || Object.hasOwn(props, 'theme'))
-              ? { theme: rootTheme }
-              : {})}
-            ref={ref}
-            component={rootComponent ?? other.component ?? rootAs}
-            className={rootClass}
-            {...(styledRoot && Root === ButtonBase
-              ? {
-                  _muiNativeSourceStyle: sourceFor,
-                  _muiNativeStyle: (
-                    state: ButtonBaseState,
-                    sheet: NativeButtonBaseStyleSheet,
-                    hovered?: boolean,
-                  ) => {
-                    styled(state, sheet, hovered);
-                    return { computed: cache!.computed, authored: cache!.authored };
-                  },
-                  _muiNativeClassName: rootClass,
-                  _muiNativeClassMetadata: { root: rootClass, focusVisible: focusClass },
-                }
-              : { focusVisibleClassName: focusClass })}
-            {...(styledRoot && Root === ButtonBase ? {} : { ownerState: owner })}
-            {...(!styledRoot && (Object.hasOwn(root, 'sx') || Object.hasOwn(props, 'sx'))
-              ? { sx: Object.hasOwn(root, 'sx') ? rootSx : sx }
-              : {})}
-            disabled={disabled}
-            aria-expanded={ariaExpanded}
-            accessibilityState={{
-              ...other.accessibilityState,
-              ...rootNative.accessibilityState,
-              ...(ariaExpanded !== undefined ? { expanded: ariaExpanded } : {}),
-              ...(disabled !== undefined ? { disabled } : {}),
-            }}
-            {...(styledRoot
-              ? { style: styled }
-              : Object.hasOwn(root, 'style') ||
-                  Object.hasOwn(props, 'style') ||
-                  replacementStyle !== undefined
-                ? { style: replacementStyle }
-                : {})}
-            onClick={(event) => {
-              if (disabled) return;
-              // Slot callbacks precede expansion and authored callbacks, including when prevented.
-              (rootPress ?? rootClick)?.(event);
-              context?.toggle(event);
-              (onPress ?? onClick)?.(event);
-            }}
-          >
-            <Frame
-              name="MuiAccordionSummary"
-              slot="content"
-              className={composed.content}
-              ownerState={owner}
-              resolved={content}
-              component={slots.content}
-              states={states}
-              base={{
-                textAlign: 'start',
-                flexDirection: 'row',
-                flexGrow: 1,
-                flexShrink: 1,
-                minWidth: 0,
-                marginTop: expanded && gutters ? 20 : 12,
-                marginBottom: expanded && gutters ? 20 : 12,
+        {() =>
+          Terminal ? (
+            <SummaryTerminal
+              component={Terminal}
+              host={{
+                ...other,
+                ...rootNative,
+                component: rootComponent ?? other.component,
+                className: rootClass,
+                focusVisibleClassName: focusClass,
+                disabled,
+                'aria-expanded': ariaExpanded,
+                accessibilityState,
+                onClick: activate,
+              }}
+              root={summaryRoot}
+              rootRef={ref}
+              theme={theme}
+              cooperating={Boolean(terminalCooperates)}
+              hasAuthoredStyle={Object.hasOwn(props, 'style') || Object.hasOwn(root, 'style')}
+              resolveStyle={(state, hovered) => {
+                styled(state, undefined, hovered);
+                return cache!;
               }}
             >
-              {children}
-            </Frame>
-            {expandIcon && (
-              <Frame
-                name="MuiAccordionSummary"
-                slot="expandIconWrapper"
-                className={composed.expandIconWrapper}
-                ownerState={owner}
-                resolved={icon}
-                component={slots.expandIconWrapper}
-                states={states}
-                base={(iconTheme) => ({
-                  flexShrink: 0,
-                  color: iconTheme.palette.action.active,
-                  transform: [{ rotate: expanded ? '180deg' : '0deg' }],
-                })}
-              >
-                {expandIcon}
-              </Frame>
-            )}
-          </Root>
-        )}
+              {summaryContent}
+              {summaryIcon}
+            </SummaryTerminal>
+          ) : (
+            <Root
+              focusRipple={false}
+              disableRipple
+              {...other}
+              {...rootNative}
+              {...(!styledRoot && (hasSlotTheme || Object.hasOwn(props, 'theme'))
+                ? { theme: rootTheme }
+                : {})}
+              ref={ref}
+              component={rootComponent ?? other.component}
+              {...(!styledRoot && (hasSlotAs || Object.hasOwn(props, 'as'))
+                ? { as: rootTarget }
+                : {})}
+              className={rootClass}
+              {...(styledRoot && Root === ButtonBase
+                ? {
+                    _muiNativeSourceStyle: sourceFor,
+                    _muiNativeStyle: (
+                      state: ButtonBaseState,
+                      sheet: NativeButtonBaseStyleSheet,
+                      hovered?: boolean,
+                    ) => {
+                      styled(state, sheet, hovered);
+                      return { computed: cache!.computed, authored: cache!.authored };
+                    },
+                    _muiNativeClassName: rootClass,
+                    _muiNativeClassMetadata: { root: rootClass, focusVisible: focusClass },
+                  }
+                : { focusVisibleClassName: focusClass })}
+              {...(styledRoot && Root === ButtonBase ? {} : { ownerState: owner })}
+              {...(!styledRoot && (Object.hasOwn(root, 'sx') || Object.hasOwn(props, 'sx'))
+                ? { sx: Object.hasOwn(root, 'sx') ? rootSx : sx }
+                : {})}
+              disabled={disabled}
+              aria-expanded={ariaExpanded}
+              accessibilityState={accessibilityState}
+              {...(styledRoot
+                ? { style: styled }
+                : Object.hasOwn(root, 'style') ||
+                    Object.hasOwn(props, 'style') ||
+                    replacementStyle !== undefined
+                  ? { style: replacementStyle }
+                  : {})}
+              onClick={activate}
+            >
+              {summaryContent}
+              {summaryIcon}
+            </Root>
+          )
+        }
       </AccordionRootMotionScope>
     </NativeCssInsertionScope>
   );

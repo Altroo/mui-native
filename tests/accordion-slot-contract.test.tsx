@@ -8,13 +8,15 @@ import {
   type ViewInstance,
   type ViewProps,
 } from 'react-native';
-import { cleanup, render, screen } from '@testing-library/react-native';
+import { cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import {
   Accordion,
   AccordionActions,
   AccordionDetails,
   AccordionSummary,
+  Button,
   ButtonBase,
+  ButtonGroup,
   ThemeProvider,
   Typography,
   Box,
@@ -22,10 +24,13 @@ import {
   createTheme,
   styled,
   type NativeAccordionSlotProps,
+  type AccordionSummaryRootSlotProps,
   type CollapseProps,
 } from '@altroo/mui-native';
 import { useNativeTextContext, type NativeTextScopeValue } from '@altroo/mui-native-system';
 import reference from './fixtures/mui-accordion-9.5.0.json';
+import { nativeButtonModality } from '../packages/material/src/nativeButtonModality';
+import { activeNativeStyleRules } from '../packages/material/src/nativeStyleScope';
 
 afterEach(cleanup);
 
@@ -693,4 +698,248 @@ test('a replacement Summary root receives its authored theme and keeps its own s
   expect(
     StyleSheet.flatten(getByTestId('summary-replacement').props.style)?.minHeight,
   ).toBeUndefined();
+});
+
+test.each(['as', 'slot-as', 'component', 'cleared-as'] as const)(
+  'Summary retains named styles and the correct constructor for %s',
+  (route) => {
+    const Terminal = forwardRef<ViewInstance, PressableProps & { className?: string | undefined }>(
+      ({ className: _className, ...native }, ref) => <Pressable {...native} ref={ref} />,
+    );
+    const Ignored = forwardRef<ViewInstance, PressableProps>((props, ref) => (
+      <Pressable {...props} ref={ref} />
+    ));
+    const base = jest.fn(() => ({ paddingTop: '17px' }));
+    const theme = createTheme({
+      motion: { reducedMotion: 'always' },
+      components: {
+        MuiButtonBase: { styleOverrides: { root: base } },
+        MuiAccordionSummary: { styleOverrides: { root: { minHeight: 77 } } },
+      },
+    });
+    const calls: string[] = [];
+    const ref = createRef<ViewInstance>(),
+      slotRef = createRef<ViewInstance>();
+    const as = route === 'as' ? Terminal : route === 'component' ? undefined : Ignored;
+    const component = route === 'as' || route === 'slot-as' ? Ignored : Terminal;
+    const slotAs =
+      route === 'slot-as' ? { as: Terminal } : route === 'cleared-as' ? { as: undefined } : {};
+    const scene = (disabled: boolean) => (
+      <ThemeProvider theme={theme}>
+        <Accordion disabled={disabled} onChange={(_, expanded) => calls.push(String(expanded))}>
+          <AccordionSummary
+            as={as}
+            component={component}
+            ref={ref}
+            testID="summary-terminal-route"
+            style={{ paddingLeft: 8 }}
+            sx={{
+              '&:active': { opacity: 0.52 },
+              '&:active .terminal-child': { backgroundColor: '#c62828' },
+            }}
+            slotProps={{ root: { ...slotAs, ref: slotRef, onClick: () => calls.push('slot') } }}
+            onClick={() => calls.push('summary')}
+          >
+            <Box className="terminal-child" testID="active-descendant">
+              Summary
+            </Box>
+          </AccordionSummary>
+          <AccordionDetails>Body</AccordionDetails>
+        </Accordion>
+      </ThemeProvider>
+    );
+    const tree = render(scene(false));
+    const view = tree.getByTestId('summary-terminal-route');
+    const retained = ref.current;
+    expect(retained).not.toBeNull();
+    expect(slotRef.current).toBe(retained);
+    expect(tree.UNSAFE_queryByType(Ignored)).toBeNull();
+    const throughButtonBase = route === 'component' || route === 'cleared-as';
+    const terminal = tree.UNSAFE_getByType(Terminal).props;
+    const tokens = String(terminal.className).split(/\s+/);
+    expect(tokens).toContain('MuiAccordionSummary-root');
+    expect(tokens.includes('MuiButtonBase-root')).toBe(throughButtonBase);
+    expect(base.mock.calls.length > 0).toBe(throughButtonBase);
+    expect(Object.hasOwn(terminal, 'ownerState')).toBe(false);
+    expect(view).toHaveStyle({ minHeight: 77, paddingLeft: 8 });
+    if (!throughButtonBase) {
+      fireEvent(view, 'pressIn', { nativeEvent: {} });
+      expect(view).toHaveStyle({ opacity: 0.52 });
+      expect(tree.getByTestId('active-descendant')).toHaveStyle({ backgroundColor: '#c62828' });
+      fireEvent(view, 'pressOut', { nativeEvent: {} });
+      expect(
+        StyleSheet.flatten(tree.getByTestId('active-descendant').props.style)?.backgroundColor,
+      ).toBeUndefined();
+    }
+    fireEvent.press(view, { nativeEvent: {} });
+    expect(calls).toEqual(['slot', 'true', 'summary']);
+    expect(ref.current).toBe(retained);
+    tree.rerender(scene(true));
+    fireEvent.press(view, { nativeEvent: {} });
+    expect(calls).toHaveLength(3);
+  },
+);
+
+test('Summary forwards as to a replacement slot and supports the native div alias', () => {
+  const Selected = forwardRef<ViewInstance, PressableProps>((props, ref) => (
+    <Pressable {...props} ref={ref} />
+  ));
+  const Replacement = forwardRef<ViewInstance, AccordionSummaryRootSlotProps>(
+    ({ children }, ref) => <View ref={ref}>{children}</View>,
+  );
+  const onClick = jest.fn();
+  const tree = render(
+    <AccordionSummary as={Selected} slots={{ root: Replacement }}>
+      Summary
+    </AccordionSummary>,
+  );
+  expect(tree.UNSAFE_getByType(Replacement).props.as).toBe(Selected);
+  expect(tree.UNSAFE_queryByType(Selected)).toBeNull();
+  tree.rerender(
+    <AccordionSummary as="div" testID="alias" onClick={onClick}>
+      Summary
+    </AccordionSummary>,
+  );
+  fireEvent.press(tree.getByTestId('alias'), { nativeEvent: {} });
+  expect(onClick).toHaveBeenCalledTimes(1);
+});
+
+test.each(['styled', 'forwarded'] as const)(
+  'a %s Summary terminal uses one host scope and keeps its retained CSS cascade',
+  (route) => {
+    const StyledBox = styled(Box)({ '&&': { paddingTop: '9px' } });
+    const ForwardedBox = forwardRef<ViewInstance, ViewProps & { className?: string | undefined }>(
+      (props, ref) => <StyledBox {...props} ref={ref} />,
+    );
+    const { getByTestId } = render(
+      <AccordionSummary
+        as={route === 'styled' ? StyledBox : ForwardedBox}
+        testID="same-host-summary"
+        sx={{
+          paddingTop: '17px',
+          '& .MuiBox-root': { backgroundColor: '#ff0000' },
+          '& .MuiAccordionSummary-root .MuiBox-root': { backgroundColor: '#0000ff' },
+        }}
+      >
+        <Box testID="actual-summary-descendant" />
+      </AccordionSummary>,
+    );
+    const host = getByTestId('same-host-summary');
+    expect(StyleSheet.flatten(host.props.style).backgroundColor).toBeUndefined();
+    expect(host).toHaveStyle({ paddingTop: 9 });
+    expect(getByTestId('actual-summary-descendant')).toHaveStyle({ backgroundColor: '#ff0000' });
+  },
+);
+
+test('a retained Summary terminal clears focus-visible state through suppression and disabling', () => {
+  const Terminal = forwardRef<ViewInstance, PressableProps>((props, ref) => (
+    <Pressable {...props} ref={ref} />
+  ));
+  const scene = (disabled = false, suppressFocusVisible = false) => (
+    <AccordionSummary
+      as={Terminal}
+      testID="terminal-focus"
+      disabled={disabled}
+      suppressFocusVisible={suppressFocusVisible}
+      sx={{ '&.Mui-focusVisible': { opacity: 0.3 } }}
+    >
+      Body
+    </AccordionSummary>
+  );
+  const tree = render(scene());
+  const focus = () => {
+    nativeButtonModality.keyboard();
+    fireEvent(tree.getByTestId('terminal-focus'), 'focus', { nativeEvent: {} });
+    expect(tree.getByTestId('terminal-focus')).toHaveStyle({ opacity: 0.3 });
+  };
+  nativeButtonModality.keyboard();
+  fireEvent(tree.getByTestId('terminal-focus'), 'touchStart', { nativeEvent: {} });
+  fireEvent(tree.getByTestId('terminal-focus'), 'focus', { nativeEvent: {} });
+  expect(
+    StyleSheet.flatten(tree.getByTestId('terminal-focus').props.style).opacity,
+  ).toBeUndefined();
+  focus();
+  tree.rerender(scene(false, true));
+  expect(
+    StyleSheet.flatten(tree.getByTestId('terminal-focus').props.style).opacity,
+  ).toBeUndefined();
+  tree.rerender(scene());
+  expect(
+    StyleSheet.flatten(tree.getByTestId('terminal-focus').props.style).opacity,
+  ).toBeUndefined();
+  focus();
+  tree.rerender(scene(true));
+  tree.rerender(scene());
+  expect(
+    StyleSheet.flatten(tree.getByTestId('terminal-focus').props.style).opacity,
+  ).toBeUndefined();
+});
+
+test('Summary matches physical descendants introduced by an opaque terminal', () => {
+  const Terminal = forwardRef<
+    ViewInstance,
+    Omit<PressableProps, 'children'> & { children?: ReactNode }
+  >(({ children, ...other }, ref) => (
+    <Pressable {...other} ref={ref}>
+      <Box className="inside" testID="terminal-inner">
+        {children}
+      </Box>
+      <Box className="sibling" testID="terminal-sibling" />
+    </Pressable>
+  ));
+  const { getByTestId } = render(
+    <AccordionSummary
+      as={Terminal}
+      sx={{
+        '& .inside .leaf': { backgroundColor: '#ff0000' },
+        '& .sibling': { opacity: 0.5 },
+      }}
+    >
+      <Box className="leaf" testID="terminal-leaf" />
+    </AccordionSummary>,
+  );
+  expect(getByTestId('terminal-leaf')).toHaveStyle({ backgroundColor: '#ff0000' });
+  expect(getByTestId('terminal-sibling')).toHaveStyle({ opacity: 0.5 });
+});
+
+test.each(['MuiButton-root', 'MuiButtonGroup-root'] as const)(
+  'a forwarded %s terminal does not match its own descendant rule',
+  (className) => {
+    const Terminal = forwardRef<
+      ViewInstance,
+      Pick<ViewProps, 'children' | 'style' | 'testID'> & { className?: string | undefined }
+    >((props, ref) =>
+      className === 'MuiButton-root' ? (
+        <Button {...props} ref={ref} />
+      ) : (
+        <ButtonGroup {...props} ref={ref} />
+      ),
+    );
+    const { getByTestId } = render(
+      <AccordionSummary
+        as={Terminal}
+        testID="forwarded-button"
+        sx={{
+          [`& .${className}`]: { opacity: 0.1 },
+          '& .MuiBox-root': { opacity: 0.7 },
+        }}
+      >
+        <Box testID="forwarded-button-child" />
+      </AccordionSummary>,
+    );
+    expect(StyleSheet.flatten(getByTestId('forwarded-button').props.style).opacity).not.toBe(0.1);
+    expect(getByTestId('forwarded-button-child')).toHaveStyle({ opacity: 0.7 });
+  },
+);
+
+test('physically restored scopes omit a same-root fallback regardless of registration order', () => {
+  const forwardedRootClass = 'altroo-summary-root-fixture';
+  const selector = { classes: [forwardedRootClass] };
+  const cascade = jest.fn();
+  const cohost = { selector, cascade };
+  const fallback = { selector, cascade, forwardedRootClass };
+  expect(activeNativeStyleRules([cohost, fallback], ['leaf'])).toEqual([cohost]);
+  expect(activeNativeStyleRules([fallback, cohost], ['leaf'])).toEqual([cohost]);
+  expect(activeNativeStyleRules([fallback], ['leaf'])).toEqual([fallback]);
+  expect(activeNativeStyleRules([fallback], [forwardedRootClass])).toEqual([]);
 });

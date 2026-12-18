@@ -52,6 +52,8 @@ Participating roots support repeated leading `&` within the native selector gram
 
 `AccordionSummary` uses the enclosing provider for default props. Its named root uses the direct `theme` when supplied, and `slotProps.root.theme` takes precedence when present. An explicitly undefined root slot theme selects the provider theme. The content and expand icon wrapper each use their own slot theme or the provider theme. A replacement root slot receives the authored theme with its other props.
 
+`AccordionSummary` accepts a native terminal through `as` or `slotProps.root.as`. The slot value takes precedence, and an explicitly undefined slot value clears a direct `as`. The terminal receives the named Summary styles, native ref and activation handler. Custom terminals should forward the class, style, ref and press handler to the same native host. The `div` alias uses the native pressable host. With `component`, ButtonBase still supplies the button behavior and styles. A replacement `slots.root` receives the authored `as` and controls its own terminal.
+
 ## Validation and limits
 
 The maintained [original reference](../tests/fixtures/mui-button-group-cache-9.5.0.json) records fifteen original-browser cache sequences and seventeen class-registration/forwarding cases. These cover standalone warm-up, reset, separate caches, theme replacement, StrictMode, suspended registration, multiple foreign classes, a later focus render, and the original `as` forwarding rules. The [reference runner](../scripts/reference/button-group-cache.mjs) checks the pinned MIT source archives and supporting dependencies before recording results. Native renderer regressions cover cache lifetime, source callback retention, discarded renders, authored styles and competing cache blocks.

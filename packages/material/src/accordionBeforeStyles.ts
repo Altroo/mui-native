@@ -10,7 +10,7 @@ import {
 } from '@altroo/mui-native-system';
 import type { NativePreparedSheet } from '@altroo/mui-native-system/internal/prepared-style';
 import type { NativeButtonGroupRule } from './buttonGroupContext';
-import { nativeStyleAncestors } from './nativeStyleScope';
+import { activeNativeStyleRules, nativeStyleAncestors } from './nativeStyleScope';
 const previousExpandedState = 'nativePreviousExpanded';
 const previousExpandedClass = `Mui-${previousExpandedState}`;
 /** Rebind only the exact source root aliases identified by their forwarded marker.
@@ -113,7 +113,8 @@ export function accordionBeforeCases(
   marker: string,
   peerSelectors = false,
 ): readonly NativeStyle[] {
-  const prepared = rules.map((rule) => rule.prepared);
+  const ancestry = activeNativeStyleRules(rules, []);
+  const prepared = ancestry.map((rule) => rule.prepared);
   const reusable = prepared.every((style) => style !== undefined);
   // Peer state is represented by classes in the cascade. Conservatively keep
   // both peer cases when any prepared selector can test that class.
@@ -144,7 +145,7 @@ export function accordionBeforeCases(
         });
     const resolved = componentStyle(theme, '', {}, undefined, {
       ...context,
-      ancestors: ancestorsAt(rules, marker, facts, peerSelectors ? !!(bits & 8) : undefined),
+      ancestors: ancestorsAt(ancestry, marker, facts, peerSelectors ? !!(bits & 8) : undefined),
     });
     const style = Object.fromEntries(
       Object.entries(resolved).filter(([key]) => !isNativeTextStyleProperty(key)),

@@ -14,14 +14,31 @@ import type {
 import { NativeButtonGroupRules, type NativeButtonGroupRule } from './buttonGroupContext';
 import { nativeStyleTree } from './nativeStyleAncestry';
 
+/** A fallback scope owns real descendants until a forwarded styled host takes over. */
+export function activeNativeStyleRules(
+  rules: readonly NativeButtonGroupRule[],
+  classes: readonly string[],
+): readonly NativeButtonGroupRule[] {
+  if (!rules.some((rule) => rule.forwardedRootClass)) return rules;
+  return rules.filter(
+    ({ forwardedRootClass }, index) =>
+      !forwardedRootClass ||
+      (!classes.includes(forwardedRootClass) &&
+        !rules.some(
+          (rule, other) => other !== index && rule.selector?.classes.includes(forwardedRootClass),
+        )),
+  );
+}
+
 /** The existing physical registry serves all participating finite descendant sheets. */
 export function nativeStyleAncestors(
   rules: readonly NativeButtonGroupRule[],
   target: NativeStyleTarget,
 ): NonNullable<StyleContext['ancestors']> {
-  return rules.map((rule, index) =>
+  const active = activeNativeStyleRules(rules, target.classes);
+  return active.map((rule, index) =>
     rule.cascade(target.classes, [
-      ...rules.slice(index + 1).flatMap((next) => (next.selector ? [next.selector] : [])),
+      ...active.slice(index + 1).flatMap((next) => (next.selector ? [next.selector] : [])),
       target,
     ]),
   );
@@ -106,10 +123,18 @@ interface ScopeProps {
   theme: Theme;
   classes: readonly string[];
   prepared: NativePreparedStyle;
+  forwardedRootClass?: string | undefined;
   children: React.ReactNode;
 }
 /** Renderless ownership boundary; Portal resets this same context at its destination. */
-export function NativeStyleScope({ root, theme, classes, prepared, children }: ScopeProps) {
+export function NativeStyleScope({
+  root,
+  theme,
+  classes,
+  prepared,
+  forwardedRootClass,
+  children,
+}: ScopeProps) {
   const inherited = useContext(NativeButtonGroupRules);
   const structure = useNativeStructuralFacts(root);
   const current = useRef({ theme, classes, prepared, structure });
@@ -129,6 +154,7 @@ export function NativeStyleScope({ root, theme, classes, prepared, children }: S
       },
       selector: { classes: value.classes, ...value.structure, sourceClasses },
       scopeDepth: inherited.length,
+      forwardedRootClass,
       sourceClasses,
       prepared: value.prepared,
       cascade(target, path) {
@@ -146,7 +172,7 @@ export function NativeStyleScope({ root, theme, classes, prepared, children }: S
         };
       },
     };
-  }, [root, value, inherited.length]);
+  }, [root, value, inherited.length, forwardedRootClass]);
   const committed = useRef(own);
   const registered = useMemo<NativeButtonGroupRule>(
     () => ({
@@ -167,6 +193,9 @@ export function NativeStyleScope({ root, theme, classes, prepared, children }: S
       },
       get scopeDepth() {
         return committed.current.scopeDepth;
+      },
+      get forwardedRootClass() {
+        return committed.current.forwardedRootClass;
       },
     }),
     [root],
