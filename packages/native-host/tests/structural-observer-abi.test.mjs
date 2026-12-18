@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 const host = fileURLToPath(new URL('..', import.meta.url));
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const editor = JSON.parse(await readFile(join(host, 'native-input-baseline.json'), 'utf8'));
@@ -73,6 +74,104 @@ test('changed private Fabric hook source fails before native compilation', async
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /Structural observation peer source changed.*UIManagerCommitHook/);
 });
+async function verifyLayoutKeys(folder, source, stock) {
+  const start = source.indexOf('inline bool areTextAttributesEquivalentLayoutWise(');
+  const end = source.indexOf('inline bool areAttributedStringFragmentsEquivalentLayoutWise(');
+  assert.ok(start >= 0 && end > start, 'The pinned layout-key functions are missing');
+  const file = join(folder, 'keys.cpp');
+  const binary = join(folder, 'keys');
+  await writeFile(
+    file,
+    `#include <react/utils/hash_combine.h>
+#include <cassert>
+#include <cmath>
+#include <optional>
+#include <string>
+#include <tuple>
+
+// Minimal attribute fixture for compiling the actual upstream key functions.
+enum class TextTransform { None, Uppercase };
+enum class LayoutDirection { LeftToRight, RightToLeft };
+enum class WritingDirection { LeftToRight, RightToLeft };
+struct TextAttributes {
+  std::string fontFamily;
+  float fontSize{}, fontSizeMultiplier{}, maxFontSizeMultiplier{}, letterSpacing{}, lineHeight{};
+  std::optional<int> fontWeight, fontStyle, fontVariant, fontVariationSettings, dynamicTypeRamp, alignment;
+  std::optional<bool> allowFontScaling;
+  std::optional<TextTransform> textTransform;
+  std::optional<LayoutDirection> layoutDirection;
+  std::optional<WritingDirection> baseWritingDirection;
+};
+bool floatEquality(float lhs, float rhs) {
+  return lhs == rhs || (std::isnan(lhs) && std::isnan(rhs));
+}
+
+${source.slice(start, end)}
+
+int main() {
+  const bool stock = ${stock};
+  TextAttributes initial;
+  initial.textTransform = TextTransform::None;
+  initial.layoutDirection = LayoutDirection::LeftToRight;
+  initial.baseWritingDirection = WritingDirection::LeftToRight;
+  auto uppercase = initial;
+  uppercase.textTransform = TextTransform::Uppercase;
+  auto rtl = initial;
+  rtl.layoutDirection = LayoutDirection::RightToLeft;
+  auto writing = initial;
+  writing.baseWritingDirection = WritingDirection::RightToLeft;
+  auto reset = initial;
+  reset.baseWritingDirection.reset();
+
+  for (const auto &changed : {uppercase, rtl, writing, reset}) {
+    assert(areTextAttributesEquivalentLayoutWise(initial, changed) == stock);
+    assert((textAttributesHashLayoutWise(initial) == textAttributesHashLayoutWise(changed)) == stock);
+    assert(areTextAttributesEquivalentLayoutWise(changed, changed));
+  }
+}
+`,
+  );
+  const compiled = spawnSync(
+    process.env.CXX || 'clang++',
+    ['-std=c++20', '-I', join(root, 'node_modules/react-native/ReactCommon'), file, '-o', binary],
+    { encoding: 'utf8' },
+  );
+  assert.equal(compiled.status, 0, compiled.stderr || compiled.error?.message);
+  const result = spawnSync(binary, [], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.error?.message);
+}
+
+test('the exact measurement-cache patch separates shaping inputs and passes the source guard', async (t) => {
+  const f = await fixture(t);
+  const { file, sha256 } = structure.textMeasureCachePatch;
+  const header = join(f.nativeRoot, file);
+  const patch = join(host, 'patches/react-native-0.88.1-text-cache.patch');
+  const installed = await readFile(header, 'utf8');
+  if (createHash('sha256').update(installed).digest('hex') === sha256) {
+    const reverted = spawnSync('git', ['apply', '--reverse', patch], {
+      cwd: f.nativeRoot,
+      encoding: 'utf8',
+    });
+    assert.equal(reverted.status, 0, reverted.stderr);
+  }
+  const stock = await readFile(header, 'utf8');
+  assert.equal(createHash('sha256').update(stock).digest('hex'), structure.files[file]);
+  await verifyLayoutKeys(f.folder, stock, true);
+
+  const applied = spawnSync('git', ['apply', patch], { cwd: f.nativeRoot, encoding: 'utf8' });
+  assert.equal(applied.status, 0, applied.stderr);
+  const patched = await readFile(header, 'utf8');
+  assert.equal(createHash('sha256').update(patched).digest('hex'), sha256);
+  await verifyLayoutKeys(f.folder, patched, false);
+  const accepted = f.run('--native-root', f.nativeRoot);
+  assert.equal(accepted.status, 0, accepted.stderr);
+
+  await writeFile(header, patched + '\n// changed measurement input\n');
+  const changed = f.run();
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stderr, /Structural observation peer source changed.*TextMeasureCache/);
+});
+
 test('wrong peer version still requires a reviewed upgrade', async (t) => {
   const f = await fixture(t);
   await writeFile(

@@ -32,6 +32,7 @@
     "LICENSE",
     "NOTICE",
     "common",
+    "patches/react-native-0.88.1-text-cache.patch",
     "README.md",
     "scripts/verify-native-input.cjs",
     "native-input-baseline.json",

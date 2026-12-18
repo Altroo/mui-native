@@ -70,6 +70,11 @@ assertSystemDeclarationIsolation(
 console.log('Installed System declarations remain independent of Material.');
 // A published native package must retain source/config needed by autolinking and codegen.
 const nativeHost = `${consumer}/node_modules/@altroo/mui-native-host`;
+const nativeNotice = await readFile(`${nativeHost}/NOTICE`, 'utf8');
+if (!nativeNotice.includes('textlayoutmanager/TextMeasureCache.h.'))
+  throw Error(
+    'The installed native host is missing the React Native measurement-cache attribution.',
+  );
 // BEGIN RETIRED RAWTEXT ARCHIVE GUARD
 async function assertNoRetiredRawText(host) {
   for (const file of [
@@ -111,6 +116,7 @@ const structuralFiles = [
   'native-input-baseline.json',
   'scripts/verify-native-input.cjs',
   'structural-observation-baseline.json',
+  'patches/react-native-0.88.1-text-cache.patch',
   'scripts/verify-structural-input.cjs',
   'src/NativeAltrooStructuralObserver.ts',
   'src/structuralObserverClient.ts',

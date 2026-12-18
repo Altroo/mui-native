@@ -140,6 +140,12 @@ retaining stock prop-derived view and stacking boundaries on creation/cloning. T
 owned JS host also adapts View.js alias normalization and its text-ancestry
 boundary. The same pinned source and MIT notice apply.
 
+The optional React Native 0.88.1 measurement-cache patch adapts
+ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h.
+Copyright (c) Meta Platforms, Inc. and affiliates. The React Native MIT
+license above applies. The exact stock and patched source hashes are in
+structural-observation-baseline.json.
+
 Native style cache compatibility
 --------------------------------
 

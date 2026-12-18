@@ -75,6 +75,21 @@ See [native selection](native-select.md) for NativeSelect and Select/TextField p
 
 Button and IconButton now require this host through shared ButtonBase composition; see [native buttons](button.md). The earlier Button/IconButton composition change required no additional native schema/backend changes.
 
+## Retained paragraph measurement
+
+React Native 0.88.1 can reuse old line measurements when a mounted paragraph changes direction, writing direction, or text transform. The optional `patches/react-native-0.88.1-text-cache.patch` bundled with `@altroo/mui-native-host` includes those inputs in the native measurement key. It applies to the pinned React Native peer. The native host verifies the exact stock or patched header.
+
+For a pnpm project on React Native 0.88.1, copy the bundled patch into the workspace and add it to the existing patch settings. Run `pnpm install` to update the lockfile. [pnpm dependency patches](https://pnpm.io/cli/patch#patcheddependencies)
+
+```yaml
+patchedDependencies:
+  react-native@0.88.1: patches/react-native-0.88.1-text-cache.patch
+```
+
+Build React Native from the patched sources. In Expo SDK 58, enable `buildReactNativeFromSource` for the target platform with `expo-build-properties` and regenerate the native project before rebuilding. For a bare iOS app, set `RCT_USE_PREBUILT_RNCORE=0` before installing Pods. For bare Android, use the React Native source composite. [Expo SDK 58 build properties](https://docs.expo.dev/versions/v58.0.0/sdk/build-properties/#sharedbuildconfigfields) · [React Native source builds](https://reactnative.dev/contributing/how-to-build-from-source)
+
+The fix is compiled into the React Native renderer. A prebuilt core continues using its original cache even when the package sources have been patched. The native source verifier checks the installed peer files. The app build controls which renderer is linked.
+
 ## Missing native components in Expo Go
 
 If the catalog displays `UnimplementedView` for `AltrooMUIInteractiveView` or another `AltrooMUI...` component, check the running application. Expo Go does not contain this native library; JavaScript refreshes cannot add its native classes. Use a development build with `@altroo/mui-native-host` autolinked, and rebuild after native host upgrades. Do not hide the error behind stock View fallbacks, since that would remove the promised keyboard and interaction behavior.

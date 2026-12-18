@@ -11040,7 +11040,7 @@
       "packages/material/src/utils/index.ts": "1bf81fcd029d878eabf2d1483527452f853c2ecf7d8831794ee71a2b7ca270dd",
       "packages/material/src/utils/mergeSlotProps.ts": "268ef0c162be5c867d4e841076c60c3f1ee49882cca33b92eb84a5e9e7a32c90",
       "packages/material/src/utils/refs.ts": "907124cd99a8df3f5ad2f6887a07f43f8896db226d477a81be6a0462f28c6a3e",
-      "packages/native-host/package.json": "2da5387620f1550c31753e898a75d4fe17617277e8f6a01abcc4bb891b3d6720",
+      "packages/native-host/package.json": "4b9832b183d1dbd9f4cbdc2f08fa7fae1096d00bc801754e2a3a8384f7ed3598",
       "packages/native-host/src/AltrooMUIInteractiveViewNativeComponent.ts": "af57af21c89d23018eded0057a6877027e8953ae3ac8d6c337663cd315b57a26",
       "packages/native-host/src/AltrooMUINativePickerNativeComponent.ts": "58fb6423239186f0896280f109235b0db84eed6b4f04c233df4575b049ec399d",
       "packages/native-host/src/AltrooMUIPortalCanvasNativeComponent.ts": "df5bb6912d680d010801db8420fb08804868454132c8aa58d649415064b7e543",
