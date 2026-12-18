@@ -709,10 +709,6 @@ function collectRules(
       },
     ];
   }
-  // Physical path embeddings discover matches in a different order from CSS.
-  // Keep each prepared occurrence once, with its greatest matched specificity,
-  // then restore declaration order before the stable cascade sort.
-  const rules = new Map<string, { order: readonly number[]; rule: StyleRule }>();
   const tracesNesting = hasRepeatedSelector(nodes);
   const hasPredicates = (
     target: Pick<SelectorContext, StructuralKey> | undefined,
@@ -724,15 +720,6 @@ function collectRules(
       if (observeRootFact && target === rootFacts) observeRootFact(key, value);
       return value;
     });
-  const matchesCompound = (compound: SelectorCompound, target: NativeStyleTarget) =>
-    (!compound.tag || compound.tag === target.tag) &&
-    (!compound.owner ||
-      (owner !== undefined &&
-        target.sourceClasses?.some(
-          (source) => source.cacheKey === owner.cache.key && source.css === owner.css,
-        ))) &&
-    compound.classes.every((name) => target.classes.includes(name)) &&
-    (!compound.predicates || hasPredicates(target, compound.predicates));
   const matchesSelf = (
     selector: NonNullable<ReturnType<typeof parseSelectors>>[number],
     index: number,
@@ -760,6 +747,57 @@ function collectRules(
       hasPredicates(target, selector.predicates)
     );
   };
+  if (
+    (facts || observeRootFact) &&
+    !path &&
+    !context.descendantOnly &&
+    !context.descendantClasses &&
+    !context.slot &&
+    !tracesNesting
+  ) {
+    const rules: StyleRule[] = [];
+    // Every matching selector ends at this root. Resolve a selector list
+    // once at its highest specificity, then emit declarations in source order.
+    const collectRoot = (branch: readonly PreparedNode[], specificity: number) => {
+      for (const node of branch) {
+        if (Object.keys(node.base).length)
+          rules.push({
+            style: node.base,
+            specificity,
+            typeSpecificity: 0,
+            protectPhysicalGeometry: context.protectPhysicalGeometry,
+          });
+        for (const [key, children] of node.conditions ?? []) {
+          if (!children) continue;
+          if (key.startsWith('@media')) {
+            if (matchesMedia(key, context.width ?? 0)) collectRoot(children, specificity);
+            continue;
+          }
+          let best = -1;
+          for (const selector of parseSelectors(key) ?? []) {
+            if (!matchesSelf(selector, -1, false) || selector.atoms.length) continue;
+            best = Math.max(best, specificity + selector.self.length + selector.predicates.length);
+          }
+          if (best >= 0) collectRoot(children, best);
+        }
+      }
+    };
+    collectRoot(nodes, 0);
+    return rules;
+  }
+  // Physical path embeddings discover matches in a different order from CSS.
+  // Keep each prepared occurrence once, with its greatest matched specificity,
+  // then restore declaration order before the stable cascade sort.
+  const rules = new Map<string, { order: readonly number[]; rule: StyleRule }>();
+  const matchesCompound = (compound: SelectorCompound, target: NativeStyleTarget) =>
+    (!compound.tag || compound.tag === target.tag) &&
+    (!compound.owner ||
+      (owner !== undefined &&
+        target.sourceClasses?.some(
+          (source) => source.cacheKey === owner.cache.key && source.css === owner.css,
+        ))) &&
+    compound.classes.every((name) => target.classes.includes(name)) &&
+    (!compound.predicates || hasPredicates(target, compound.predicates));
   const advance = (positions: number[], atoms: readonly SelectorCompound[]) => {
     const targets = path!;
     for (const atom of atoms) {
@@ -1675,7 +1713,7 @@ function collectSheets(
           ? nativeStyleCacheRegistry.committedOrder(sheet.emissionProgramme.insertion)
           : nativeStyleCacheRegistry.order(sheet.emissionProgramme.insertion));
       if (sheet.emissionForeign && !order) return [];
-      return collectRules(
+      const matched = collectRules(
         sheet.nodes,
         sheet.context,
         sheet.emissionProgramme?.insertion,
@@ -1683,10 +1721,14 @@ function collectSheets(
         // their own physical facts, including when they target this host.
         facts && !sheet.ancestor ? facts : undefined,
         observeRootFact && !sheet.ancestor ? observeRootFact : undefined,
-      ).map((rule) => ({
-        ...rule,
-        ...(order ? { cssOrder: [...order, sheet.emissionPosition ?? 0] as const } : {}),
-      }));
+      );
+      if (order && matched.length) {
+        // The rule objects are fresh, and every declaration in this sheet
+        // has the same rank within its emitted stylesheet occurrence.
+        const rank = [order[0], order[1], sheet.emissionPosition ?? 0] as const;
+        for (const rule of matched) rule.cssOrder = rank;
+      }
+      return matched;
     });
   } finally {
     // Retained wrappers/ancestors rebind to their current owner before reuse.
@@ -1951,16 +1993,30 @@ export function prepareNativeRootStyleProjection(
     programme,
     context,
   );
-  for (const sheet of sheets) if (!sheet.ancestor) retainPreparedNodes(sheet.nodes);
+  // Empty own sheets still participate in stylesheet preparation above.
+  // Reuse the full sequence if no paint sheet checks the root cache. An
+  // ancestor can use a different cache, so keep its existing checks.
+  const nonemptySheets = sheets.filter((sheet) => sheet.ancestor || sheet.nodes.length !== 0);
+  const paintSheets = nonemptySheets.some(
+    (sheet) => !sheet.ancestor && !sheet.emissionForeign && sheet.emissionProgramme !== undefined,
+  )
+    ? nonemptySheets
+    : sheets;
+  for (const sheet of paintSheets) if (!sheet.ancestor) retainPreparedNodes(sheet.nodes);
   const ordinaryFacts: Partial<Record<StructuralKey, boolean>> = {};
   const ordinaryRevision = nativeStyleCacheRegistry.snapshot();
   let ordinary: NativeStyle;
   try {
-    const rules = collectSheets(sheets, undefined, (key, value) => {
+    const rules = collectSheets(paintSheets, undefined, (key, value) => {
       ordinaryFacts[key] = value;
     });
     ordinary = finishRules(rules, theme, finalContext);
   } finally {
+    // An empty wrapper can share its reader with a nonempty sheet. Release
+    // it after the ordinary case has read the actual root's facts.
+    if (paintSheets !== sheets)
+      for (const sheet of sheets)
+        if (!sheet.ancestor && !sheet.nodes.length) structuralReaders.get(sheet.context)?.release();
     readLastChild.release();
   }
   // Registry rank is read when each cascade is evaluated. The bound sheets
@@ -1972,7 +2028,7 @@ export function prepareNativeRootStyleProjection(
       return ordinaryRevision === nativeStyleCacheRegistry.snapshot() ? ordinaryFacts : undefined;
     },
     resolve(facts: Record<StructuralKey, boolean>) {
-      return finishRules(collectSheets(sheets, facts), theme, finalContext);
+      return finishRules(collectSheets(paintSheets, facts), theme, finalContext);
     },
   };
 }

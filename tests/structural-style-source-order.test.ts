@@ -1,10 +1,13 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import {
   componentRootStyle,
+  createNativeStyleCache,
   createNativeStyledStyle,
   createTheme,
   resolveSx,
 } from '../packages/system/src';
+
+import { prepareNativeRootStyleProjection } from '../packages/system/src/internal/prepared-style';
 
 const theme = createTheme();
 const recipe = {
@@ -140,4 +143,46 @@ test('prepared source-order resolution retains callbacks, getters and authored n
   expect(changed.authored).toEqual([{ color: 'green' }]);
   expect(callback).toHaveBeenCalledTimes(1);
   expect(reads).toBe(1);
+});
+
+test('root projection preserves selector-list specificity, source order and lazy root facts', () => {
+  const context = { classes: ['Mui-active'], width: 700, lastChild: false };
+  const source = componentRootStyle(
+    theme,
+    '',
+    {},
+    {
+      opacity: 0.2,
+      '&.Mui-active:first-of-type, &.Mui-active': {
+        opacity: 0.7,
+        '@media (min-width:600px)': { opacity: 0.85 },
+      },
+      '&.Mui-active': { opacity: 0.5 },
+      '&:last-child::before': { opacity: 0 },
+    },
+    undefined,
+    context,
+    true,
+  );
+  const firstOfType = jest.fn(() => true);
+  Object.defineProperty(context, 'firstOfType', { get: firstOfType });
+  const projection = prepareNativeRootStyleProjection(theme, source.programme, context);
+  expect(firstOfType).toHaveBeenCalledTimes(1);
+  expect(projection.ordinary.opacity).toBe(0.85);
+  expect(projection.ordinaryFacts).toEqual({ firstOfType: true, lastChild: false });
+  expect(
+    projection.resolve({ firstOfType: false, lastChild: true, lastOfType: false }).opacity,
+  ).toBe(0.5);
+  expect(
+    projection.resolve({ firstOfType: true, lastChild: true, lastOfType: false }).opacity,
+  ).toBe(0.85);
+});
+
+test('an empty root projection still validates its stylesheet cache', () => {
+  const styleCache = createNativeStyleCache({ key: 'empty-root-projection' });
+  const projection = prepareNativeRootStyleProjection(theme, undefined, { styleCache });
+  styleCache.dispose();
+  expect(() =>
+    projection.resolve({ firstOfType: false, lastChild: false, lastOfType: false }),
+  ).toThrow(/disposed/i);
 });
