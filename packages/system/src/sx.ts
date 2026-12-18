@@ -687,15 +687,29 @@ function collectRules(
   context: SelectorContext,
   owner?: NativeCssInsertion,
 ): StyleRule[] {
-  // Physical path embeddings discover matches in a different order from CSS.
-  // Keep each prepared occurrence once, with its greatest matched specificity,
-  // then restore declaration order before the stable cascade sort.
-  const rules = new Map<string, { order: readonly number[]; rule: StyleRule }>();
   const path = context.descendantPath;
   const root = [
     ...(context.classes ?? []),
     ...(context.states ?? []).map((state) => `Mui-${state}`),
   ];
+  // Empty sheets and unconditional own rules have no match order to restore.
+  if (!nodes.length) return [];
+  if (!path && nodes.length === 1 && !nodes[0].conditions) {
+    const node = nodes[0];
+    if (context.descendantOnly || !Object.keys(node.base).length) return [];
+    return [
+      {
+        style: node.base,
+        specificity: 0,
+        typeSpecificity: 0,
+        protectPhysicalGeometry: context.protectPhysicalGeometry,
+      },
+    ];
+  }
+  // Physical path embeddings discover matches in a different order from CSS.
+  // Keep each prepared occurrence once, with its greatest matched specificity,
+  // then restore declaration order before the stable cascade sort.
+  const rules = new Map<string, { order: readonly number[]; rule: StyleRule }>();
   const tracesNesting = hasRepeatedSelector(nodes);
   const hasPredicates = (
     target: Pick<SelectorContext, StructuralKey> | undefined,
