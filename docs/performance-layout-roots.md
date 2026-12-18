@@ -102,3 +102,35 @@ Each table entry gives the median and maximum in milliseconds. With ten measured
 | React Native first |        20.0 / 21.2 |         16.0 / 17.4 |           0.50 / 0.60 |            0.47 / 0.65 |
 
 A separate recording used a 1,200 ms Collapse. A second tap interrupted expansion, and the body returned to zero height. The measured callback interval and the visual interruption check cover this simulator fixture. Calibrated display latency and peak and settled memory on representative hardware remain open.
+
+### Scrolling retained rows
+
+Run `testAccordionRNScrollTowardEnd`, `testAccordionRNScrollTowardStart`, `testAccordionMUIScrollTowardEnd`, and `testAccordionMUIScrollTowardStart` serially with the same Release preflight. Each direction gets one discarded warm-up and three measured runs. The collector mounts 100 collapsed panels for each run, taps the first Summary to establish local state, and drags the inner scroll view. For the return direction, a separate outbound gesture positions the scroll view before metrics start.
+
+The first row must move in the requested direction by at least half the viewport height, with a stationary viewport and stable row dimensions. All 100 roots and Summary actions must remain present. The initial Summary counter must retain its single activation, and the other 99 counters must stay at zero.
+
+The XCTest duration covers dragging and deceleration. Hitch telemetry is a separate app-wide metric and its interval includes queries that confirm the scroll settled. The four `testAccordion*ExpandedScroll*` methods advance the same cohort to its expanded state and check the native body before starting the measured interval. Both workloads use normal font size in LTR. Calibrated physical-device frame timing requires separate runs.
+
+An isolated Release fixture mounted the benchmark controller directly on an iPhone 18 Pro simulator running iOS 27.0. All four test methods passed with four fresh cohorts per method, including the discarded warm-up. The recorded gestures moved the first row by 419 to 425 points in the measured runs, and each run kept its rooted rows and action counters.
+
+| Control      | Direction    | Scroll duration samples (s) | Median (s) |
+| ------------ | ------------ | --------------------------: | ---------: |
+| React Native | Toward end   |         2.217, 2.217, 2.217 |      2.217 |
+| Accordion    | Toward end   |         2.217, 2.217, 2.217 |      2.217 |
+| React Native | Toward start |         2.051, 2.218, 2.217 |      2.217 |
+| Accordion    | Toward start |         2.218, 2.218, 1.885 |      2.218 |
+
+XCTest exported duration for every measured gesture. The simulator emitted no hitch samples. These durations describe the tested viewport gestures. Frame pacing, expanded-panel scrolling and physical-device performance remain open.
+
+### Expanded Accordion scrolling
+
+A Release run on the iPhone 18 Pro simulator repeated both directions with 100 expanded panels in each mode. XCTest checked the first visible body before each gesture. Its measured text height was 18.3 points, and the first row stayed 88 points tall. All 16 cohorts retained their native roots and Summary counters. The measured gestures moved the first row by 411 to 439 points.
+
+| Control      | Direction    | Scroll duration samples (s) | Median (s) |
+| ------------ | ------------ | --------------------------: | ---------: |
+| React Native | Toward end   |         2.234, 2.234, 2.233 |      2.234 |
+| React Native | Toward start |         2.218, 2.219, 2.019 |      2.218 |
+| Accordion    | Toward end   |         2.235, 2.218, 2.218 |      2.218 |
+| Accordion    | Toward start |         2.201, 1.602, 2.136 |      2.136 |
+
+The simulator emitted no hitch samples. The first Accordion case ran alongside local build validation. These duration samples describe the individual gestures. Calibrated frame pacing and performance on physical devices remain open.
