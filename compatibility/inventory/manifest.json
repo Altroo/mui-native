@@ -11128,7 +11128,7 @@
       "packages/system/src/RtlProvider/index.tsx": "b69eb42a9148e815c75cb9c53d7d233ac80c2bef973cde0bd1d4f690fa8cbc62",
       "packages/system/src/shadows.ts": "751cd8b990283474116b276d0bd2abab5f4cd1987ef076105832e01cd03405e0",
       "packages/system/src/spacing.ts": "e4751abd448354e69a065d9115834b7a2de9e7bf183c99b63785e623fd611b31",
-      "packages/system/src/sx.ts": "7f053143105b8ca4736d9aca4896ba593bda3468bf4781fdefae76721b2efab3",
+      "packages/system/src/sx.ts": "19038feca4359cfde3db33861d1da9d6caca05c1698695297396ca5c91431d37",
       "packages/system/src/textDecoration.ts": "b066c00d64f050d91f39884842a1f7aa917889440fb86ef430095ce842796ed2",
       "packages/system/src/textScope.tsx": "9819a096b6fbd52f20d9e9f78cef98c3f55f8d23092e42cbfc9ccba9a02c7f7f",
       "packages/system/src/theme.ts": "b3a7c59a2adcc723d222d0d000b69544065348c1fa49661fadb5662dcaf644a9",
@@ -11245,7 +11245,7 @@
       "syntaxReviewItems": 48,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/material.json",
-      "sha256": "035ab5b31fc161f306db6a4e750e6b61809b888d728d62b91205e09e0d825bdd"
+      "sha256": "20f486d65b8e6cda3ce61dd8aede4fc31ff636ee2da1207caef0d9d2688e72e4"
     },
     {
       "package": "@mui/system",
@@ -11255,7 +11255,7 @@
       "apiSnapshotSha256": "3739a4fef1dae2ca74073b07576787171d6c26bedcfd6f057e622dc312014f02",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "396c4feb18365130740b804ec1fe38e3c8d8a403ddad999a4d7067027177637e",
+      "nativeSourceSha256": "37143e166f216ced754de1be76defdc8a1a56f07b1559ce3a0034dd6d8606515",
       "declarationFiles": 226,
       "publishedImportPaths": 42,
       "resolvedRootExports": 267,
@@ -11267,7 +11267,7 @@
       "syntaxReviewItems": 12,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/system.json",
-      "sha256": "d3ae01a8b3ddbe5f65b981ccd4e749f6345fd7d5186c16860a68f14c4279fd3c"
+      "sha256": "ff86b86e7bf77c7ad45432b2ac0b7b6d5218d8f02347ecef85a111daf8aee711"
     },
     {
       "package": "@mui/icons-material",

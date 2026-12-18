@@ -761,7 +761,7 @@ function collectRules(
       const targetMatched = path
         ? path.length > 0 && position === path.length - 1
         : !context.descendantOnly || descendant;
-      if (Object.keys(node.base).length && targetMatched) {
+      if (targetMatched && Object.keys(node.base).length) {
         const key = order.join('.');
         const previous = rules.get(key)?.rule;
         if (
@@ -782,7 +782,7 @@ function collectRules(
       }
       let conditionIndex = 0;
       for (const [key, branches] of node.conditions ?? []) {
-        const branchOrder = [...order, conditionIndex++];
+        const branchIndex = conditionIndex++;
         if (!branches) continue;
         const traceBranch = parentSelector !== undefined && hasRepeatedSelector(branches);
         if (key.startsWith('@media')) {
@@ -793,14 +793,15 @@ function collectRules(
               typeSpecificity,
               position,
               descendant,
-              branchOrder,
+              [...order, branchIndex],
               traceBranch ? parentSelector : undefined,
             );
           continue;
         }
         const selectors = parseSelectors(key);
         if (!selectors) continue;
-        const matches = new Map<number, { classes: number; tags: number }>();
+        let matches: Map<number, { classes: number; tags: number }> | undefined;
+        let branchOrder: readonly number[] | undefined;
         for (const selector of selectors) {
           let positions = [position];
           if (
@@ -842,15 +843,16 @@ function collectRules(
           if (!positions.length) continue;
           // The original owning class is the implicit baseline for a native
           // rule. Each extra copy contributes it and the entire parent selector.
-          const classes =
+          let classes =
             (specificity + 1) * selector.repetitions -
             1 +
             selector.self.length +
-            selector.predicates.length +
-            selector.atoms.reduce((sum, atom) => sum + atom.classes.length, 0);
-          const tags =
-            typeSpecificity * selector.repetitions +
-            selector.atoms.filter((atom) => atom.tag).length;
+            selector.predicates.length;
+          let tags = typeSpecificity * selector.repetitions;
+          for (const atom of selector.atoms) {
+            classes += atom.classes.length;
+            if (atom.tag) tags++;
+          }
           if (traceBranch) {
             const next = [...parentSelector];
             if (parentSelector.length > 1) {
@@ -869,9 +871,11 @@ function collectRules(
             next.push(...selector.atoms);
             // Distinct selector-list branches may end on the same host but
             // match differently when a deeper selector repeats their prefix.
+            branchOrder ??= [...order, branchIndex];
             for (const index of new Set(positions))
               collect(branches, classes, tags, index, descendant || index >= 0, branchOrder, next);
           } else {
+            matches ??= new Map();
             for (const index of positions) {
               const old = matches.get(index);
               if (!old || classes > old.classes || (classes === old.classes && tags > old.tags))
@@ -879,6 +883,8 @@ function collectRules(
             }
           }
         }
+        if (!matches) continue;
+        branchOrder ??= [...order, branchIndex];
         for (const [index, match] of matches)
           collect(
             branches,
