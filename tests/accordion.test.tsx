@@ -3,6 +3,7 @@ import { nativeStyleCallback } from './helpers/nativeStyleCallback';
 import React, { forwardRef, useState, useRef, useImperativeHandle } from 'react';
 import {
   I18nManager,
+  Linking,
   Pressable,
   View,
   Text,
@@ -217,6 +218,76 @@ test('Summary forwards custom required props while keeping Accordion activation'
   fireEvent.press(summary, event());
   expect(onChange).toHaveBeenCalledTimes(1);
   expect(onChange.mock.calls[0]?.[1]).toBe(true);
+});
+test.each(['component', 'root slot'] as const)(
+  'Summary div alias through %s keeps one native button and activation state',
+  (route) => {
+    const onChange = jest.fn();
+    const ref = React.createRef<ViewInstance>();
+    const summary = (alias: boolean, disabled = false) => (
+      <ThemeProvider theme={theme}>
+        <Accordion disabled={disabled} onChange={onChange}>
+          <AccordionSummary
+            component={alias && route === 'component' ? 'div' : undefined}
+            slotProps={alias && route === 'root slot' ? { root: { component: 'div' } } : undefined}
+            ref={ref}
+            testID="alias-summary"
+          >
+            Account
+          </AccordionSummary>
+          <AccordionDetails>Details</AccordionDetails>
+        </Accordion>
+      </ThemeProvider>
+    );
+    const { rerender } = render(summary(false));
+    const host = ref.current;
+    expect(host).not.toBeNull();
+    rerender(summary(true));
+    const button = screen.getByRole('button', { name: 'Account' });
+    expect(button.type).toBe('AltrooMUIInteractiveView');
+    expect(ref.current).toBe(host);
+    expect(button.props.accessibilityState.expanded).toBe(false);
+    const press = event();
+    fireEvent.press(button, press);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith(press, true);
+    expect(button.props.accessibilityState.expanded).toBe(true);
+    rerender(summary(true, true));
+    fireEvent.press(button, event());
+    expect(button.props.accessibilityState.disabled).toBe(true);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(ref.current).toBe(host);
+  },
+);
+test('an explicit Summary div stays selected ahead of a custom link host', () => {
+  const onChange = jest.fn();
+  const openURL = jest.spyOn(Linking, 'openURL').mockResolvedValue(undefined);
+  const Link = forwardRef<ViewInstance>(function Link(_props, ref) {
+    return <Pressable ref={ref} testID="chosen-link" />;
+  });
+  try {
+    render(
+      <ThemeProvider theme={theme}>
+        <Accordion onChange={onChange}>
+          <AccordionSummary
+            component={Link}
+            slotProps={{ root: { component: 'div' } }}
+            href="https://example.com/account"
+            LinkComponent={Link}
+          >
+            Account
+          </AccordionSummary>
+          <AccordionDetails>Details</AccordionDetails>
+        </Accordion>
+      </ThemeProvider>,
+    );
+    expect(screen.queryByTestId('chosen-link')).toBeNull();
+    fireEvent.press(screen.getByRole('button', { name: 'Account' }), event());
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(openURL).not.toHaveBeenCalled();
+  } finally {
+    openURL.mockRestore();
+  }
 });
 test('publishes the four pinned class vocabularies including shared state names', () => {
   expect({

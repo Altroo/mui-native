@@ -149,6 +149,28 @@ export const extractedProps: React.ComponentProps<typeof DeepSummary> = {
   component: View,
   expandIcon: 'Expand',
 };
+export const divSummaryProps: AccordionSummaryProps<'div'> = {
+  component: 'div',
+  ref: React.createRef<ViewInstance>(),
+  testID: 'div-summary',
+};
+export const summaryDivAlias = <DeepSummary {...divSummaryProps}>Account</DeepSummary>;
+export const summaryDivTheme = createTheme({
+  components: { MuiAccordionSummary: { defaultProps: { component: 'div' } } },
+});
+export const invalidSummaryDivRef = (
+  // @ts-expect-error The div compatibility alias still requires a native ref.
+  <DeepSummary component="div" ref={React.createRef<BrowserSummaryHandle>()}>
+    Account
+  </DeepSummary>
+);
+export const summarySlotDivAlias = (
+  <AccordionSummary slotProps={{ root: { component: 'div' } }}>Account</AccordionSummary>
+);
+export const unsupportedSummaryTag = (
+  // @ts-expect-error Only the div compatibility alias maps to a native host.
+  <DeepSummary component="span">Account</DeepSummary>
+);
 export const summaryDefaults: Partial<ComponentsPropsList['MuiAccordionSummary']> = {
   component: View,
 };
@@ -156,6 +178,11 @@ export const summaryTheme = createTheme({
   components: { MuiAccordionSummary: { defaultProps: summaryDefaults } },
 });
 const StyledSummary = styled(DeepSummary)({ opacity: 0.8 });
+export const styledSummaryDivAlias = (
+  <StyledSummary component="div" ref={React.createRef<ViewInstance>()}>
+    Account
+  </StyledSummary>
+);
 export const styledSummary = (
   <StyledSummary
     component={View}

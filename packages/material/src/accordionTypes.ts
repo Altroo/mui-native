@@ -179,9 +179,8 @@ export interface AccordionSummaryOwnProps extends AccordionSummarySlotsAndSlotPr
   expandIcon?: React.ReactNode;
   'aria-controls'?: string | undefined;
 }
-type AccordionSummaryRoot = React.ComponentType<any>;
 type ConfiguredSummaryRoot =
-  | Extract<ConfiguredAccordionRoot, AccordionSummaryRoot>
+  | ConfiguredAccordionRoot
   | { call(props: React.RefAttributes<ViewInstance>): React.ReactNode }['call'];
 type AccordionSummaryBaseProps = AccordionSummaryOwnProps &
   Omit<ButtonBaseProps, keyof AccordionSummaryOwnProps | 'children' | 'component' | 'ref'> & {
@@ -189,13 +188,13 @@ type AccordionSummaryBaseProps = AccordionSummaryOwnProps &
   };
 export interface AccordionSummaryTypeMap<
   AdditionalProps = {},
-  RootComponent extends AccordionSummaryRoot = typeof Pressable,
+  RootComponent extends AccordionRoot = typeof Pressable,
 > {
   props: AdditionalProps & AccordionSummaryBaseProps;
   defaultComponent: NativeRoot<RootComponent>;
 }
 export type AccordionSummaryProps<
-  R extends AccordionSummaryRoot = typeof Pressable,
+  R extends AccordionRoot = typeof Pressable,
   AdditionalProps = {},
 > = [NativeRoot<R>] extends [never]
   ? never
@@ -213,7 +212,7 @@ type OrdinarySummaryProps = Omit<AccordionSummaryProps, 'component'> & { compone
 type InferredSummaryProps<P extends AccordionSummaryProps> = P extends unknown
   ? [NonNullable<P['component']>] extends [never]
     ? OrdinarySummaryProps
-    : NonNullable<P['component']> extends infer R extends AccordionSummaryRoot
+    : NonNullable<P['component']> extends infer R extends AccordionRoot
       ? AccordionSummaryProps<R>
       : never
   : never;
@@ -225,7 +224,7 @@ type InferredSummaryKeys<P extends AccordionSummaryProps> = P extends unknown
 export interface NativeAccordionSummaryComponent
   extends Omit<React.ForwardRefExoticComponent<AccordionSummaryProps>, never> {
   // Infer the selected root from component and preserve its required native props.
-  <R extends AccordionSummaryRoot = typeof Pressable>(
+  <R extends AccordionRoot = typeof Pressable>(
     props: AccordionSummaryProps<NoInfer<R>> & {
       component?: (R & NativeRoot<NoInfer<R>>) | undefined;
     },

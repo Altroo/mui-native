@@ -129,7 +129,7 @@ export interface ButtonBaseOwnProps {
   children?: React.ReactNode | ((state: ButtonBaseState) => React.ReactNode);
   sx?: SxProps;
   style?: StyleProp<NativeStyle> | ((state: ButtonBaseState) => StyleProp<NativeStyle>);
-  component?: React.ComponentType<ButtonBaseRootProps> | typeof View;
+  component?: React.ComponentType<ButtonBaseRootProps> | typeof View | 'div' | undefined;
   LinkComponent?: React.ComponentType<ButtonBaseRootProps> | typeof View;
   href?: string;
   to?: unknown;
@@ -327,8 +327,11 @@ export const ButtonBase: React.ForwardRefExoticComponent<
   const theme = useTheme(),
     parent = useNativeTextContext(),
     { width } = useWindowDimensions();
-  const isLink = Boolean(href || to);
-  const chosen = component === Pressable || component === View ? NativePressable : component;
+  // An explicit div retains the native button host when link props are present.
+  const explicitDiv = component === 'div';
+  const isLink = !explicitDiv && Boolean(href || to);
+  const chosen =
+    explicitDiv || component === Pressable || component === View ? NativePressable : component;
   const link =
     LinkComponent === Pressable || LinkComponent === View ? NativePressable : LinkComponent;
   const Root = (
@@ -336,7 +339,7 @@ export const ButtonBase: React.ForwardRefExoticComponent<
       ? ((isLink ? link : undefined) ?? NativePressable)
       : chosen
   ) as React.ComponentType<ButtonBaseRootProps>;
-  const ownedLink = Root === NativePressable && Boolean(href);
+  const ownedLink = isLink && Root === NativePressable && Boolean(href);
   const staticStyle = typeof style === 'function' ? undefined : style;
   const ownerState = {
     ...props,
@@ -594,7 +597,7 @@ export const ButtonBase: React.ForwardRefExoticComponent<
       'button-browser',
       'DOM button/form and programmable browser ripple contracts are not native ButtonBase behavior.',
     );
-  if (to != null && Root === NativePressable)
+  if (!explicitDiv && to != null && Root === NativePressable)
     diagnostic(
       'button-route',
       'ButtonBase to requires an application-owned native link component.',
