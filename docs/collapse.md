@@ -23,6 +23,8 @@ Use `slots.root`, `slots.wrapper` and `slots.wrapperInner` with corresponding `s
 
 Numeric sizes are native points. Strings use the native length resolver, including px/rem and supported percentages. CSS selectors and DOM component strings require native styles, sx, theme overrides and native ref-forwarding components. Utility names identify slots. Callback nodes cannot mutate `HTMLElement.style`.
 
+In development, a Collapse that finishes closing to `0` or `'0px'` releases focus from a text input inside its native root. Retained input values survive reopening. A nonzero collapsed size keeps its normal focus behavior.
+
 ## Motion and validation
 
 Layout dimensions use Animated's JavaScript driver because its opacity/transform native driver cannot animate height or width. Progress survives interrupted phases; retired completion is rejected and reduced motion stops active work. This is an implementation choice, not a measured performance claim. Physical devices, screen readers, complete font/RTL combinations and calibrated release performance remain validation gates.

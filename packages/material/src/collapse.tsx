@@ -13,6 +13,7 @@ import React, {
 import {
   Animated,
   StyleSheet,
+  TextInput,
   View,
   type ViewInstance,
   type ViewProps,
@@ -368,6 +369,12 @@ function Surface({
     if (terminalCurrent?.() === false) return;
     // Disabled phases must reach their endpoint even before new layout arrives.
     if (status === 'entered' || status === 'exited') {
+      if (hidden) {
+        // Clear the retained editor's focus at the committed hidden endpoint.
+        // Otherwise reopening can displace an editor focused elsewhere.
+        const editor = TextInput.State.currentlyFocusedInput();
+        if (editor && scopeRoot.current?.contains?.(editor)) editor.blur();
+      }
       value.setValue(target);
       return;
     }
@@ -392,7 +399,7 @@ function Surface({
       run.stop();
       value.stopAnimation();
     };
-  }, [status, phase, ready, paused, reduce, identity, value]);
+  }, [status, phase, ready, paused, reduce, identity, value, hidden, scopeRoot]);
   const mergedNative = { ...rootNative, ...native };
   const rootLayout = mergedNative.onLayout;
   const rootId = Object.hasOwn(native, 'nativeID')

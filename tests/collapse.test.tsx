@@ -1,5 +1,5 @@
 import React, { forwardRef, useImperativeHandle, useRef, StrictMode } from 'react';
-import { Animated, StyleSheet, View, Text, type ViewInstance } from 'react-native';
+import { Animated, StyleSheet, View, Text, TextInput, type ViewInstance } from 'react-native';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import {
   Box,
@@ -250,6 +250,55 @@ test('collapsed content retains one subtree, blocks hidden accessibility/hits an
   expect(surface().props.pointerEvents).not.toBe('none');
   expect(surface().props.accessibilityElementsHidden).not.toBe(true);
 });
+
+test.each(['contained', 'outside', 'partial'] as const)(
+  'releases native editor focus only after a complete collapse: %s',
+  (mode) => {
+    const editor = { blur: jest.fn() } as unknown as ViewInstance;
+    const external = { blur: jest.fn() } as unknown as ViewInstance;
+    const focus = jest
+      .spyOn(TextInput.State, 'currentlyFocusedInput')
+      .mockReturnValue(mode === 'outside' ? external : editor);
+    const contains = jest.fn((target: ViewInstance) => target === editor);
+    const Root = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Root(
+      { ownerState: _ownerState, ...props },
+      ref,
+    ) {
+      const host = useRef<ViewInstance | null>(null);
+      useImperativeHandle(ref, () => Object.assign(host.current!, { contains }), []);
+      return <View {...props} ref={host} />;
+    });
+    const field = (open: boolean) => (
+      <Collapse
+        in={open}
+        timeout={100}
+        collapsedSize={mode === 'partial' ? 24 : 0}
+        slots={{ root: Root }}
+        slotProps={{ root: { testID: 'surface' }, wrapper: { testID: 'wrapper' } }}
+      >
+        <Text>Retained editor</Text>
+      </Collapse>
+    );
+    const { rerender } = render(field(true));
+
+    layout();
+    rerender(field(false));
+    tick(90);
+    expect(editor.blur).not.toHaveBeenCalled();
+    expect(external.blur).not.toHaveBeenCalled();
+    tick(20);
+    if (mode !== 'partial') expect(surface().props.pointerEvents).toBe('none');
+
+    expect(focus).toHaveBeenCalledTimes(mode === 'partial' ? 0 : 1);
+    expect(editor.blur).toHaveBeenCalledTimes(mode === 'contained' ? 1 : 0);
+    expect(external.blur).not.toHaveBeenCalled();
+    expect(contains).toHaveBeenCalledTimes(mode === 'partial' ? 0 : 1);
+    focus.mockReturnValue(external);
+    rerender(field(true));
+    tick(100);
+    expect(external.blur).not.toHaveBeenCalled();
+  },
+);
 
 test('horizontal content measures outside the zero-width root and reserves the measured cross axis', () => {
   const { rerender } = render(
@@ -955,7 +1004,7 @@ test('an orientation change preserves the mounted child state', () => {
   expect(mounts).toBe(1);
 });
 
-test.each(['enter', 'exit'] as const)(
+test.each(['enter', 'exit', 'focused exit'] as const)(
   'a %s completion batched with an internal native leaf replacement retains progress',
   (direction) => {
     let replace: () => void = () => {};
@@ -970,11 +1019,27 @@ test.each(['enter', 'exit'] as const)(
     const done: Array<() => void> = [],
       complete = jest.fn();
     const opening = direction === 'enter';
+    const focused = direction === 'focused exit';
+    const editor = { blur: jest.fn() } as unknown as ViewInstance;
+    const focus = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(undefined);
+    const Root = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Root(
+      { ownerState: _ownerState, ...props },
+      ref,
+    ) {
+      const host = useRef<ViewInstance | null>(null);
+      useImperativeHandle(
+        ref,
+        () =>
+          Object.assign(host.current!, { contains: (target: ViewInstance) => target === editor }),
+        [],
+      );
+      return <View {...props} ref={host} />;
+    });
     const field = (open: boolean) => (
       <Collapse
         in={open}
         timeout={100}
-        slots={{ wrapper: Wrapper }}
+        slots={{ root: focused ? Root : undefined, wrapper: Wrapper }}
         onEntered={opening ? complete : undefined}
         onExited={opening ? undefined : complete}
         addEndListener={(_node, finish) => done.push(finish)}
@@ -985,6 +1050,7 @@ test.each(['enter', 'exit'] as const)(
     );
     const { rerender } = render(field(!opening));
     layout();
+    if (focused) focus.mockReturnValue(editor);
     rerender(field(opening));
     const value = animations.at(-1)!.value;
     act(() => value.setValue(0.4));
@@ -993,6 +1059,7 @@ test.each(['enter', 'exit'] as const)(
       replace();
     });
     expect(complete).not.toHaveBeenCalled();
+    expect(editor.blur).not.toHaveBeenCalled();
     expect(surface()).toHaveStyle({ height: 14.4 });
     tick(200);
     expect(complete).not.toHaveBeenCalled();
@@ -1001,6 +1068,7 @@ test.each(['enter', 'exit'] as const)(
     expect(surface()).toHaveStyle({ height: 24 });
     tick(100);
     expect(complete).toHaveBeenCalledTimes(1);
+    expect(editor.blur).toHaveBeenCalledTimes(focused ? 1 : 0);
   },
 );
 
