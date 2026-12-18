@@ -86,7 +86,7 @@ import {
 } from './buttonBase';
 import { Collapse } from './collapse';
 import { useControlled } from './formState';
-import { useTheme, useNativeStyledTheme, useComponentRootStyle } from './themeProvider';
+import { useTheme, useNativeStyledTheme } from './themeProvider';
 import { useForkRef } from './utils';
 import {
   accordionClasses,
@@ -1456,12 +1456,26 @@ export const AccordionDetails: NativeAccordionDetailsComponent = forwardRef<
     props: inProps,
     name: 'MuiAccordionDetails',
   });
-  const { classes, className, component: Root = View, children, sx, style, ...native } = props;
+  const {
+    classes,
+    className,
+    component: Component = View,
+    as,
+    theme: explicitTheme,
+    ownerState: _ownerState,
+    children,
+    sx,
+    style,
+    ...native
+  } = props as AccordionDetailsProps & Pick<NativeAccordionSlotProps, 'ownerState'>;
+  const selected = Component === View && as ? as : Component;
+  const Root = selected === 'div' ? View : selected;
   const Host = (Root === View ? NativeCssPeerView : Root) as React.ComponentType<any>;
   const styleCache = useNativeStyleCache();
   const ancestry = useContext(NativeButtonGroupRules);
-  const theme = useTheme(),
-    parent = useNativeTextContext();
+  const theme = useNativeStyledTheme(explicitTheme),
+    parent = useNativeTextContext(),
+    { width } = useWindowDimensions();
   const utility = getAccordionDetailsUtilityClass('root');
   // composeClasses intentionally reads an active custom class accessor twice.
   const rootClass = joinClassNames(
@@ -1473,19 +1487,27 @@ export const AccordionDetails: NativeAccordionDetailsComponent = forwardRef<
     computed: resolved,
     authored,
     prepared,
-  } = useComponentRootStyle('MuiAccordionDetails', props, sx, preparedStyle, {
-    styleCache,
-    sourceClass: Root === View,
-    ...nativeTextStyleContext(parent, style, theme),
-    classes: tokens,
-    ancestors: nativeStyleAncestors(ancestry, { classes: tokens }),
-    rootProps: {
-      ...props,
-      ...(props.component ? { as: props.component } : {}),
-      className: rootClass,
+  } = componentRootStyle(
+    theme,
+    'MuiAccordionDetails',
+    props as unknown as Record<string, unknown>,
+    sx,
+    preparedStyle,
+    {
+      width,
+      styleCache,
+      sourceClass: Root === View,
+      ...nativeTextStyleContext(parent, style, theme),
+      classes: tokens,
+      ancestors: nativeStyleAncestors(ancestry, { classes: tokens }),
+      rootProps: {
+        ...props,
+        ...(props.component && !as ? { as: Component } : {}),
+        className: rootClass,
+      },
+      baseStyle: { padding: theme.spacing(1, 2, 2) },
     },
-    baseStyle: { padding: theme.spacing(1, 2, 2) },
-  });
+  );
   const paint = nativeRootStylePainter(parent?.direction ?? theme.direction, authored);
   const computed = retainNativeStyleTransform(paint(resolved), resolved, paint);
   return (
@@ -1502,6 +1524,7 @@ export const AccordionDetails: NativeAccordionDetailsComponent = forwardRef<
               <Host
                 {...native}
                 {...(Root === View ? { prepared, classNames: tokens } : { className: rootClass })}
+                {...(Component !== View && as ? { as } : {})}
                 ref={styleRef}
                 style={style}
               >
@@ -1533,6 +1556,7 @@ export const AccordionActions: NativeAccordionActionsComponent = forwardRef<
     className,
     component: Component = View,
     as,
+    theme: explicitTheme,
     ref: slotRef,
     ownerState: _ownerState,
     children,
@@ -1541,16 +1565,18 @@ export const AccordionActions: NativeAccordionActionsComponent = forwardRef<
     sx,
     style,
     ...native
-  } = props as AccordionActionsProps & NativeAccordionSlotProps;
-  const Root = Component === View ? (as ?? View) : Component;
+  } = props as AccordionActionsProps & Pick<NativeAccordionSlotProps, 'ownerState'>;
+  const selected = Component === View && as ? as : Component;
+  const Root = selected === 'div' ? View : selected;
   const Host = (Root === View ? NativeCssPeerView : Root) as React.ComponentType<any>;
   const styleCache = useNativeStyleCache();
   const ancestry = useContext(NativeButtonGroupRules);
   const mergedRef = useForkRef(ref, slotRef);
   const { root: scopeRoot, ref: scopeRef } = useNativeTextRootRef(mergedRef);
   const styleRef = useNativeStyleRef(scopeRoot, scopeRef);
-  const theme = useTheme(),
-    parent = useNativeTextContext();
+  const theme = useNativeStyledTheme(explicitTheme),
+    parent = useNativeTextContext(),
+    { width } = useWindowDimensions();
   const token = (slot: 'root' | 'spacing') => {
     let value = getAccordionActionsUtilityClass(slot);
     // Match composeClasses: a truthy active entry is read once again when appended.
@@ -1565,7 +1591,8 @@ export const AccordionActions: NativeAccordionActionsComponent = forwardRef<
     computed: resolved,
     authored,
     prepared,
-  } = useComponentRootStyle('MuiAccordionActions', owner, sx, preparedStyle, {
+  } = componentRootStyle(theme, 'MuiAccordionActions', owner, sx, preparedStyle, {
+    width,
     styleCache,
     sourceClass: Root === View,
     ...nativeTextStyleContext(parent, style, theme),
@@ -1604,7 +1631,7 @@ export const AccordionActions: NativeAccordionActionsComponent = forwardRef<
                 nativeID={id ?? native.nativeID}
                 {...(Root === View
                   ? { prepared, classNames: tokens }
-                  : { className: rootClass, ownerState: owner })}
+                  : { className: rootClass, ...(Component !== View ? { ownerState: owner } : {}) })}
                 {...(Component !== View && as ? { as } : {})}
                 ref={styleRef}
                 style={rootStyle}

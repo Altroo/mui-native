@@ -23,6 +23,7 @@ await json('emit.json', {
     'index.ts',
     'AccordionDetails/index.ts',
     'AccordionDetails/accordionDetailsClasses/index.ts',
+    'AccordionActions/index.ts',
     'styles/index.ts',
   ].map((path) => resolve(root, 'packages/material/src', path)),
   exclude: [resolve(root, 'node_modules'), '**/dist'],
@@ -43,22 +44,19 @@ const base = JSON.parse(await readFile(resolve(root, 'tsconfig.json'), 'utf8'));
 const paths = Object.fromEntries(
   Object.entries(base.compilerOptions.paths).map(([name, targets]) => [
     name,
-    targets.map((target) => resolve(root, target)),
+    targets.map((target) =>
+      resolve(output, target.replace(/^\.\/packages\//, 'types/').replace(/\.tsx?$/, '.d.ts')),
+    ),
   ]),
 );
 Object.assign(paths, {
-  '@mui/material': [resolve(output, 'types/material/src/index.d.ts')],
   '@mui/material/AccordionDetails': [
     resolve(output, 'types/material/src/AccordionDetails/index.d.ts'),
   ],
-  '@mui/material/styles': [resolve(output, 'types/material/src/styles/index.d.ts')],
-  '@altroo/mui-native': [resolve(output, 'types/material/src/index.d.ts')],
-  '@altroo/mui-native/*': [resolve(output, 'types/material/src/*/index.d.ts')],
-  '@altroo/mui-native-system': [resolve(output, 'types/system/src/index.d.ts')],
-  '@altroo/mui-native-system/DefaultPropsProvider': [
-    resolve(output, 'types/system/src/DefaultPropsProvider/index.d.ts'),
+  '@mui/material/AccordionActions': [
+    resolve(output, 'types/material/src/AccordionActions/index.d.ts'),
   ],
-  '@altroo/mui-native-host': [resolve(output, 'types/native-host/src/index.d.ts')],
+  '@mui/material/styles': [resolve(output, 'types/material/src/styles/index.d.ts')],
 });
 const strict = {
   noEmit: true,

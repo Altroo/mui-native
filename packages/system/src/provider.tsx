@@ -337,7 +337,7 @@ export function styled<P extends object>(
         sx?: SxProps | undefined;
         style?: StyleProp<NativeStyle>;
         ownerState?: unknown;
-        as?: Exclude<React.ElementType, string>;
+        as?: Exclude<React.ElementType, string> | 'div' | undefined;
       }
     >((inProps, ref) => {
       // A first-party composite can carry incoming CSS separately from its real
@@ -422,7 +422,8 @@ export function styled<P extends object>(
         if (known) filtered = forwardNativeStyledProps(rest, defaultForward, shouldUseAs);
       }
       const output = filtered!;
-      const finalTag = ((shouldUseAs && props.as) || Base) as React.ComponentType<P>;
+      const selected = (shouldUseAs && props.as) || Base;
+      const finalTag = (selected === 'div' ? View : selected) as React.ComponentType<P>;
       if (
         typeof finalTag === 'string' &&
         finalTag !== (View as unknown) &&

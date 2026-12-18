@@ -1,6 +1,7 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import { createRef, forwardRef, type JSX, type ComponentProps } from 'react';
 import { View, StyleSheet, type ViewInstance, type ViewProps } from 'react-native';
+import Actions, { type AccordionActionsProps } from '@mui/material/AccordionActions';
 import Details, {
   type AccordionDetailsProps,
   type AccordionDetailsClasses,
@@ -29,6 +30,8 @@ export const exactOptional: AccordionDetailsProps = {
   classes: undefined,
   sx: undefined,
   component: undefined,
+  as: undefined,
+  theme: undefined,
   style: undefined,
 };
 export const key: AccordionDetailsClassKey = 'contributorSlot';
@@ -84,6 +87,16 @@ export const node = (
     Body
   </Wrapped>
 );
+export const forwardedDetails = <Details as={Root} theme={theme} ref={createRef<ViewInstance>()} />;
+export const forwardedActions = <Actions as={Root} theme={theme} ref={createRef<ViewInstance>()} />;
+export const actionsExactOptional: AccordionActionsProps = { as: undefined, theme: undefined };
+export const nativeViewAlias = <Actions as={View} />;
+export const nativeDivAlias = <Details as="div" />;
+export const styledDivAlias = <Wrapped as="div" ref={createRef<ViewInstance>()} />;
+// @ts-expect-error A native wrapper only maps the div alias.
+export const invalidAs = <Actions as="button" />;
+// @ts-expect-error Selecting a native Actions root preserves its native ref contract.
+export const invalidActionsRef = <Actions as={Root} ref={createRef<HTMLDivElement>()} />;
 // @ts-expect-error Native wrappers do not accept HTML element refs.
 export const invalidRef = <Details ref={createRef<HTMLDivElement>()} />;
 // @ts-expect-error Source Details has no href prop; the native wrapper is not a link.

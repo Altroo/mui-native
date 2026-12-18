@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "2d566328632840ed1cabaa7eb737ddabd667cc5c09f300c2d710344081a7267c",
+  "nativeSourceSha256": "2c05208326a6f61ab76997af68479b3518ae3811ab3175090a8a889fab0d2799",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -38955,7 +38955,7 @@
         {
           "name": "AccordionActionsProps",
           "file": "src/accordionTypes.ts",
-          "line": 257,
+          "line": 258,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39034,7 +39034,7 @@
         {
           "name": "AccordionActionsProps",
           "file": "src/accordionTypes.ts",
-          "line": 257,
+          "line": 258,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39226,7 +39226,7 @@
         {
           "name": "AccordionDetailsProps",
           "file": "src/accordionTypes.ts",
-          "line": 247,
+          "line": 250,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39292,7 +39292,7 @@
         {
           "name": "AccordionDetailsProps",
           "file": "src/accordionTypes.ts",
-          "line": 247,
+          "line": 250,
           "package": "@altroo/mui-native"
         }
       ]
@@ -182839,7 +182839,7 @@
     {
       "name": "NativeAccordionActionsComponent",
       "file": "src/accordion.tsx",
-      "line": 1517,
+      "line": 1540,
       "kind": "type",
       "members": [
         {
@@ -182849,7 +182849,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;",
-          "line": 1521,
+          "line": 1544,
           "kind": "signature",
           "type": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;"
         }
@@ -184790,9 +184790,24 @@
       "package": "@altroo/mui-native"
     },
     {
-      "name": "AccordionDetailsProps",
+      "name": "AccordionWrapperRoot",
       "file": "src/accordionTypes.ts",
       "line": 247,
+      "kind": "type",
+      "members": [],
+      "references": [
+        "React.ComponentType",
+        "React.RefAttributes",
+        "ViewInstance",
+        "ViewProps"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
+      "name": "AccordionDetailsProps",
+      "file": "src/accordionTypes.ts",
+      "line": 250,
       "kind": "type",
       "members": [
         {
@@ -184802,7 +184817,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<AccordionDetailsClasses> | undefined;",
-          "line": 248,
+          "line": 251,
           "kind": "property",
           "type": "Partial<AccordionDetailsClasses> | undefined"
         },
@@ -184813,7 +184828,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 249,
+          "line": 252,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -184824,7 +184839,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps | undefined;",
-          "line": 250,
+          "line": 253,
           "kind": "property",
           "type": "SxProps | undefined"
         },
@@ -184834,22 +184849,42 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
-          "declaration": "component?:\n    | React.ComponentType<\n        ViewProps & { className?: string | undefined } & React.RefAttributes<ViewInstance>\n      >\n    | undefined;",
-          "line": 251,
+          "declaration": "component?: AccordionWrapperRoot | undefined;",
+          "line": 254,
           "kind": "property",
-          "type": "| React.ComponentType<\n        ViewProps & { className?: string | undefined } & React.RefAttributes<ViewInstance>\n      >\n    | undefined"
+          "type": "AccordionWrapperRoot | undefined"
+        },
+        {
+          "name": "as",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "as?: AccordionWrapperRoot | 'div' | undefined;",
+          "line": 255,
+          "kind": "property",
+          "type": "AccordionWrapperRoot | 'div' | undefined"
+        },
+        {
+          "name": "theme",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "theme?: Theme | undefined;",
+          "line": 256,
+          "kind": "property",
+          "type": "Theme | undefined"
         }
       ],
       "references": [
         "AccordionDetailsClasses",
+        "AccordionWrapperRoot",
         "BoxProps",
         "Omit",
         "Partial",
-        "React.ComponentType",
-        "React.RefAttributes",
         "SxProps",
-        "ViewInstance",
-        "ViewProps"
+        "Theme"
       ],
       "inheritanceResolved": false,
       "package": "@altroo/mui-native"
@@ -184857,7 +184892,7 @@
     {
       "name": "AccordionActionsProps",
       "file": "src/accordionTypes.ts",
-      "line": 257,
+      "line": 258,
       "kind": "type",
       "members": [
         {
@@ -184867,9 +184902,31 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: React.ComponentType<any> | undefined;",
-          "line": 258,
+          "line": 259,
           "kind": "property",
           "type": "React.ComponentType<any> | undefined"
+        },
+        {
+          "name": "as",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "as?: AccordionWrapperRoot | 'div' | undefined;",
+          "line": 260,
+          "kind": "property",
+          "type": "AccordionWrapperRoot | 'div' | undefined"
+        },
+        {
+          "name": "theme",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "theme?: Theme | undefined;",
+          "line": 261,
+          "kind": "property",
+          "type": "Theme | undefined"
         },
         {
           "name": "classes",
@@ -184878,7 +184935,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<AccordionActionsClasses> | undefined;",
-          "line": 259,
+          "line": 262,
           "kind": "property",
           "type": "Partial<AccordionActionsClasses> | undefined"
         },
@@ -184889,7 +184946,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 260,
+          "line": 263,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -184900,17 +184957,19 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableSpacing?: boolean | undefined;",
-          "line": 261,
+          "line": 264,
           "kind": "property",
           "type": "boolean | undefined"
         }
       ],
       "references": [
         "AccordionActionsClasses",
+        "AccordionWrapperRoot",
         "BoxProps",
         "Omit",
         "Partial",
-        "React.ComponentType"
+        "React.ComponentType",
+        "Theme"
       ],
       "inheritanceResolved": false,
       "package": "@altroo/mui-native"

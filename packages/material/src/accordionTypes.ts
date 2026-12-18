@@ -244,18 +244,21 @@ export interface AccordionSummaryOwnerState
   disabled: boolean;
   disableGutters?: boolean | undefined;
 }
+type AccordionWrapperRoot = React.ComponentType<
+  ViewProps & { className?: string | undefined } & React.RefAttributes<ViewInstance>
+>;
 export interface AccordionDetailsProps extends Omit<BoxProps, 'sx' | 'component'> {
   classes?: Partial<AccordionDetailsClasses> | undefined;
   className?: string | undefined;
   sx?: SxProps | undefined;
-  component?:
-    | React.ComponentType<
-        ViewProps & { className?: string | undefined } & React.RefAttributes<ViewInstance>
-      >
-    | undefined;
+  component?: AccordionWrapperRoot | undefined;
+  as?: AccordionWrapperRoot | 'div' | undefined;
+  theme?: Theme | undefined;
 }
 export interface AccordionActionsProps extends Omit<BoxProps, 'component'> {
   component?: React.ComponentType<any> | undefined;
+  as?: AccordionWrapperRoot | 'div' | undefined;
+  theme?: Theme | undefined;
   classes?: Partial<AccordionActionsClasses> | undefined;
   className?: string | undefined;
   disableSpacing?: boolean | undefined;

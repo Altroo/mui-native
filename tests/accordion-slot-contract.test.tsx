@@ -4,6 +4,8 @@ import { View, StyleSheet, type ViewInstance, type ViewProps } from 'react-nativ
 import { cleanup, render, screen } from '@testing-library/react-native';
 import {
   Accordion,
+  AccordionActions,
+  AccordionDetails,
   AccordionSummary,
   ButtonBase,
   ThemeProvider,
@@ -11,6 +13,7 @@ import {
   Box,
   Paper,
   createTheme,
+  styled,
   type NativeAccordionSlotProps,
   type CollapseProps,
 } from '@altroo/mui-native';
@@ -490,4 +493,83 @@ test('an explicit ButtonBase Summary slot replaces the named constructor', () =>
   expect(tree.getByTestId('replacement')).toHaveStyle({ minHeight: 79 });
   const style = StyleSheet.flatten(tree.getByTestId('replacement').props.style);
   expect(style.paddingLeft ?? style.padding).toBe(0);
+});
+
+test.each([
+  ['MuiAccordionDetails', AccordionDetails],
+  ['MuiAccordionActions', AccordionActions],
+] as const)('%s keeps the styled constructor and ref when forwarding as', (name, Component) => {
+  const ref = createRef<ViewInstance>();
+  const Root = forwardRef<ViewInstance, ViewProps & { className?: string | undefined }>(
+    function Forwarded({ className: _className, ...native }, forwarded) {
+      return <View {...native} ref={forwarded} />;
+    },
+  );
+  const provider = createTheme({
+    spacing: 6,
+    components: { [name]: { defaultProps: { className: 'provider-default' } } },
+  });
+  const styledTheme = (spacing: number) =>
+    createTheme({
+      spacing,
+      components: {
+        [name]: {
+          defaultProps: { className: 'local-default' },
+          styleOverrides: { root: ({ theme }) => ({ minHeight: theme.spacing(3) }) },
+        },
+      },
+    });
+  const onTouchEnd = jest.fn();
+  const scene = (spacing: number) => (
+    <ThemeProvider theme={provider}>
+      <Component
+        as={Root}
+        theme={styledTheme(spacing)}
+        ref={ref}
+        sx={{ marginTop: 2, opacity: 0.9 }}
+        style={{ opacity: 0.7 }}
+        onTouchEnd={onTouchEnd}
+        testID="forwarded-wrapper"
+      >
+        <View testID="retained-child" />
+      </Component>
+    </ThemeProvider>
+  );
+  const tree = render(scene(10));
+  const originalRef = ref.current;
+  expect(originalRef).not.toBeNull();
+  const root = tree.UNSAFE_getByType(Root);
+  expect(root.props.className).toContain(`${name}-root`);
+  expect(root.props.className).toContain('provider-default');
+  expect(root.props.className).not.toContain('local-default');
+  for (const prop of ['as', 'component', 'theme', 'ownerState', 'sx', 'classes']) {
+    expect(root.props).not.toHaveProperty(prop);
+  }
+  expect(root.props.onTouchEnd).toBe(onTouchEnd);
+  expect(tree.getByTestId('forwarded-wrapper')).toHaveStyle({
+    marginTop: 20,
+    minHeight: 30,
+    opacity: 0.7,
+  });
+  const child = tree.getByTestId('retained-child');
+  tree.rerender(scene(14));
+  expect(ref.current).toBe(originalRef);
+  expect(tree.getByTestId('retained-child')).toBe(child);
+  expect(tree.getByTestId('forwarded-wrapper')).toHaveStyle({
+    marginTop: 28,
+    minHeight: 42,
+    opacity: 0.7,
+  });
+  tree.unmount();
+  expect(ref.current).toBeNull();
+});
+
+test('styled Details maps the div alias to its native terminal', () => {
+  const Styled = styled(AccordionDetails)({ paddingTop: '7px' });
+  const ref = createRef<ViewInstance>();
+  const tree = render(<Styled as="div" ref={ref} testID="styled-details-div" />);
+  const alias = tree.getByTestId('styled-details-div');
+  expect(ref.current).not.toBeNull();
+  expect(alias).toHaveStyle({ paddingTop: 7 });
+  expect(StyleSheet.flatten(alias.props.style).paddingLeft).toBeUndefined();
 });

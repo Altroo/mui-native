@@ -150,7 +150,7 @@ test('retains native as routing, reserves owner state and honors an explicit emp
   const oldProps = { as: Alternate, ownerState: { disableSpacing: true } };
   const tree = render(<AccordionActions {...oldProps} id="" nativeID="fallback" testID="route" />);
   expect(tree.UNSAFE_getByType(Alternate).props.nativeID).toBe('');
-  expect(tree.UNSAFE_getByType(Alternate).props.ownerState.disableSpacing).toBe(false);
+  expect(tree.UNSAFE_getByType(Alternate).props).not.toHaveProperty('ownerState');
   tree.rerender(<AccordionActions {...oldProps} component={View} testID="route" />);
   expect(tree.UNSAFE_getByType(Alternate)).toBeTruthy();
   tree.rerender(<AccordionActions {...oldProps} component={LegacyRoot} testID="route" />);
