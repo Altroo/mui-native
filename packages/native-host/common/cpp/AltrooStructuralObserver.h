@@ -39,7 +39,8 @@ class AltrooStructuralObserver final
       private UIManagerCommitHook,
       private UIManagerMountHook {
 public:
-  explicit AltrooStructuralObserver(std::shared_ptr<CallInvoker> jsInvoker);
+  explicit AltrooStructuralObserver(std::shared_ptr<CallInvoker> jsInvoker,
+                                    bool distinctTextDecoration = linkedRendererSupportsDistinctDecoration());
   ~AltrooStructuralObserver() override;
   void connect(jsi::Runtime &runtime, AsyncCallback<> notify);
   double observe(jsi::Runtime &runtime, double tag, std::string lease,
@@ -64,7 +65,9 @@ public:
   std::string getStructuralStyleMetadata(jsi::Runtime &runtime);
 
 private:
+  static bool linkedRendererSupportsDistinctDecoration();
   // Lazy and separate ownership: disconnect stops observation, not this probe.
+  const bool distinctTextDecoration_;
   std::unique_ptr<AltrooPrelayoutProbe> prelayout_;
   AltrooPrelayoutProbe &prelayoutProbe();
   std::unique_ptr<AltrooStructuralStyleRuntime> styleRuntime_;

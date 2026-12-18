@@ -64,6 +64,14 @@ import {
 } from './nativeText';
 import { nativeBoxShadow, bindShadowColor, nativeTextShadow } from './shadows';
 import {
+  applyCssDecoration,
+  nativeDecorationColor,
+  nativeDecorationLine,
+  nativeDecorationStyle,
+  nativeTextDecoration,
+  retainNativeCssDecoration,
+} from './textDecoration';
+import {
   nativeStyledStyles,
   registeredNativeCssProgrammes,
   nativeStyleClassTokens,
@@ -321,6 +329,13 @@ function prepareStyle(
       if (shadow) setStyle(target, key, shadow);
       return;
     }
+    if (key === 'textDecoration') {
+      emit(node, key, value, mode);
+      const decoration = nativeTextDecoration(value);
+      if (decoration) setStyle(target, key, decoration);
+      else diagnostic('text-decoration', `Unsupported CSS textDecoration: ${String(value)}`);
+      return;
+    }
     if (key === 'border') {
       emit(node, key, typeof value === 'number' ? `${value}px solid` : value, mode);
       const declaration = cssBorder(value);
@@ -358,7 +373,10 @@ function prepareStyle(
         next = path(theme.typography, next) || path(theme.typography, alternate) || next;
       }
       if (typeof next === 'string' && /color$/i.test(nativeKey))
-        next = path(theme.palette, next) ?? next;
+        next =
+          nativeKey === 'textDecorationColor' && next.trim().toLowerCase() === 'currentcolor'
+            ? 'currentColor'
+            : (path(theme.palette, next) ?? next);
       if (mode !== 'css' && typeof next === 'number') {
         if (spacing.test(nativeKey)) next = theme.spacing(next);
         else if (nativeKey === 'borderRadius') {
@@ -374,6 +392,22 @@ function prepareStyle(
         } else if (sizing.test(nativeKey) && next > 0 && next <= 1) next = `${next * 100}%`;
       }
       emit(node, nativeKey, next, mode);
+      if (
+        nativeKey === 'textDecorationLine' ||
+        nativeKey === 'textDecorationStyle' ||
+        nativeKey === 'textDecorationColor'
+      ) {
+        const decoration =
+          nativeKey === 'textDecorationLine'
+            ? nativeDecorationLine(next)
+            : nativeKey === 'textDecorationStyle'
+              ? nativeDecorationStyle(next)
+              : nativeDecorationColor(next);
+        if (decoration === undefined)
+          diagnostic('text-decoration', `Unsupported CSS ${nativeKey}: ${String(next)}`);
+        else setStyle(target, nativeKey, decoration);
+        continue;
+      }
       if (typeof next === 'string' && (nativeKey === 'margin' || nativeKey === 'padding')) {
         const tokens = next.trim().match(/calc\([^)]*\)|[^\s]+/g) ?? [];
         if (tokens.length > 1 && tokens.length <= 4) {
@@ -799,7 +833,12 @@ function finishRules(
       if (protectGeometry && (key === 'start' || key === 'end'))
         key = (key === 'start') !== rtl ? 'left' : 'right';
       if (value == null) continue;
-      if (key === 'boxShadow' || key === 'border' || key === 'textShadow') {
+      if (
+        key === 'boxShadow' ||
+        key === 'border' ||
+        key === 'textShadow' ||
+        key === 'textDecoration'
+      ) {
         if (key === 'border')
           for (const expanded of Object.keys(value as Record<string, unknown>))
             for (const edge of edges) delete result['border' + edge + expanded.slice(6)];
@@ -868,6 +907,13 @@ function finishRules(
     foreground == null || ['inherit', 'unset', 'currentColor'].includes(String(foreground))
       ? theme.palette.text.primary
       : foreground;
+  if (result.textDecorationLine === 'inherit')
+    normalized.textDecorationLine = context.parentDecorationValues?.textDecorationLine ?? 'none';
+  if (result.textDecorationColor === 'inherit')
+    normalized.textDecorationColor =
+      context.parentDecorationValues?.textDecorationColor ?? 'currentColor';
+  if (result.textDecorationStyle === 'inherit')
+    normalized.textDecorationStyle = context.parentDecorationValues?.textDecorationStyle ?? 'solid';
   for (const key of [
     'borderColor',
     'outlineColor',
@@ -937,7 +983,15 @@ function finishRules(
       }
     }
   }
-  const finished = finishCssBorderStyle(normalized as NativeStyle);
+  const decoration = applyCssDecoration(
+    normalized,
+    context.parentTextDecoration,
+    borderPaint as NonNullable<TextStyle['color']>,
+  );
+  const finished = retainNativeCssDecoration(
+    finishCssBorderStyle(normalized as NativeStyle),
+    decoration,
+  );
   copyNativeMetricPlan(normalized, finished);
   const colorInherits =
     !Object.hasOwn(result, 'color') ||

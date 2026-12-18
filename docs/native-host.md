@@ -79,7 +79,7 @@ Button and IconButton now require this host through shared ButtonBase compositio
 
 React Native 0.88.1 can reuse old line measurements when a mounted paragraph changes direction, writing direction, or text transform. The optional `patches/react-native-0.88.1-text-cache.patch` bundled with `@altroo/mui-native-host` includes those inputs in the native measurement key. It applies to the pinned React Native peer. The native host verifies the exact stock or patched header.
 
-For a pnpm project on React Native 0.88.1, copy the bundled patch into the workspace and add it to the existing patch settings. Run `pnpm install` to update the lockfile. [pnpm dependency patches](https://pnpm.io/cli/patch#patcheddependencies)
+To apply the measurement fix by itself, copy the bundled patch into the workspace and add it to the existing patch settings. Run `pnpm install` to update the lockfile. [pnpm dependency patches](https://pnpm.io/cli/patch#patcheddependencies)
 
 ```yaml
 patchedDependencies:
@@ -89,6 +89,23 @@ patchedDependencies:
 Build React Native from the patched sources. In Expo SDK 58, enable `buildReactNativeFromSource` for the target platform with `expo-build-properties` and regenerate the native project before rebuilding. For a bare iOS app, set `RCT_USE_PREBUILT_RNCORE=0` before installing Pods. For bare Android, use the React Native source composite. [Expo SDK 58 build properties](https://docs.expo.dev/versions/v58.0.0/sdk/build-properties/#sharedbuildconfigfields) · [React Native source builds](https://reactnative.dev/contributing/how-to-build-from-source)
 
 The fix is compiled into the React Native renderer. A prebuilt core continues using its original cache even when the package sources have been patched. The native source verifier checks the installed peer files. The app build controls which renderer is linked.
+
+## Independent text decoration
+
+The native host package includes `patches/react-native-0.88.1-text-rendering.patch` for independent underline and strike-through paint and correct text measurement after direction or case changes. The native source verifier accepts exact stock React Native 0.88.1 or one of the two bundled patch variants. The full patch already includes the measurement fix above. Select one patch for the peer version.
+
+For pnpm, copy the bundled patch to `patches/react-native@0.88.1.patch` in the project, add the following entry to `pnpm-workspace.yaml`, and run `pnpm install` to update the lockfile.
+
+```yaml
+patchedDependencies:
+  react-native@0.88.1: patches/react-native@0.88.1.patch
+```
+
+Build the iOS React Native core from source. For Expo, set `ios.buildReactNativeFromSource` in the `expo-build-properties` plugin. In a bare app, set `RCT_USE_PREBUILT_RNCORE=0` before installing pods. The host checks the linked renderer for independent paint support. Direction, writing direction and text transform participate in the measurement cache keys when the patched core is built from source. The same installed Release fixture on iPhone 18 Pro used React Native's stock decoration when linked with the prebuilt core, even with the patch installed.
+
+For Android, select the installed React Native peer as a Gradle source composite so its Kotlin and C++ renderer build together. The patched renderer uses the existing native line spans. The clean Expo SDK 58 arm64 Release fixture built with the capability linked into the APK. Mounted Android verification remains open. [React Native Android source build](https://reactnative.dev/contributing/how-to-build-from-source#update-your-project-to-build-from-source)
+
+If the Hermes archive extracts into a nested directory, set `REACT_NATIVE_OVERRIDE_HERMES_DIR` to the pinned source directory that contains `CMakeLists.txt`. If Prefab interprets the pnpm patch hash as an option, use Gradle output paths without `=` for ReactAndroid and affected native modules. Keep those outputs outside Metro's application directory.
 
 ## Missing native components in Expo Go
 

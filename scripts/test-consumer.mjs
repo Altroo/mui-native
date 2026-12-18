@@ -117,6 +117,7 @@ const structuralFiles = [
   'scripts/verify-native-input.cjs',
   'structural-observation-baseline.json',
   'patches/react-native-0.88.1-text-cache.patch',
+  'patches/react-native-0.88.1-text-rendering.patch',
   'scripts/verify-structural-input.cjs',
   'src/NativeAltrooStructuralObserver.ts',
   'src/structuralObserverClient.ts',

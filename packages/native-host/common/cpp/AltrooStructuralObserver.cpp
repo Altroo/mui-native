@@ -15,6 +15,10 @@
 #include <react/renderer/uimanager/UIManagerBinding.h>
 #include <stdexcept>
 
+#if defined(__ANDROID__)
+extern "C" int altrooMuiNativeAndroidDistinctDecorationVersion() __attribute__((weak));
+#endif
+
 namespace facebook::react {
 namespace {
 using Signature = altroo::structural::Signature;
@@ -85,9 +89,19 @@ struct AltrooStructuralObserver::Shared {
   std::optional<AsyncCallback<>> notify;
 };
 
+bool AltrooStructuralObserver::linkedRendererSupportsDistinctDecoration() {
+#if defined(__ANDROID__)
+  return altrooMuiNativeAndroidDistinctDecorationVersion != nullptr &&
+         altrooMuiNativeAndroidDistinctDecorationVersion() == 1;
+#else
+  return false;
+#endif
+}
+
 AltrooStructuralObserver::AltrooStructuralObserver(
-    std::shared_ptr<CallInvoker> jsInvoker)
+    std::shared_ptr<CallInvoker> jsInvoker, bool distinctTextDecoration)
     : NativeAltrooStructuralObserverCxxSpec(std::move(jsInvoker)),
+      distinctTextDecoration_(distinctTextDecoration),
       shared_(std::make_shared<Shared>()) {}
 
 AltrooStructuralObserver::~AltrooStructuralObserver() { stop(); }
@@ -149,7 +163,7 @@ AltrooStructuralObserver::getStructuralStyleRuntimeStatus(jsi::Runtime &) {
 
 std::string
 AltrooStructuralObserver::getStructuralStyleMetadata(jsi::Runtime &) {
-  return altroo::owned_channel::structuralStyleMetadata();
+  return altroo::owned_channel::structuralStyleMetadata(distinctTextDecoration_);
 }
 
 void AltrooStructuralObserver::connect(jsi::Runtime &runtime,

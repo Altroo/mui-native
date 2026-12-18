@@ -11,6 +11,8 @@
 #include <react/renderer/core/ConcreteComponentDescriptor.h>
 #include <react/renderer/core/propsConversions.h>
 #include <array>
+#include <cmath>
+#include <cstdint>
 #include <memory>
 #include <stdexcept>
 #include <string>
@@ -18,6 +20,17 @@
 #include "StructuralComponentName.h"
 namespace altroo::text_color {
 using namespace facebook::react;
+inline bool validDecorationStroke(const folly::dynamic *stroke) {
+  if (!stroke || !stroke->isObject() || stroke->size() != 2) return false;
+  const auto *color = stroke->get_ptr("color");
+  const auto *style = stroke->get_ptr("style");
+  if (!color || !color->isNumber() || !style || !style->isString()) return false;
+  const auto rgba = color->asDouble();
+  const auto &pattern = style->getString();
+  return std::isfinite(rgba) && rgba >= 0 && rgba <= UINT32_MAX && std::floor(rgba) == rgba &&
+      (pattern == "solid" || pattern == "double" || pattern == "dotted" ||
+       pattern == "dashed" || pattern == "wavy");
+}
 class ColorMarkerProps final : public TextEffectProps {
  public:
   ColorMarkerProps() = default;
@@ -31,10 +44,19 @@ class ColorMarkerProps final : public TextEffectProps {
         metricProgramme(convertRawProp(context, rawProps, "metricProgramme", source.metricProgramme, folly::dynamic(nullptr))),
         metrics(metricProgramme == source.metricProgramme ? source.metrics : altroo::text_metrics::preparePresentation(metricProgramme)),
         fontProgramme(convertRawProp(context, rawProps, "fontProgramme", source.fontProgramme, folly::dynamic(nullptr))),
-        fonts(fontProgramme == source.fontProgramme ? source.fonts : altroo::text_fonts::preparePresentation(context, fontProgramme)) {
-    // This is metadata only, including for forged/legacy raw props.
+        fonts(fontProgramme == source.fontProgramme ? source.fonts : altroo::text_fonts::preparePresentation(context, fontProgramme)),
+        decorationProgramme(convertRawProp(context, rawProps, "decorationProgramme",
+                                            source.decorationProgramme, folly::dynamic(nullptr))) {
+    // This empty marker cannot adopt an effect name from ordinary TextEffect props.
     effectName.clear();
     effectProps = nullptr;
+    const bool clear = decorationProgramme.isBool() && !decorationProgramme.getBool();
+    if (clear || (decorationProgramme.isObject() && decorationProgramme.size() == 2 &&
+                  validDecorationStroke(decorationProgramme.get_ptr("underline")) &&
+                  validDecorationStroke(decorationProgramme.get_ptr("line-through")))) {
+      effectName = "AltrooMUIDistinctDecorationMarkerV1";
+      effectProps = decorationProgramme;
+    }
   }
   folly::dynamic colorProgramme{nullptr};
   std::shared_ptr<const ColorBinding> prepared;
@@ -42,19 +64,22 @@ class ColorMarkerProps final : public TextEffectProps {
   std::shared_ptr<const altroo::text_metrics::Presentation> metrics;
   folly::dynamic fontProgramme{nullptr};
   std::shared_ptr<const altroo::text_fonts::Presentation> fonts;
+  folly::dynamic decorationProgramme{nullptr};
 #ifdef RN_SERIALIZABLE_STATE
   ComponentName getDiffPropsImplementationTarget() const override {
     return "AltrooMUITextColorMarker";
   }
   folly::dynamic getDiffProps(const Props *previous) const override {
     const auto *before = previous ? static_cast<const ColorMarkerProps *>(previous) : nullptr;
-    auto result = folly::dynamic::object();
+    folly::dynamic result = folly::dynamic::object();
     if (!before || colorProgramme != before->colorProgramme)
       result["colorProgramme"] = colorProgramme;
     if (!before || metricProgramme != before->metricProgramme)
       result["metricProgramme"] = metricProgramme;
     if (!before || fontProgramme != before->fontProgramme)
       result["fontProgramme"] = fontProgramme;
+    if (!before || decorationProgramme != before->decorationProgramme)
+      result["decorationProgramme"] = decorationProgramme;
     return result;
   }
 #endif

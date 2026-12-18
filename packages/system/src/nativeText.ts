@@ -9,6 +9,7 @@ import { supportsNativeTextMetrics } from '@altroo/mui-native-host/internal/stru
 import type { NativeMetricStep } from '@altroo/mui-native-host/internal/structural-root';
 import { defaultTypographyFontFamily } from './typography';
 import { resolveNativeTextShadowOffset } from './shadows';
+import type { NativeCssDecoration, NativeCssDecorationValues } from './textDecoration';
 
 export type NativeCssTextAlign = 'left' | 'right' | 'start' | 'end';
 export type NativeTextContext = {
@@ -16,6 +17,8 @@ export type NativeTextContext = {
   parentLineHeight?: number;
   parentDirection?: 'ltr' | 'rtl' | undefined;
   parentTextAlign?: NativeCssTextAlign | undefined;
+  parentTextDecoration?: NativeCssDecoration | undefined;
+  parentDecorationValues?: NativeCssDecorationValues | undefined;
   nativeTextMetrics?: Record<string, unknown>;
   inheritOnly?: boolean;
   /** @internal Capture only along an active, first-party metric source. */

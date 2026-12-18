@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
-import { StyleSheet, type StyleProp } from 'react-native';
+import type { StyleProp } from 'react-native';
 import {
   nativeStyleBorderDeclarations,
   applyNativeBorderStyle,
@@ -8,7 +8,10 @@ import {
   type NativeStyle,
 } from '@altroo/mui-native-system';
 import { nativeInsets } from './nativeInsets';
-import { nativeColorLayer } from '@altroo/mui-native-system/internal/prepared-style';
+import {
+  flattenNativeStyleWithDeclarations,
+  nativeColorLayer,
+} from '@altroo/mui-native-system/internal/prepared-style';
 import { nativeInlineBorderBase, nativeInlineSideMapper } from './nativeInlineBorders';
 
 const horizontalInsetSides = [
@@ -89,7 +92,7 @@ export function mergeNativeRootStyle(
   computed: NativeStyle,
   authored: StyleProp<NativeStyle>,
 ): NativeStyle {
-  const inline = StyleSheet.flatten(authored);
+  const inline = flattenNativeStyleWithDeclarations(authored);
   const resetDirection = inline && Object.hasOwn(inline, 'direction') && inline.direction == null;
   const direction = resetDirection
     ? parentDirection

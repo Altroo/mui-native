@@ -1,5 +1,6 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import {
+  flattenNativeStyleWithDeclarations,
   nativeFontPlan,
   nativeAlignmentIsInherited,
   nativeFontStep,
@@ -49,6 +50,8 @@ import {
 import { mergeNativeRootStyle } from './nativeControlStyles';
 import {
   nativeColorLayer,
+  nativeCssDecoration,
+  nativeCssDecorationValues,
   nativeTextShadowPresentation,
 } from '@altroo/mui-native-system/internal/prepared-style';
 import { NativeStyleScope, nativeStyleAncestors, useNativeStyleRef } from './nativeStyleScope';
@@ -252,7 +255,7 @@ export const Typography: NativeTypographyRootComponent = forwardRef<
   });
   const authoredMetrics = nativeStyleTextMetrics(authored);
   const adjustedNativeStyle = applyNativeTextMetrics(
-    StyleSheet.flatten(authored) ?? undefined,
+    flattenNativeStyleWithDeclarations(authored) ?? undefined,
     resolved as TextStyle,
     authoredMetrics,
   );
@@ -273,12 +276,18 @@ export const Typography: NativeTypographyRootComponent = forwardRef<
   // A cleared native foreground on virtual Text exposes the enclosing Text's
   // actual foreground. Keep that used color for descendant currentColor.
   const parentColor = hasTextAncestor && parent?.nativeText ? parent.style.color : undefined;
+  const decoration = Object.hasOwn(finalStyle, 'textDecorationLine')
+    ? nativeCssDecoration(finalStyle)
+    : parent?.decoration;
+  const textStyle = decoration ? { ...inherited.style, ...decoration.stroke } : inherited.style;
   const context = {
     ...inherited,
+    ...(decoration ? { decoration } : {}),
+    decorationValues: nativeCssDecorationValues(finalStyle),
     style:
-      inherited.style.color == null && parentColor != null
-        ? { ...inherited.style, color: parentColor }
-        : inherited.style,
+      textStyle.color == null && parentColor != null
+        ? { ...textStyle, color: parentColor }
+        : textStyle,
     nativeText: true,
     paragraphDirection: nativeTextParagraphDirection(
       direction,

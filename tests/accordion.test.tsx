@@ -19,6 +19,7 @@ import {
   AccordionSummary,
   AccordionDetails,
   AccordionActions,
+  Box,
   Typography,
   ButtonBase,
   Collapse,
@@ -39,6 +40,7 @@ import {
   type NativeAccordionSlotProps,
   type CollapseProps,
 } from '@altroo/mui-native';
+import { resolveSx, useNativeTextContext } from '@altroo/mui-native-system';
 import { NativeButtonModel } from './helpers/nativeButtonModel';
 import reference from './fixtures/mui-accordion-9.5.0.json';
 import { backendEdges } from './helpers/nativeInsetEdges';
@@ -137,6 +139,354 @@ test('inherited CSS text shadow binds currentColor at each Accordion text host',
   expect(style('content-shadow').textShadowColor).toBe('black');
   expect(style('nested-shadow').textShadowColor).toBe('green');
   expect(style('reset-foreground-shadow').textShadowColor).toBe('black');
+});
+
+test.each([
+  ['shorthand', { textDecoration: 'dotted underline' }],
+  ['longhands', { textDecorationLine: 'underline', textDecorationStyle: 'dotted' }],
+])('Accordion keeps decoration paint from the originating CSS box using %s', (_, decoration) => {
+  render(
+    <ThemeProvider theme={theme}>
+      <Accordion defaultExpanded>
+        <AccordionSummary>Account</AccordionSummary>
+        <AccordionDetails sx={{ color: '#560c43', ...decoration }}>
+          <Typography
+            variant="inherit"
+            testID="decoration-local-reset"
+            sx={{ color: '#234567', textDecoration: 'none' }}
+          >
+            Local CSS reset
+          </Typography>
+          <Typography
+            variant="inherit"
+            testID="decoration-local-paint"
+            sx={{ textDecorationStyle: 'double', textDecorationColor: '#345678' }}
+          >
+            Local CSS paint without a line
+          </Typography>
+          <Text testID="decoration-raw-text" style={{ color: '#234567' }}>
+            Raw native text with its own foreground
+          </Text>
+          <Typography
+            variant="inherit"
+            testID="decoration-native-reset"
+            style={{ textDecorationLine: 'none' }}
+          >
+            Explicit native override
+          </Typography>
+        </AccordionDetails>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  const style = (testID: string) => StyleSheet.flatten(screen.getByTestId(testID).props.style);
+  for (const testID of [
+    'decoration-local-reset',
+    'decoration-local-paint',
+    'decoration-raw-text',
+  ]) {
+    expect(style(testID)).toMatchObject({
+      textDecorationColor: '#560c43',
+      textDecorationLine: 'underline',
+      textDecorationStyle: 'dotted',
+    });
+  }
+  expect(style('decoration-native-reset').textDecorationLine).toBe('none');
+});
+
+test.each([
+  ['underline', 'line-through'],
+  ['line-through', 'underline'],
+] as const)(
+  'Accordion combines ancestor %s with a child %s when their paint matches',
+  (outer, inner) => {
+    const scene = (decorated: boolean, nativeReset = false) => (
+      <ThemeProvider theme={theme}>
+        <Accordion defaultExpanded>
+          <AccordionSummary>Account</AccordionSummary>
+          <AccordionDetails sx={{ textDecoration: decorated ? `${outer} dotted red` : 'none' }}>
+            <Typography
+              variant="inherit"
+              testID="combined-decoration"
+              sx={{ textDecoration: `${inner} dotted #ff0000` }}
+              style={nativeReset ? { textDecorationLine: 'none' } : undefined}
+            >
+              Two lines
+            </Typography>
+          </AccordionDetails>
+        </Accordion>
+      </ThemeProvider>
+    );
+    const target = () => screen.getByTestId('combined-decoration');
+    const { rerender } = render(scene(true));
+    expect(target()).toHaveStyle({
+      textDecorationLine: 'underline line-through',
+      textDecorationStyle: 'dotted',
+      textDecorationColor: '#ff0000',
+    });
+    rerender(scene(false));
+    expect(target()).toHaveStyle({ textDecorationLine: inner });
+    rerender(scene(true, true));
+    expect(target()).toHaveStyle({ textDecorationLine: 'none' });
+    rerender(scene(true));
+    expect(target()).toHaveStyle({ textDecorationLine: 'underline line-through' });
+  },
+);
+
+test.each([
+  { textDecorationColor: 'red', textDecorationStyle: 'inherit' },
+  { textDecorationColor: 'inherit', textDecorationStyle: 'dotted' },
+])(
+  'Accordion combines lines with explicit inherited paint $textDecorationStyle $textDecorationColor',
+  (paint) => {
+    render(
+      <ThemeProvider theme={theme}>
+        <Accordion defaultExpanded>
+          <AccordionSummary>Account</AccordionSummary>
+          <AccordionDetails sx={{ textDecoration: 'underline dotted red' }}>
+            <Typography
+              variant="inherit"
+              testID="inherited-decoration-pattern"
+              sx={{
+                textDecorationLine: 'line-through',
+                color: 'blue',
+                ...paint,
+              }}
+            >
+              Two dotted lines
+            </Typography>
+          </AccordionDetails>
+        </Accordion>
+      </ThemeProvider>,
+    );
+    expect(screen.getByTestId('inherited-decoration-pattern')).toHaveStyle({
+      textDecorationLine: 'underline line-through',
+      textDecorationStyle: 'dotted',
+      textDecorationColor: 'red',
+    });
+  },
+);
+
+test('Accordion retains independent stroke paint through nested Typography and removes it on a native line reset', () => {
+  const inspect = jest.fn();
+  function DecorationProbe() {
+    inspect(useNativeTextContext()?.decoration);
+    return null;
+  }
+  const scene = (reset: boolean) => (
+    <ThemeProvider theme={theme}>
+      <Accordion defaultExpanded>
+        <AccordionSummary>Account</AccordionSummary>
+        <AccordionDetails sx={{ textDecoration: 'underline dotted red' }}>
+          <Typography variant="inherit" sx={{ textDecoration: 'line-through dashed blue' }}>
+            <Typography
+              variant="inherit"
+              sx={{ textDecoration: 'underline solid green' }}
+              style={reset ? { textDecorationLine: 'none' } : undefined}
+              testID="independent-decoration"
+            >
+              <DecorationProbe />
+              Nested
+            </Typography>
+          </Typography>
+        </AccordionDetails>
+      </Accordion>
+    </ThemeProvider>
+  );
+  const { rerender } = render(scene(false));
+  const underline = {
+    textDecorationLine: 'underline',
+    textDecorationColor: 'green',
+    textDecorationStyle: 'solid',
+  } as const;
+  expect(inspect).toHaveBeenLastCalledWith({
+    stroke: underline,
+    additionalStroke: {
+      textDecorationLine: 'line-through',
+      textDecorationColor: 'blue',
+      textDecorationStyle: 'dashed',
+    },
+  });
+  expect(screen.getByTestId('independent-decoration')).toHaveStyle(underline);
+  rerender(scene(true));
+  expect(inspect).toHaveBeenLastCalledWith(undefined);
+  expect(screen.getByTestId('independent-decoration')).toHaveStyle({ textDecorationLine: 'none' });
+});
+
+test.each([
+  ['blue', 'blue'],
+  ['currentColor', '#2468a0'],
+])('Accordion inherits %s decoration paint from a box without a local line', (color, expected) => {
+  const inspect = jest.fn();
+  function Receipt() {
+    inspect(useNativeTextContext()?.decoration);
+    return null;
+  }
+  render(
+    <Accordion defaultExpanded>
+      <AccordionSummary>Delivery</AccordionSummary>
+      <AccordionDetails sx={{ textDecoration: 'underline dotted red' }}>
+        <Box sx={{ color: 'green', textDecorationColor: color, textDecorationStyle: 'double' }}>
+          <Typography
+            sx={{
+              color: '#2468a0',
+              textDecorationLine: 'line-through',
+              textDecorationColor: 'inherit',
+              textDecorationStyle: 'inherit',
+            }}
+          >
+            Retained stroke
+            <Receipt />
+          </Typography>
+        </Box>
+      </AccordionDetails>
+    </Accordion>,
+  );
+  expect(inspect).toHaveBeenLastCalledWith({
+    stroke: {
+      textDecorationLine: 'line-through',
+      textDecorationColor: expected,
+      textDecorationStyle: 'double',
+    },
+    additionalStroke: {
+      textDecorationLine: 'underline',
+      textDecorationColor: 'red',
+      textDecorationStyle: 'dotted',
+    },
+  });
+});
+
+test('AccordionDetails preserves computed decoration paint from a native style array', () => {
+  const inspect = jest.fn();
+  function Receipt() {
+    inspect(useNativeTextContext()?.decoration);
+    return null;
+  }
+  const underline = resolveSx({ textDecoration: 'underline' }, theme, {
+    parentTextStyle: { color: 'red' },
+  });
+  const dotted = resolveSx({ textDecorationStyle: 'dotted' }, theme);
+  const inlinePadding = Object.create({ paddingLeft: 12 });
+  const scene = (clear: boolean) => (
+    <ThemeProvider theme={theme}>
+      <Accordion defaultExpanded>
+        <AccordionSummary>Delivery</AccordionSummary>
+        <AccordionDetails
+          testID="composed-decoration-details"
+          style={[underline, dotted, inlinePadding, clear && { textDecorationLine: undefined }]}
+        >
+          <Box sx={{ textDecorationColor: 0x0000ffff, textDecorationStyle: 'double' }}>
+            <Typography
+              sx={{
+                textDecorationLine: 'line-through',
+                textDecorationColor: 'inherit',
+                textDecorationStyle: 'inherit',
+              }}
+            >
+              Label
+              <Receipt />
+            </Typography>
+          </Box>
+        </AccordionDetails>
+      </Accordion>
+    </ThemeProvider>
+  );
+  const { rerender } = render(scene(false));
+  expect(screen.getByTestId('composed-decoration-details')).toHaveStyle({ paddingLeft: 12 });
+  const strike = {
+    textDecorationLine: 'line-through',
+    textDecorationColor: 0x0000ffff,
+    textDecorationStyle: 'double',
+  };
+  expect(inspect).toHaveBeenLastCalledWith({
+    stroke: strike,
+    additionalStroke: {
+      textDecorationLine: 'underline',
+      textDecorationColor: 'red',
+      textDecorationStyle: 'dotted',
+    },
+  });
+  rerender(scene(true));
+  expect(inspect).toHaveBeenLastCalledWith({ stroke: strike });
+});
+
+test('Accordion retains the originating box’s native decoration paint overrides', () => {
+  render(
+    <ThemeProvider theme={theme}>
+      <Accordion defaultExpanded>
+        <AccordionSummary>Account</AccordionSummary>
+        <AccordionDetails
+          sx={{ textDecoration: 'underline dotted #334455' }}
+          style={{ textDecorationStyle: 'double', textDecorationColor: '#562134' }}
+        >
+          <Typography
+            testID="native-decoration-paint"
+            variant="inherit"
+            sx={{ textDecoration: 'none' }}
+          >
+            Nested label
+          </Typography>
+        </AccordionDetails>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  expect(screen.getByTestId('native-decoration-paint')).toHaveStyle({
+    textDecorationLine: 'underline',
+    textDecorationStyle: 'double',
+    textDecorationColor: '#562134',
+  });
+});
+
+test('Accordion combines strokes when the child’s native paint matches the ancestor', () => {
+  render(
+    <ThemeProvider theme={theme}>
+      <Accordion defaultExpanded>
+        <AccordionSummary>Account</AccordionSummary>
+        <AccordionDetails sx={{ textDecoration: 'underline dotted #334455' }}>
+          <Typography
+            variant="inherit"
+            testID="native-paint-combined-lines"
+            sx={{ textDecoration: 'line-through double red' }}
+            style={{ textDecorationColor: '#334455', textDecorationStyle: 'dotted' }}
+          >
+            Two matching strokes
+          </Typography>
+        </AccordionDetails>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  expect(screen.getByTestId('native-paint-combined-lines')).toHaveStyle({
+    textDecorationLine: 'underline line-through',
+    textDecorationStyle: 'dotted',
+    textDecorationColor: '#334455',
+  });
+});
+
+test('Accordion uses the origin foreground and solid stroke after explicit native resets', () => {
+  render(
+    <ThemeProvider theme={theme}>
+      <Accordion defaultExpanded>
+        <AccordionSummary>Account</AccordionSummary>
+        <AccordionDetails
+          sx={{ color: '#562134', textDecoration: 'underline dotted #334455' }}
+          style={{ textDecorationColor: undefined, textDecorationStyle: undefined }}
+        >
+          <Typography
+            testID="decoration-native-paint-reset"
+            variant="inherit"
+            sx={{ color: 'green' }}
+          >
+            Nested label
+          </Typography>
+        </AccordionDetails>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  expect(screen.getByTestId('decoration-native-paint-reset')).toHaveStyle({
+    color: 'green',
+    textDecorationLine: 'underline',
+    textDecorationStyle: 'solid',
+    textDecorationColor: '#562134',
+  });
 });
 
 test('Accordion preserves the declaring font basis of an inherited em shadow', () => {

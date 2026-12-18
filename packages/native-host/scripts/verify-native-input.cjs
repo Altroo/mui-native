@@ -3,6 +3,33 @@ const { createHash } = require('node:crypto');
 const { readFileSync, realpathSync } = require('node:fs');
 const { dirname, join } = require('node:path');
 const baseline = require('../native-input-baseline.json');
+const structural = require('../structural-observation-baseline.json');
+const rendererSources = Object.entries(structural.textRendererPatch);
+function sourceDigest(root, relative) {
+  return createHash('sha256')
+    .update(readFileSync(join(root, relative)))
+    .digest('hex');
+}
+function verifyTextRendererSources(root) {
+  let patched = 0;
+  let cachePatched = false;
+  for (const [path, expected] of rendererSources) {
+    const digest = sourceDigest(root, path);
+    if (digest === expected) {
+      patched++;
+      cachePatched ||= path === structural.textMeasureCachePatch.file;
+    } else if (digest !== structural.files[path])
+      throw Error(
+        'Structural observation peer source changed: react-native/' +
+          path +
+          '. Upgrade the reviewed adapter and rebuild; do not bypass this ABI check.',
+      );
+  }
+  if (patched !== 0 && patched !== rendererSources.length && !(patched === 1 && cachePatched))
+    throw Error(
+      'React Native has an incomplete text renderer patch. Use the exact full patch, the measurement-cache patch, or stock sources.',
+    );
+}
 /** Verify actual peer sources, including private helpers, before native compilation. */
 function verifyNativeInput(nativeRoot) {
   const manifest = require.resolve('react-native/package.json', { paths: [join(__dirname, '..')] });
@@ -19,12 +46,13 @@ function verifyNativeInput(nativeRoot) {
       `NativeTextInput has no reviewed adapter for React Native ${actual}. ${guidance}`,
     );
   for (const [relative, expected] of Object.entries(baseline.files)) {
-    const digest = createHash('sha256')
-      .update(/** @type {Uint8Array} */ (readFileSync(join(root, relative))))
-      .digest('hex');
-    if (digest !== expected)
+    const digest = sourceDigest(root, relative);
+    if (digest === expected) continue;
+    if (digest !== structural.textRendererPatch[relative])
       throw new Error(`NativeTextInput peer source changed: react-native/${relative}. ${guidance}`);
   }
+  // The Android editor also uses TextLayoutManager. Admit only the reviewed cohort.
+  verifyTextRendererSources(root);
   return root;
 }
 /** Cached Java managers can exist without their Fabric descriptors. TextInput then

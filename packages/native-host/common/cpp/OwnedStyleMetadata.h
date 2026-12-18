@@ -7,8 +7,8 @@
 namespace altroo::owned_channel {
 // Immutable parser/capability metadata only. Never constructs the style runtime,
 // accesses UIManager, registers hooks or reports mutable owner/generation state.
-inline std::string structuralStyleMetadata() {
-  return folly::toJson(folly::dynamic::object("schema", 1.0)
+inline std::string structuralStyleMetadata(bool distinctTextDecoration) {
+  folly::dynamic metadata = folly::dynamic::object("schema", 1.0)
       ("service", "owned-structural-style")
       ("host", "AltrooMUIStructuralView")
       ("hostABI", "owned-view-programme-v1")
@@ -19,6 +19,9 @@ inline std::string structuralStyleMetadata() {
       ("inheritedTextColors", "stock-text-color-v1")
       ("inheritedTextMetrics", "stock-text-metrics-v4-alignment")
       ("generatedTextOrigin", folly::dynamic::object("schema", 1.0)
-          ("nativeIDPrefix", std::string(generated_text_origin::nativeIDPrefix))));
+          ("nativeIDPrefix", std::string(generated_text_origin::nativeIDPrefix)));
+  if (distinctTextDecoration)
+    metadata["distinctTextDecoration"] = "stock-text-decoration-v1";
+  return folly::toJson(metadata);
 }
 } // namespace altroo::owned_channel

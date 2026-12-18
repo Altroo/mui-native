@@ -26,6 +26,8 @@ import {
 import type { Theme } from './theme';
 import {
   NativeTextColorMarker,
+  supportsNativeDistinctTextDecoration,
+  type NativeTextDecorationPair,
   supportsNativeTextColors,
   supportsNativeTextMetrics,
   type NativeMetricBinding,
@@ -77,6 +79,13 @@ import {
   nativeTextParagraphDirection,
   type NativeCssTextAlign,
 } from './nativeText';
+import {
+  nativeCssDecoration,
+  nativeCssDecorationValues,
+  type NativeCssDecoration,
+  type NativeCssDecorationValues,
+} from './textDecoration';
+
 export interface NativeTextScopeValue {
   style: TextStyle;
   literalStyle?: TextStyle;
@@ -85,6 +94,8 @@ export interface NativeTextScopeValue {
   direction?: 'ltr' | 'rtl' | undefined;
   /** CSS physical/logical alignment stays distinct from genuine native inline values. */
   textAlign?: NativeCssTextAlign | undefined;
+  decoration?: NativeCssDecoration | undefined;
+  decorationValues?: NativeCssDecorationValues | undefined;
   /** Actual emitting paragraph; virtual Text has no independent Yoga direction. */
   paragraphDirection?: 'ltr' | 'rtl' | undefined;
   nativeText: boolean;
@@ -102,6 +113,8 @@ export function nativeTextStyleContext(
     parentLineHeight: parent?.lineHeight,
     parentDirection: nativeTextParagraphDirection(parent?.direction, undefined, false),
     parentTextAlign: parent?.textAlign,
+    parentTextDecoration: parent?.decoration,
+    parentDecorationValues: parent?.decorationValues,
     nativeStyle: flattenNativeTextInput(style, StyleSheet.flatten) ?? undefined,
     nativeTextMetrics: nativeStyleTextMetrics(style),
     inheritOnly: true,
@@ -173,7 +186,16 @@ function resolveScope(
   // inheritance across Views, but only Text can retain an owning paragraph.
   const paragraphDirection = kind === 'text' ? (owningParagraph ?? direction) : undefined;
   const inheritance = getTextStyleInheritance(normalized, undefined, adjusted);
-  const inherited = { ...base, ...ownText(normalized), ...ownText(adjusted) };
+  const decoration = Object.hasOwn(flat, 'textDecorationLine')
+    ? nativeCssDecoration(flat)
+    : parent?.decoration;
+  // Materialized Text draws the originating stroke even if its own foreground differs.
+  const inherited = {
+    ...base,
+    ...decoration?.stroke,
+    ...ownText(normalized),
+    ...ownText(adjusted),
+  };
   // A genuine native undefined/null reset clears this property, including a
   // synthetic parent CSS value. It must not turn back into CSS inheritance.
   if (
@@ -185,6 +207,8 @@ function resolveScope(
     delete inherited.textAlign;
   }
   const value: NativeTextScopeValue = {
+    ...(decoration ? { decoration } : {}),
+    decorationValues: nativeCssDecorationValues(flat),
     style: inherited,
     lineHeight: inheritance.lineHeight,
     nativeText: kind === 'text',
@@ -427,6 +451,16 @@ function originalChildInput(props: object) {
 // Only library-created literal runs use this wrapper. Explicit consumer Text
 // keeps its own nativeID/id, refs and props. The namespace identifies origin;
 // it does not authenticate callers or add another native host.
+function decorateText(
+  decoration: NativeCssDecoration | undefined,
+): NativeTextDecorationPair | undefined {
+  if (!supportsNativeDistinctTextDecoration || !decoration?.additionalStroke) return;
+  const { stroke, additionalStroke } = decoration;
+  return stroke.textDecorationLine === 'underline'
+    ? { underline: stroke, 'line-through': additionalStroke }
+    : { underline: additionalStroke, 'line-through': stroke };
+}
+
 export function nativeTextColorChildren(
   content: React.ReactNode,
   scope: NativeTextScopeValue,
@@ -442,6 +476,7 @@ export function nativeTextColorChildren(
         color={style.color}
         fonts={nativeFontPresentation(scope, style)}
         metrics={nativeMetricPresentation(scope, style)}
+        decoration={decorateText(scope.decoration)}
       />
     </>
   ) : (
@@ -473,6 +508,7 @@ function GeneratedParagraph(props: { children: string; style: StyleProp<TextStyl
           <NativeTextColorMarker
             binding={original && scope ? nativeTextColorBinding(scope) : undefined}
             color={(nativeStyle as TextStyle).color}
+            decoration={original ? decorateText(scope?.decoration) : undefined}
             fonts={nativeFontPresentation(original ? scope : undefined, nativeStyle as TextStyle)}
             metrics={nativeMetricPresentation(
               original ? scope : undefined,

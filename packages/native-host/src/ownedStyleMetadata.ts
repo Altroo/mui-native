@@ -30,6 +30,7 @@ type Metadata = Readonly<{
   inheritedTextMetrics: boolean;
   inheritedTextFonts: boolean;
   inheritedTextAlignment: boolean;
+  distinctTextDecoration: boolean;
 }>;
 type Outcome = Readonly<{ metadata: Metadata; error?: never } | { error: Error; metadata?: never }>;
 export type OwnedStyleBootstrap = Readonly<{
@@ -42,6 +43,7 @@ export type OwnedStyleBootstrap = Readonly<{
   supportsInheritedTextMetrics(): boolean;
   supportsInheritedTextFonts(): boolean;
   supportsInheritedTextAlignment(): boolean;
+  supportsDistinctTextDecoration(): boolean;
 }>;
 type Expected = Readonly<{ rn: string; platform: string; styleKeys: string }>;
 // One canonical native module object has one immutable read for this JS runtime.
@@ -98,6 +100,7 @@ function parse(raw: unknown): Metadata {
           'parentStructuralCases',
           'inheritedTextColors',
           'inheritedTextMetrics',
+          'distinctTextDecoration',
         ].includes(key),
     ) ||
     value.schema !== 1 ||
@@ -174,6 +177,9 @@ function parse(raw: unknown): Metadata {
     inheritedTextAlignment:
       Object.hasOwn(value, 'inheritedTextMetrics') &&
       value.inheritedTextMetrics === 'stock-text-metrics-v4-alignment',
+    distinctTextDecoration:
+      Object.hasOwn(value, 'distinctTextDecoration') &&
+      value.distinctTextDecoration === 'stock-text-decoration-v1',
     peerStyleIdentity:
       Object.hasOwn(value, 'structuralCases') && value.structuralCases === 'first-last-of-type-v2',
     parentStructuralCases:
@@ -215,6 +221,7 @@ export function createOwnedStyleBootstrap(
   let inheritedTextMetrics = false;
   let inheritedTextFonts = false;
   let inheritedTextAlignment = false;
+  let distinctTextDecoration = false;
   const originFailure = fail(
     'generated paragraph origin is unavailable or unsupported; rebuild the matching native app',
   );
@@ -238,6 +245,7 @@ export function createOwnedStyleBootstrap(
     inheritedTextMetrics = inheritedTextColors && outcome.metadata.inheritedTextMetrics;
     inheritedTextFonts = inheritedTextMetrics && outcome.metadata.inheritedTextFonts;
     inheritedTextAlignment = inheritedTextFonts && outcome.metadata.inheritedTextAlignment;
+    distinctTextDecoration = inheritedTextColors && outcome.metadata.distinctTextDecoration;
     generatedTextOrigin = outcome.metadata.generatedTextOrigin;
   } catch (error) {
     failure = toFailure(error);
@@ -250,6 +258,7 @@ export function createOwnedStyleBootstrap(
     supportsInheritedTextMetrics: () => inheritedTextMetrics,
     supportsInheritedTextFonts: () => inheritedTextFonts,
     supportsInheritedTextAlignment: () => inheritedTextAlignment,
+    supportsDistinctTextDecoration: () => distinctTextDecoration,
     requireProfile() {
       if (failure) throw failure;
       // The only successful initialization branch publishes this immutable profile.

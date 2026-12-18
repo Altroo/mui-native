@@ -51,12 +51,50 @@ async function fixture(t) {
       },
     }),
   );
-  const run = (...args) =>
-    spawnSync(process.execPath, [join(copy, 'scripts/verify-structural-input.cjs'), ...args], {
-      encoding: 'utf8',
-    });
-  return { folder, nativeRoot, copy, cache, run };
+  const run = (script, ...args) =>
+    spawnSync(process.execPath, [join(copy, 'scripts', script), ...args], { encoding: 'utf8' });
+  return {
+    folder,
+    nativeRoot,
+    copy,
+    cache,
+    run: (...args) => run('verify-structural-input.cjs', ...args),
+    runEditor: (...args) => run('verify-native-input.cjs', ...args),
+  };
 }
+const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const rendererPatch = join(host, 'patches/react-native-0.88.1-text-rendering.patch');
+const cachePatch = join(host, 'patches/react-native-0.88.1-text-cache.patch');
+
+function applyPeerPatch(fixture, patch, ...args) {
+  const result = spawnSync('git', ['apply', ...args, patch], {
+    cwd: fixture.nativeRoot,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+}
+
+async function stockRendererSources(fixture) {
+  const valid = fixture.run();
+  assert.equal(valid.status, 0, valid.stderr);
+  const files = Object.keys(structure.textRendererPatch);
+  const cache = structure.textMeasureCachePatch.file;
+  const read = (name) => readFile(join(fixture.nativeRoot, name));
+  const renderer = files.find((name) => name !== cache);
+  if (hash(await read(renderer)) === structure.textRendererPatch[renderer]) {
+    applyPeerPatch(fixture, rendererPatch, '--reverse');
+  } else if (hash(await read(cache)) === structure.textMeasureCachePatch.sha256) {
+    applyPeerPatch(fixture, cachePatch, '--reverse');
+  }
+  const stock = new Map();
+  for (const name of files) {
+    const bytes = await read(name);
+    assert.equal(hash(bytes), structure.files[name], name);
+    stock.set(name, bytes);
+  }
+  return stock;
+}
+
 test('actual source guard preserves the editor baseline and adds the structural ABI', async (t) => {
   const f = await fixture(t),
     r = f.run('--native-root', f.nativeRoot, '--android-autolinking', f.cache, '--root');
@@ -74,6 +112,30 @@ test('changed private Fabric hook source fails before native compilation', async
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /Structural observation peer source changed.*UIManagerCommitHook/);
 });
+test('the text renderer patch must match in full', async (t) => {
+  const f = await fixture(t);
+  const stock = await stockRendererSources(f);
+  // Package-manager patch parsers require Git file headers.
+  const headers = (await readFile(rendererPatch, 'utf8')).match(/^diff --git /gm);
+  assert.equal(headers?.length, stock.size);
+  applyPeerPatch(f, rendererPatch);
+  const complete = f.run();
+  assert.equal(complete.status, 0, complete.stderr);
+  const editorComplete = f.runEditor();
+  assert.equal(editorComplete.status, 0, editorComplete.stderr);
+
+  for (const [path, original] of stock) {
+    const patched = await readFile(join(f.nativeRoot, path));
+    await writeFile(join(f.nativeRoot, path), original);
+    for (const run of [f.run, f.runEditor]) {
+      const partial = run();
+      assert.notEqual(partial.status, 0);
+      assert.match(partial.stderr, /incomplete text renderer patch/);
+    }
+    await writeFile(join(f.nativeRoot, path), patched);
+  }
+});
+
 async function verifyLayoutKeys(folder, source, stock) {
   const start = source.indexOf('inline bool areTextAttributesEquivalentLayoutWise(');
   const end = source.indexOf('inline bool areAttributedStringFragmentsEquivalentLayoutWise(');
@@ -145,23 +207,12 @@ test('the exact measurement-cache patch separates shaping inputs and passes the 
   const f = await fixture(t);
   const { file, sha256 } = structure.textMeasureCachePatch;
   const header = join(f.nativeRoot, file);
-  const patch = join(host, 'patches/react-native-0.88.1-text-cache.patch');
-  const installed = await readFile(header, 'utf8');
-  if (createHash('sha256').update(installed).digest('hex') === sha256) {
-    const reverted = spawnSync('git', ['apply', '--reverse', patch], {
-      cwd: f.nativeRoot,
-      encoding: 'utf8',
-    });
-    assert.equal(reverted.status, 0, reverted.stderr);
-  }
-  const stock = await readFile(header, 'utf8');
-  assert.equal(createHash('sha256').update(stock).digest('hex'), structure.files[file]);
+  const stock = (await stockRendererSources(f)).get(file).toString('utf8');
   await verifyLayoutKeys(f.folder, stock, true);
 
-  const applied = spawnSync('git', ['apply', patch], { cwd: f.nativeRoot, encoding: 'utf8' });
-  assert.equal(applied.status, 0, applied.stderr);
+  applyPeerPatch(f, cachePatch);
   const patched = await readFile(header, 'utf8');
-  assert.equal(createHash('sha256').update(patched).digest('hex'), sha256);
+  assert.equal(hash(patched), sha256);
   await verifyLayoutKeys(f.folder, patched, false);
   const accepted = f.run('--native-root', f.nativeRoot);
   assert.equal(accepted.status, 0, accepted.stderr);

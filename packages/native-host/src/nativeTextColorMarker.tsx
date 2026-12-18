@@ -2,7 +2,7 @@
 // Binary readiness is immutable. The marker is an empty child of actual Text;
 // no wrapper, host replacement, nativeID change or late runtime discovery.
 import { useRef } from 'react';
-import type { ColorValue } from 'react-native';
+import { processColor, type ColorValue, type TextStyle } from 'react-native';
 import {
   nativeFontKeys,
   nativeFontAndAlignmentKeys,
@@ -17,6 +17,7 @@ import {
   supportsInheritedTextMetrics,
   supportsInheritedTextFonts,
   supportsInheritedTextAlignment,
+  supportsDistinctTextDecoration,
   requireOwnedStyleProfile,
 } from './ownedStyleBootstrap';
 import { ownedStructuralCases } from './ownedStructuralCases';
@@ -50,6 +51,40 @@ const supportsTextAlignment =
   supportsNativeTextFonts &&
   typeof supportsInheritedTextAlignment === 'function' &&
   supportsInheritedTextAlignment();
+export const supportsNativeDistinctTextDecoration =
+  !!runtime &&
+  typeof supportsDistinctTextDecoration === 'function' &&
+  supportsDistinctTextDecoration();
+
+type DecorationStroke = Readonly<{
+  textDecorationColor: ColorValue;
+  textDecorationStyle: NonNullable<TextStyle['textDecorationStyle']>;
+}>;
+export type NativeTextDecorationPair = Readonly<{
+  underline: DecorationStroke;
+  'line-through': DecorationStroke;
+}>;
+function encodeDecorationStroke(stroke: DecorationStroke) {
+  const paint = stroke.textDecorationColor;
+  if (typeof paint !== 'string' && typeof paint !== 'number') return;
+  const color = processColor(paint);
+  if (
+    typeof color !== 'number' ||
+    !Number.isInteger(color) ||
+    color < -0x80000000 ||
+    color > 0xffffffff
+  )
+    return;
+  // Android returns signed ARGB. The renderer protocol uses the same bits as uint32.
+  return { color: color >>> 0, style: stroke.textDecorationStyle };
+}
+function encodeDecoration(pair: NativeTextDecorationPair | undefined) {
+  if (!pair) return false;
+  const underline = encodeDecorationStroke(pair.underline);
+  const strike = encodeDecorationStroke(pair['line-through']);
+  return underline && strike ? { underline, 'line-through': strike } : false;
+}
+
 export const nativeTextTransportKeys = supportsTextAlignment
   ? nativeFontAndAlignmentKeys
   : nativeFontKeys;
@@ -114,11 +149,13 @@ export function NativeTextColorMarker({
   color,
   metrics,
   fonts,
+  decoration,
 }: {
   binding?: NativeTextColorBinding | undefined;
   color?: ColorValue | undefined;
   metrics?: NativeMetricPresentation | undefined;
   fonts?: NativeFontPresentation | undefined;
+  decoration?: NativeTextDecorationPair | undefined;
 }) {
   // A retained Text can leave its last source root while keeping COW props.
   // Keep its reset lease through unmount, including a later inactive binding.
@@ -131,6 +168,9 @@ export function NativeTextColorMarker({
     : undefined;
   return (
     <runtime.Native
+      {...(supportsNativeDistinctTextDecoration
+        ? { decorationProgramme: encodeDecoration(decoration) }
+        : {})}
       {...(supportsNativeTextFonts
         ? {
             fontProgramme: fonts

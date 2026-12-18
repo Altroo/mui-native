@@ -112,12 +112,14 @@ public:
 };
 class AltrooStructuralObserver final:public NativeAltrooStructuralObserverCxxSpec<AltrooStructuralObserver>,private UIManagerCommitHook,private UIManagerMountHook{
 public:
- explicit AltrooStructuralObserver(std::shared_ptr<CallInvoker>);~AltrooStructuralObserver() override;
+ explicit AltrooStructuralObserver(std::shared_ptr<CallInvoker>,bool=linkedRendererSupportsDistinctDecoration());~AltrooStructuralObserver() override;
  void connect(jsi::Runtime&,AsyncCallback<>);double observe(jsi::Runtime&,double,std::string,std::string);bool unobserve(jsi::Runtime&,double,std::string);std::vector<AltrooStructuralChange>takeRecords(jsi::Runtime&);void disconnect(jsi::Runtime&);AltrooStructuralDiagnostics getDiagnostics(jsi::Runtime&);
  void enablePrelayoutProbe(jsi::Runtime&);void disablePrelayoutProbe(jsi::Runtime&);std::string getPrelayoutReport(jsi::Runtime&);
  void armFirstOwnedCandidateWitness(jsi::Runtime&,double,std::string);void stopFirstOwnedCandidateWitness(jsi::Runtime&);std::string getFirstOwnedCandidateWitness(jsi::Runtime&);
  void enableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string,AsyncCallback<>);bool disableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string);std::string getStructuralStyleRuntimeStatus(jsi::Runtime&);std::string getStructuralStyleMetadata(jsi::Runtime&);
 private:
+ static bool linkedRendererSupportsDistinctDecoration();
+ const bool distinctTextDecoration_;
  std::unique_ptr<AltrooPrelayoutProbe>prelayout_;AltrooPrelayoutProbe& prelayoutProbe();std::unique_ptr<AltrooStructuralStyleRuntime>styleRuntime_;AltrooStructuralStyleRuntime& styleRuntime();
  struct Shared;std::shared_ptr<Shared>shared_;std::shared_ptr<UIManagerBinding>binding_;UIManager*manager_=nullptr;bool commitRegistered_=false,mountRegistered_=false;
  void stop()noexcept;void scheduleNotification();
@@ -125,7 +127,7 @@ private:
  void shadowTreeDidUnmount(SurfaceId,HighResTimeStamp)noexcept override;
 };
 }
-namespace altroo::owned_channel {inline std::string structuralStyleMetadata(){throw std::logic_error("Unexpected style metadata");}}
+namespace altroo::owned_channel {inline std::string structuralStyleMetadata(bool){throw std::logic_error("Unexpected style metadata");}}
 `;
 // C++ is compiled below by the host compiler; keep JS injection out of this literal.
 // language=TEXT

@@ -5,13 +5,18 @@ export { ownedStructuralCases } from '../../ownedStructuralCases';
 export {
   NativeTextColorMarker,
   supportsNativeTextColors,
+  supportsNativeDistinctTextDecoration,
   supportsNativeTextMetrics,
   supportsNativeTextFonts,
   nativeTextTransportKeys,
   encodeNativeFontBank,
   prepareNativeTextColorBank,
 } from '../../nativeTextColorMarker';
-export type { NativeTextColorBinding, OwnedTextColorBank } from '../../nativeTextColorMarker';
+export type {
+  NativeTextColorBinding,
+  OwnedTextColorBank,
+  NativeTextDecorationPair,
+} from '../../nativeTextColorMarker';
 
 export type {
   NativeMetricState,

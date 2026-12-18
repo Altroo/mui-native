@@ -100,7 +100,17 @@
     "ReactAndroid/src/main/java/com/facebook/react/common/ReactConstants.kt": "d201a06d203cea0bfe9efedaef7b7687a6a5b4dfd5792c7965a1ea3a5b6745ae",
     "ReactCommon/react/renderer/attributedstring/conversions.h": "99aa2dca910603c5615dab82fc8b4ba65cc20432feb2f7842670f985dd417d49",
     "ReactCommon/react/renderer/attributedstring/primitives.h": "6a430aec7b07c862e442fd91d93472754323d4a7df402f14b2aff290d3a9fe63",
+    "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm": "44cdc0f1928699e607b702fdba61824c4c2d9420946f80cd2caafff2e913894f",
+    "ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp": "3722c5fee6572863ae8234c4beec9bb643f48936b2814f5818be2b12bda7561d",
     "ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h": "1656f733b47e7866dc79dcd9846fdab3a3fbb7796dd79df18709b114d61ac640"
+  },
+  "textRendererPatch": {
+    "ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp": "040f3c52f1ebb524203ea9ae5add8503f85832cde0e42e2c0f281e207ae720f4",
+    "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTAttributedTextUtils.mm": "5f58cb1170e4033723b423f4b0cda3c895e38414db8788448bfa63cbbafd6700",
+    "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm": "db5ebf4d929f59f7750867bf934c94af2329c867f33bfa775e5a926f25ef67e3",
+    "ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt": "97f3e4e36601ec41459b0dc53365479629781cff851ac8d14b449c0e7d69c08e",
+    "ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp": "eae81e4a347a626f02511c6e288c9c971f1ae6aa01c07614420e8ac667709138",
+    "ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h": "db03ff1e9e2c2e796dcc00ee19ec06459128c258b3c1deb074843b8883534609"
   },
   "textMeasureCachePatch": {
     "file": "ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h",

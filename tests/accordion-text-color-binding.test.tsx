@@ -19,7 +19,9 @@ jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => {
   const profile = {
     schema: 1,
     rn: '0.88.1',
-    platform: 'ios',
+    get platform() {
+      return require('react-native').Platform.OS;
+    },
     styleKeys: require('../packages/native-host/src/ownedStyleVocabulary').ownedStyleVocabulary
       .sha256,
     nativeCSSParsing:
@@ -32,6 +34,7 @@ jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => {
   };
   return {
     supportsInheritedTextColors: () => true,
+    supportsDistinctTextDecoration: () => true,
     supportsPeerStyleIdentity: () => false,
     supportsStructuralCases: () => true,
     supportsParentStructuralCases: () => true,
@@ -49,6 +52,7 @@ jest.mock('../packages/native-host/src/ownedStructuralCases', () => ({
 }));
 import { forwardRef, cloneElement, isValidElement, Children } from 'react';
 import {
+  Platform,
   Text,
   View,
   processColor,
@@ -61,6 +65,7 @@ import { render, cleanup } from '@testing-library/react-native';
 import {
   Accordion,
   AccordionSummary,
+  AccordionDetails,
   Typography,
   Box,
   ThemeProvider,
@@ -71,7 +76,10 @@ const StyledText = styled(Text)({});
 const Opaque = forwardRef<ViewInstance, Record<string, unknown>>(function Opaque(props, ref) {
   return <Box {...props} ref={ref} />;
 });
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  jest.restoreAllMocks();
+});
 const theme = createTheme({ motion: { reducedMotion: 'always' } });
 const source = { color: '#0000ff', '&:first-of-type': { color: '#ff0000' } };
 function marker(node: ReturnType<typeof render>['root']) {
@@ -440,3 +448,47 @@ test('an inner bank below a passive authored color scope binds no outer parent p
   );
   expect(tree.getByTestId('passive-inner').props.ownedProgramme.textColors.parent).toBeNull();
 });
+
+test.each([
+  ['ios', 'blue'],
+  ['ios', 0x0000ffff],
+  ['android', 'blue'],
+  ['android', 0x0000ffff],
+] as const)(
+  'the %s Text marker receives both paint roles with %s and a retained clear',
+  (platform, color) => {
+    jest.replaceProperty(Platform, 'OS', platform);
+    expect(processColor('red')).toBe(platform === 'android' ? -65536 : 0xffff0000);
+    function scene(clear: boolean) {
+      return (
+        <ThemeProvider theme={theme}>
+          <Accordion defaultExpanded>
+            <AccordionSummary>Account</AccordionSummary>
+            <AccordionDetails sx={{ textDecoration: 'underline dotted red' }}>
+              <Typography
+                variant="inherit"
+                testID="distinct-paint"
+                sx={{ textDecoration: 'line-through double', textDecorationColor: color }}
+                style={clear ? { textDecorationLine: 'none' } : undefined}
+              >
+                Text
+              </Typography>
+            </AccordionDetails>
+          </Accordion>
+        </ThemeProvider>
+      );
+    }
+    const { getByTestId, rerender } = render(scene(false));
+    const nativeMarker = () =>
+      getByTestId('distinct-paint')
+        .findAllByType('ColorMarker' as never)
+        .at(-1);
+    expect(nativeMarker()?.props.decorationProgramme).toEqual({
+      underline: { color: 0xffff0000, style: 'dotted' },
+      'line-through': { color: 0xff0000ff, style: 'double' },
+    });
+    rerender(scene(true));
+    expect(nativeMarker()?.props.decorationProgramme).toBe(false);
+    expect(getByTestId('distinct-paint')).toHaveStyle({ textDecorationLine: 'none' });
+  },
+);

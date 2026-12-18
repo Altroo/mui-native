@@ -8,6 +8,7 @@ import {
   componentStyle,
   configureDiagnostics,
   styled,
+  useNativeTextContext,
   type TypographyVariantsOptions,
 } from '../packages/system/src';
 import { Typography, Button, ThemeProvider, TextField, Box } from '../packages/material/src';
@@ -351,6 +352,28 @@ test('typography shortcut preserves CSS spacing/radius units, including media ru
       resolveSx(theme.typography.body1, theme, { width, mode: 'css' }),
     );
 });
+test('Typography materializes the decoration color on the originating Text', () => {
+  render(
+    <ThemeProvider theme={createTheme()}>
+      <Typography
+        testID="decoration-origin"
+        variant="inherit"
+        sx={{ textDecorationLine: 'underline', color: '#334455' }}
+      >
+        Outer text
+        <Text testID="decoration-native-color" style={{ color: '#104314' }}>
+          Nested text
+        </Text>
+      </Typography>
+    </ThemeProvider>,
+  );
+  expect(screen.getByTestId('decoration-origin')).toHaveStyle({
+    textDecorationLine: 'underline',
+    textDecorationColor: '#334455',
+  });
+  expect(screen.getByTestId('decoration-native-color')).toHaveStyle({ color: '#104314' });
+});
+
 test('Button sends all supported font and decoration properties to its Text label', () => {
   render(
     <ThemeProvider
@@ -616,4 +639,52 @@ test('native root configuration remains separate from scoped text inheritance', 
 
 test('an explicitly absent CSS root option uses the native default', () => {
   expect(createTheme({ cssRootFontSize: undefined }).cssRootFontSize).toBe(16);
+});
+
+test('Typography preserves decoration provenance through an authored style array', () => {
+  const theme = createTheme();
+  const inspect = jest.fn();
+  const readPadding = jest.fn((_receiver: object) => 12);
+  const inlinePadding = Object.create({
+    get paddingLeft() {
+      return readPadding(this);
+    },
+  });
+  function Receipt() {
+    inspect(useNativeTextContext()?.decoration);
+    return null;
+  }
+  render(
+    <ThemeProvider theme={theme}>
+      <Box sx={{ textDecoration: 'underline dotted red' }}>
+        <Typography
+          testID="composed-decoration-typography"
+          variant="inherit"
+          style={[
+            resolveSx({ textDecoration: 'line-through blue' }, theme),
+            resolveSx({ textDecorationStyle: 'double' }, theme),
+            inlinePadding,
+          ]}
+        >
+          Label
+          <Receipt />
+        </Typography>
+      </Box>
+    </ThemeProvider>,
+  );
+  expect(screen.getByTestId('composed-decoration-typography')).toHaveStyle({ paddingLeft: 12 });
+  expect(readPadding).toHaveBeenCalled();
+  expect(readPadding.mock.calls.every(([receiver]) => receiver === inlinePadding)).toBe(true);
+  expect(inspect).toHaveBeenLastCalledWith({
+    stroke: {
+      textDecorationLine: 'line-through',
+      textDecorationColor: 'blue',
+      textDecorationStyle: 'double',
+    },
+    additionalStroke: {
+      textDecorationLine: 'underline',
+      textDecorationColor: 'red',
+      textDecorationStyle: 'dotted',
+    },
+  });
 });

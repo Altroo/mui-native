@@ -466,6 +466,7 @@ for (const shape of ['base', 'raw', 'origin', 'both']) {
       assert.deepEqual(Object.keys(boot).sort(), [
         'requireGeneratedTextOrigin',
         'requireProfile',
+        'supportsDistinctTextDecoration',
         'supportsInheritedTextAlignment',
         'supportsInheritedTextColors',
         'supportsInheritedTextFonts',
@@ -886,4 +887,28 @@ test('stock Text metrics require exact version, color and parent capabilities', 
           assert.equal(boot.supportsInheritedTextAlignment(), alignment);
           assert.equal(calls, 1);
         }
+});
+
+test('distinct text paint requires the exact linked capability and stock marker support', () => {
+  for (const platform of ['ios', 'android']) {
+    for (const capability of [undefined, 'stock-text-decoration-v1', 'stock-text-decoration-v2']) {
+      for (const color of [undefined, 'stock-text-color-v1']) {
+        const data = metadata();
+        data.ownedProgrammeProfile.platform = platform;
+        data.structuralCases = 'first-last-of-type-v2';
+        data.parentStructuralCases = 'parent-structural-facts-v1';
+        data.inheritedTextColors = color;
+        data.distinctTextDecoration = capability;
+        const boot = fresh()(() => ({ getStructuralStyleMetadata: () => JSON.stringify(data) }), {
+          ...expected,
+          platform,
+        });
+        boot.requireProfile();
+        assert.equal(
+          boot.supportsDistinctTextDecoration(),
+          capability === 'stock-text-decoration-v1' && Boolean(color),
+        );
+      }
+    }
+  }
 });

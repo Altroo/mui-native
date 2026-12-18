@@ -113,6 +113,8 @@ export {
 
 export { nativeTextShadowPresentation } from '../../nativeText';
 
+export { nativeCssDecoration, nativeCssDecorationValues } from '../../textDecoration';
+
 export {
   compileNativeLinearEasing,
   flattenNativeStyleWithTransitions,
@@ -124,3 +126,4 @@ export {
   retainNativeCssTransitions,
 } from '../../nativeCssTransitions';
 export type { NativeCssTransitions } from '../../nativeCssTransitions';
+export { flattenNativeStyleWithDeclarations } from '../../borders';
