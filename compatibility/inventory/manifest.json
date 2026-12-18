@@ -10777,7 +10777,7 @@
       "packages/material/src/accordionMotion.ts": "c77274491752bf25cb6733482d645b3950deb128e062cfff93a58ce846ba4c8e",
       "packages/material/src/accordionRootMotion.tsx": "d591f830a9126125b5020fcf1e554d22997a9aebc849cc37e6dc6a85e9acdcee",
       "packages/material/src/accordionStructuralRoot.tsx": "7264593a6000803ef4bcbf25926fece1e625c809f479402a5925923124b86193",
-      "packages/material/src/accordionStructure.ts": "9c25388b102b3d58e94935ca004cdb82602be18cc0a7e7ce9686372c20717aaf",
+      "packages/material/src/accordionStructure.ts": "6d80bf0895f730fb0cd38ab862ded8638a964def883e66878c2167e98747e531",
       "packages/material/src/AccordionSummary/accordionSummaryClasses/index.ts": "a1ee4f1833e324b76e3a0e29b18cb8a24bb891db3a592c2910155b7d250bbc82",
       "packages/material/src/AccordionSummary/index.ts": "ef74d6430bead41496b1ef0524cc18c439fd68de64696e075744134b4e910361",
       "packages/material/src/accordionTypes.ts": "9d573219d32a271575d39f948f301fb060b5ea1945dc2ca55a15c6bc408f81df",
@@ -11233,7 +11233,7 @@
       "apiSnapshotSha256": "fa15edda870dcc80b940fa720270e8055811a7c7b2a46e845e02d99b6ec9db45",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "0b3e1a58f822952ad696598276586bc8bd33fdcafdb6cd34099c5c9e745dd416",
+      "nativeSourceSha256": "06623aad3e1706fded93d783a6f9b94d74489a3a963258b2450b1f0870a84949",
       "declarationFiles": 1288,
       "publishedImportPaths": 155,
       "resolvedRootExports": 1492,
@@ -11245,7 +11245,7 @@
       "syntaxReviewItems": 48,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/material.json",
-      "sha256": "cc0500a2d103a6bdbb6e2d5b19b71bf3583d7b1fa4980e60c622058abb763376"
+      "sha256": "cdae30c12347c41baf63b6c3a3b0562420d50e92910dd9f6521661de4f5c23e1"
     },
     {
       "package": "@mui/system",

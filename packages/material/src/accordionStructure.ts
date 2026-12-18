@@ -40,33 +40,33 @@ type Entry = {
   readElement(): AccordionHost | null;
   stop?: (() => void) | undefined;
 };
+function isNativeTag(value: number | null, minimum: number): value is number {
+  return typeof value === 'number' && Number.isSafeInteger(value) && value >= minimum;
+}
 function observedPeer(
+  surfaceNode: AccordionHost | null | undefined,
   subject: AccordionHost,
   parent: AccordionHost,
   previous: AccordionHost | undefined,
   expanded: boolean,
+  tag: (node: AccordionHost | undefined) => number | null,
 ): CSSPeerObservation | undefined {
-  const surfaceNode = subject.ownerDocument?.documentElement;
   if (!surfaceNode) return;
-  const tag = (node: AccordionHost | undefined) =>
-    node ? findNodeHandle(node as ViewInstance) : 0;
   const surface = tag(surfaceNode),
     current = tag(subject),
     container = tag(parent),
     prior = tag(previous);
   if (
-    [surface, current, container].some(
-      (value) => typeof value !== 'number' || !Number.isSafeInteger(value) || value <= 0,
-    ) ||
-    typeof prior !== 'number' ||
-    !Number.isSafeInteger(prior) ||
-    prior < 0
+    !isNativeTag(surface, 1) ||
+    !isNativeTag(current, 1) ||
+    !isNativeTag(container, 1) ||
+    !isNativeTag(prior, 0)
   )
     return;
   return Object.freeze({
-    surface: surface!,
-    subject: current!,
-    parent: container!,
+    surface,
+    subject: current,
+    parent: container,
     previous: prior,
     expanded,
   });
@@ -90,6 +90,7 @@ function sameObservation(
 function regionAt(
   parent: AccordionHost,
   expandedAt: (node: AccordionHost) => boolean | undefined,
+  subjects: ReadonlySet<AccordionHost>,
   sharesSourceClass: (previous: AccordionHost, current: AccordionHost) => boolean = () => true,
 ) {
   const children = parent.children;
@@ -115,41 +116,50 @@ function regionAt(
     if (!first.has(tag)) first.set(tag, index);
     last.set(tag, index);
   });
-  return new Map(
-    siblings.flatMap((element, index) => {
-      const tag = tags[index];
-      if (!tag || element.isConnected === false) return [];
-      const previousExpanded =
-        index > 0 &&
-        expandedAt(siblings[index - 1]) === true &&
-        sharesSourceClass(siblings[index - 1], element);
-      return [
-        [
-          element,
-          {
-            element,
-            facts: {
-              firstOfType: first.get(tag) === index,
-              lastOfType: last.get(tag) === index,
-              lastChild: index === siblings.length - 1,
-              states: previousExpanded ? ['nativePreviousExpanded'] : [],
-            },
-            previousExpanded,
-            ...(element.ownerDocument
-              ? {
-                  peerObservation: observedPeer(
-                    element,
-                    parent,
-                    siblings[index - 1],
-                    previousExpanded,
-                  ),
-                }
-              : {}),
-          } satisfies AccordionStructure,
-        ] as const,
-      ];
-    }),
-  );
+  // Siblings determine the geometry and predecessor even when they are not
+  // Accordion roots. Only tracked subjects need a structural observation.
+  const observations = new Map<AccordionHost, AccordionStructure>();
+  const nativeTags = new Map<AccordionHost, number | null>();
+  const readTag = (node: AccordionHost | undefined) => {
+    if (!node) return 0;
+    const cached = nativeTags.get(node);
+    if (cached !== undefined) return cached;
+    const value = findNodeHandle(node as ViewInstance) ?? null;
+    nativeTags.set(node, value);
+    return value;
+  };
+  siblings.forEach((element, index) => {
+    if (!subjects.has(element)) return;
+    const tag = tags[index];
+    if (!tag || element.isConnected === false) return;
+    const previous = siblings[index - 1];
+    const previousExpanded =
+      index > 0 && expandedAt(previous) === true && sharesSourceClass(previous, element);
+    const document = element.ownerDocument;
+    observations.set(element, {
+      element,
+      facts: {
+        firstOfType: first.get(tag) === index,
+        lastOfType: last.get(tag) === index,
+        lastChild: index === siblings.length - 1,
+        states: previousExpanded ? ['nativePreviousExpanded'] : [],
+      },
+      previousExpanded,
+      ...(document
+        ? {
+            peerObservation: observedPeer(
+              document.documentElement,
+              element,
+              parent,
+              previous,
+              previousExpanded,
+              readTag,
+            ),
+          }
+        : {}),
+    });
+  });
+  return observations;
 }
 /** Pure selector facts, shared by the live registry and physical-tree fixtures. */
 export function accordionStructureAt(
@@ -157,7 +167,7 @@ export function accordionStructureAt(
   expandedAt: (node: AccordionHost) => boolean | undefined,
 ): AccordionStructure {
   if (!element || element.isConnected === false || !element.parentElement) return unknown;
-  return regionAt(element.parentElement, expandedAt).get(element) ?? unknown;
+  return regionAt(element.parentElement, expandedAt, new Set([element])).get(element) ?? unknown;
 }
 const entries = new Set<Entry>();
 const byHost = new WeakMap<AccordionHost, Entry>();
@@ -165,6 +175,11 @@ let stopTree: (() => void) | undefined;
 let nextLease = 0;
 let queued = false;
 function refresh() {
+  if (!entries.size) return;
+  const subjects = new Set<AccordionHost>();
+  for (const { element } of entries) {
+    if (element) subjects.add(element);
+  }
   const regions = new Map<AccordionHost, ReturnType<typeof regionAt>>();
   const styles = new Map<
     AccordionHost,
@@ -200,7 +215,7 @@ function refresh() {
     if (parent && !regions.has(parent))
       regions.set(
         parent,
-        regionAt(parent, (host) => styleAt(host).expanded, sharesSourceClass),
+        regionAt(parent, (host) => styleAt(host).expanded, subjects, sharesSourceClass),
       );
     const next = parent && element ? (regions.get(parent)?.get(element) ?? unknown) : unknown;
     const prior = entry.snapshot;

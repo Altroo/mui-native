@@ -150,6 +150,21 @@ test('peer observations bind the surface, subject, parent and logical predecesso
   Object.assign(b, { ownerDocument: null });
   expect(read().peerObservation).toBeUndefined();
 });
+test('untracked siblings affect order without creating their own peer observations', () => {
+  const m = model(['a', 'b', 'c']);
+  const a = m.nodes.get('a')!;
+  const b = m.nodes.get('b')!;
+  const c = m.nodes.get('c')!;
+  const readDocument = jest.fn(() => null);
+  Object.defineProperty(a, 'ownerDocument', { get: readDocument });
+  Object.defineProperty(c, 'ownerDocument', { get: readDocument });
+  expect(accordionStructureAt(b, (node) => node === a)).toMatchObject({
+    facts: { firstOfType: false, lastOfType: false, lastChild: false },
+    previousExpanded: true,
+    peerObservation: { previous: a.tag },
+  });
+  expect(readDocument).not.toHaveBeenCalled();
+});
 test('disconnected and stale parent snapshots keep structural predicates unknown', () => {
   const m = model(['a']);
   m.nodes.get('a')!.isConnected = false;
