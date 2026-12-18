@@ -23,6 +23,13 @@ export interface NativeAccordionSlotProps<Owner = AccordionOwnerState>
   ownerState?: Owner;
   theme?: Theme | undefined;
 }
+
+/** Configures an inner slot. A div alias resolves to a native View terminal. */
+export interface AccordionInnerSlotProps<Owner = AccordionOwnerState>
+  extends Omit<NativeAccordionSlotProps<Owner>, 'component' | 'as'> {
+  component?: React.ComponentType<any> | 'div' | undefined;
+  as?: React.ComponentType<any> | 'div' | undefined;
+}
 export interface AccordionRootSlotPropsOverrides {}
 export interface AccordionHeadingSlotPropsOverrides {}
 export interface AccordionTransitionSlotPropsOverrides {}
@@ -45,7 +52,7 @@ export interface AccordionSlotsAndSlotProps {
   slotProps?: {
     root?: SlotProps<AccordionRootSlotProps & AccordionRootSlotPropsOverrides, AccordionOwnerState>;
     heading?: SlotProps<
-      NativeAccordionSlotProps & AccordionHeadingSlotPropsOverrides,
+      AccordionInnerSlotProps & AccordionHeadingSlotPropsOverrides,
       AccordionOwnerState
     >;
     transition?: SlotProps<
@@ -53,7 +60,7 @@ export interface AccordionSlotsAndSlotProps {
       AccordionOwnerState
     >;
     region?: SlotProps<
-      NativeAccordionSlotProps & AccordionRegionSlotPropsOverrides,
+      AccordionInnerSlotProps & AccordionRegionSlotPropsOverrides,
       AccordionOwnerState
     >;
   };
@@ -298,12 +305,12 @@ export interface AccordionSummarySlotsAndSlotProps {
       AccordionSummaryOwnerState
     >;
     content?: SlotProps<
-      NativeAccordionSlotProps<AccordionSummaryOwnerState> &
+      AccordionInnerSlotProps<AccordionSummaryOwnerState> &
         AccordionSummaryContentSlotPropsOverrides,
       AccordionSummaryOwnerState
     >;
     expandIconWrapper?: SlotProps<
-      NativeAccordionSlotProps<AccordionSummaryOwnerState> &
+      AccordionInnerSlotProps<AccordionSummaryOwnerState> &
         AccordionSummaryExpandIconWrapperSlotPropsOverrides,
       AccordionSummaryOwnerState
     >;

@@ -182,6 +182,80 @@ export const invalidSummaryDivRef = (
 export const summarySlotDivAlias = (
   <AccordionSummary slotProps={{ root: { component: 'div' } }}>Account</AccordionSummary>
 );
+const innerSlotRef = React.createRef<ViewInstance>();
+export const innerSlotDivAliases = (
+  <DeepAccordion
+    defaultExpanded
+    slotProps={{
+      heading: { as: 'div', ref: innerSlotRef },
+      region: (owner) => ({ component: 'div', testID: owner.expanded ? 'open' : 'closed' }),
+    }}
+  >
+    <DeepSummary
+      expandIcon="Expand"
+      slotProps={{
+        content: { as: 'div' },
+        expandIconWrapper: (owner) => ({
+          component: 'div',
+          testID: owner.expanded ? 'expanded-icon' : 'collapsed-icon',
+        }),
+      }}
+    >
+      Account
+    </DeepSummary>
+  </DeepAccordion>
+);
+export const innerSlotDivTheme = createTheme({
+  components: {
+    MuiAccordion: {
+      defaultProps: {
+        slotProps: { heading: { component: 'div', as: undefined }, region: { as: 'div' } },
+      },
+    },
+    MuiAccordionSummary: {
+      defaultProps: {
+        slotProps: { content: { component: 'div' }, expandIconWrapper: { as: 'div' } },
+      },
+    },
+  },
+});
+
+const InnerSlot = React.forwardRef<
+  ViewInstance,
+  { as?: React.ComponentType<any>; children?: React.ReactNode }
+>(function InnerSlot({ as: Terminal = View, children }, ref) {
+  return <Terminal ref={ref}>{children}</Terminal>;
+});
+export const replacementInnerSlotAliases = (
+  <DeepAccordion
+    slots={{ heading: InnerSlot, region: InnerSlot }}
+    slotProps={{ heading: { as: 'div' }, region: { component: 'div' } }}
+  >
+    <DeepSummary
+      slots={{ content: InnerSlot, expandIconWrapper: InnerSlot }}
+      slotProps={{ content: { component: 'div' }, expandIconWrapper: { as: 'div' } }}
+      expandIcon="Expand"
+    >
+      Account
+    </DeepSummary>
+  </DeepAccordion>
+);
+
+export const unsupportedHeadingTag = (
+  // @ts-expect-error The native alias is limited to div.
+  <DeepAccordion slotProps={{ heading: { as: 'h3' } }}>Account</DeepAccordion>
+);
+export const unsupportedContentTag = (
+  // @ts-expect-error The native alias is limited to div.
+  <DeepSummary slotProps={{ content: { component: 'span' } }}>Account</DeepSummary>
+);
+export const innerSlotBrowserRef = (
+  // @ts-expect-error A div alias still mounts a native View.
+  <DeepAccordion slotProps={{ region: { component: 'div', ref: browserRef } }}>
+    Account
+  </DeepAccordion>
+);
+
 export const unsupportedSummaryTag = (
   // @ts-expect-error Only the div compatibility alias maps to a native host.
   <DeepSummary component="span">Account</DeepSummary>

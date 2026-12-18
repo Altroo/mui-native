@@ -113,6 +113,7 @@ import type {
   AccordionSummaryOwnerState,
   AccordionSummaryRootSlotProps,
   NativeAccordionSlotProps,
+  AccordionInnerSlotProps,
   AccordionDetailsProps,
   AccordionActionsProps,
 } from './accordionTypes';
@@ -228,7 +229,7 @@ interface FrameProps {
   className?: string;
   slot?: string;
   ownerState: object;
-  resolved?: NativeAccordionSlotProps<any>;
+  resolved?: AccordionInnerSlotProps<any>;
   component?: React.ComponentType<any>;
   base?: SxProps;
   states?: string[];
@@ -274,7 +275,8 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
   const { root: scopeRoot, ref: scopeRef } = useNativeTextRootRef(ref);
   const nativeRef = useNativeStyleRef(scopeRoot, scopeRef);
   const styledSlot = !Component;
-  const selected = Component || component || as || View;
+  const terminal = component || as;
+  const selected = Component || terminal || View;
   const Element = typeof selected === 'string' ? View : selected;
   const Host = (Element === View ? NativeCssPeerView : Element) as React.ComponentType<any>;
   const cooperatingRoot = Element === Paper || nativeCooperatingRootTarget(Element) !== undefined;
@@ -403,7 +405,10 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
         ? {
             ownerState: owner,
             ...(Object.hasOwn(resolved, 'sx') ? { sx } : {}),
-            ...(component || Object.hasOwn(resolved, 'as') ? { as: component || as } : {}),
+            // Custom replacements receive a native component for the div alias.
+            ...(terminal || Object.hasOwn(resolved, 'as')
+              ? { as: terminal === 'div' ? View : terminal }
+              : {}),
           }
         : {})}
       style={viewStyle}

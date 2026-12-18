@@ -303,6 +303,86 @@ for (const slot of ['heading', 'region'] as const) {
   );
 }
 
+test.each(
+  (['heading', 'region', 'content', 'expandIconWrapper'] as const).flatMap((slot) =>
+    (['as', 'component'] as const).map((prop) => [slot, prop] as const),
+  ),
+)('%s uses a styled native View for the %s div alias', (slot, prop) => {
+  const isPanelSlot = slot === 'heading' || slot === 'region';
+  const slotProps = {
+    [slot]: { [prop]: 'div', id: 'aliased-slot-id', testID: 'aliased-slot', sx: { opacity: 0.66 } },
+  };
+  const theme = createTheme({
+    motion: { reducedMotion: 'always' },
+    components: {
+      MuiAccordion: { styleOverrides: { [slot]: { paddingLeft: 9 } } },
+      MuiAccordionSummary: { styleOverrides: { [slot]: { paddingLeft: 9 } } },
+    },
+  });
+  render(
+    <ThemeProvider theme={theme}>
+      <Accordion defaultExpanded slotProps={isPanelSlot ? slotProps : undefined}>
+        <AccordionSummary
+          expandIcon={slot === 'expandIconWrapper' ? 'Expand' : undefined}
+          slotProps={isPanelSlot ? undefined : slotProps}
+        >
+          Summary
+        </AccordionSummary>
+        <View />
+      </Accordion>
+    </ThemeProvider>,
+  );
+  const host = screen.getByTestId('aliased-slot');
+  expect(host.type).toBe('View');
+  expect(host.props.nativeID).toBe('aliased-slot-id');
+  expect(host).toHaveStyle({ opacity: 0.66, paddingLeft: 9 });
+});
+
+test.each(['as', 'component'] as const)(
+  'replacement slots receive the native View for the %s div alias',
+  (prop) => {
+    const Replacement = forwardRef<
+      ViewInstance,
+      Pick<NativeAccordionSlotProps, 'as' | 'children' | 'style' | 'testID'>
+    >(function Replacement({ as: Terminal, children, style, testID }, ref) {
+      expect(Terminal).toBe(View);
+      if (!Terminal) throw new Error('Expected a configured native terminal');
+      return (
+        <Terminal ref={ref} style={style} testID={testID}>
+          {children}
+        </Terminal>
+      );
+    });
+    render(
+      <Accordion
+        defaultExpanded
+        slots={{ heading: Replacement, region: Replacement }}
+        slotProps={{
+          heading: { [prop]: 'div', testID: 'replacement-heading', style: { marginLeft: 10 } },
+          region: { [prop]: 'div', testID: 'replacement-region' },
+        }}
+      >
+        <AccordionSummary
+          expandIcon="Expand"
+          slots={{ content: Replacement, expandIconWrapper: Replacement }}
+          slotProps={{
+            content: { [prop]: 'div', testID: 'replacement-content' },
+            expandIconWrapper: { [prop]: 'div', testID: 'replacement-icon' },
+          }}
+        >
+          Summary
+        </AccordionSummary>
+        <View />
+      </Accordion>,
+    );
+
+    expect(screen.getByTestId('replacement-heading')).toHaveStyle({ marginLeft: 10 });
+    expect(screen.getByTestId('replacement-region').type).toBe('View');
+    expect(screen.getByTestId('replacement-content')).toHaveTextContent('Summary');
+    expect(screen.getByTestId('replacement-icon')).toHaveTextContent('Expand');
+  },
+);
+
 test.each(reference.transitionClassContracts)(
   'Transition preserves original conditional class merge: $kind',
   ({ kind, reads: expectedReads, observed: expected }) => {
