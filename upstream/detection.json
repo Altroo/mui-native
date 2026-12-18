@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "lastSuccessfulCheck": "2026-12-17T22:51:41.363Z",
+  "lastSuccessfulCheck": "2026-12-18T13:58:08.936Z",
   "packages": {
     "@mui/material": {
       "latestDetected": "9.6.0",
@@ -578,7 +578,7 @@
       ]
     },
     "@mui/x-data-grid": {
-      "latestDetected": "9.19.0",
+      "latestDetected": "9.20.0",
       "observedVersions": [
         "9.15.0",
         "4.0.0",
@@ -844,11 +844,13 @@
         "9.17.0",
         "8.29.6",
         "9.18.0",
-        "9.19.0"
+        "9.19.0",
+        "8.29.7",
+        "9.20.0"
       ]
     },
     "@mui/x-date-pickers": {
-      "latestDetected": "9.19.0",
+      "latestDetected": "9.20.0",
       "observedVersions": [
         "9.15.0",
         "5.0.0",
@@ -1051,11 +1053,13 @@
         "9.17.0",
         "8.29.6",
         "9.18.0",
-        "9.19.0"
+        "9.19.0",
+        "8.29.7",
+        "9.20.0"
       ]
     },
     "@mui/x-charts": {
-      "latestDetected": "9.19.0",
+      "latestDetected": "9.20.0",
       "observedVersions": [
         "9.15.0",
         "6.18.0",
@@ -1190,11 +1194,13 @@
         "9.17.0",
         "9.18.0",
         "9.18.1",
-        "9.19.0"
+        "9.19.0",
+        "8.29.7",
+        "9.20.0"
       ]
     },
     "@mui/x-tree-view": {
-      "latestDetected": "9.19.0",
+      "latestDetected": "9.20.0",
       "observedVersions": [
         "9.15.0",
         "6.17.0",
@@ -1306,11 +1312,12 @@
         "9.16.0",
         "9.17.0",
         "9.18.0",
-        "9.19.0"
+        "9.19.0",
+        "9.20.0"
       ]
     },
     "@mui/x-scheduler": {
-      "latestDetected": "9.0.0-beta.17",
+      "latestDetected": "9.0.0-beta.18",
       "observedVersions": [
         "9.0.0-beta.13",
         "0.0.1",
@@ -1338,11 +1345,12 @@
         "9.0.0-beta.14",
         "9.0.0-beta.15",
         "9.0.0-beta.16",
-        "9.0.0-beta.17"
+        "9.0.0-beta.17",
+        "9.0.0-beta.18"
       ]
     },
     "@mui/x-chat": {
-      "latestDetected": "9.0.0-alpha.23",
+      "latestDetected": "9.0.0-alpha.24",
       "observedVersions": [
         "9.0.0-alpha.19",
         "0.0.1",
@@ -1366,7 +1374,8 @@
         "9.0.0-alpha.20",
         "9.0.0-alpha.21",
         "9.0.0-alpha.22",
-        "9.0.0-alpha.23"
+        "9.0.0-alpha.23",
+        "9.0.0-alpha.24"
       ]
     },
     "@mui/utils": {
