@@ -326,7 +326,7 @@ function Surface({
       baseStyle: {
         overflow: status === 'entered' ? 'visible' : 'hidden',
         flexDirection: horizontal ? 'row' : 'column',
-        direction: theme.direction,
+        direction: parent?.direction ?? theme.direction,
         [horizontal ? 'minWidth' : 'minHeight']:
           typeof collapsedSize === 'number' ? `${collapsedSize}px` : collapsedSize,
       },

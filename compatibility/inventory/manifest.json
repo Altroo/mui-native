@@ -10842,7 +10842,7 @@
       "packages/material/src/circularProgressTypes.ts": "14841acc8d12de820c1decc5ccf521b761de1b104cc0afc78f5212f7347aa5bb",
       "packages/material/src/className/index.ts": "707723d122f8bd1643d625c1391317ab88d8fce17886795e8db6190cc5f21d7d",
       "packages/material/src/classNameGenerator.ts": "e748766ada69c95eed2d1b7489078631f4b8dcf647576b6da822096355987888",
-      "packages/material/src/collapse.tsx": "9f912366c13ef5c8ea07f846033ecc610235c9eb13556d33774461637cc32ebf",
+      "packages/material/src/collapse.tsx": "ecb39f44f59b0c227b21462bfdba5a18c181f5b6c3332bcf36f7527a3f6979f7",
       "packages/material/src/Collapse/index.ts": "f57b5f58397613a9a8deecdc16bf2dbd654df03acd191422a989e556deca371a",
       "packages/material/src/collapseClasses.ts": "00180d83a375ae8e0bfa1429f7e22162232b278745fd12c8eb39253a4ae8308a",
       "packages/material/src/controlClasses.ts": "a7e36eee45231f85c4faff2e13ac5c1d609ac22f46dba6254588e0674d43aba2",
@@ -11231,7 +11231,7 @@
       "apiSnapshotSha256": "fa15edda870dcc80b940fa720270e8055811a7c7b2a46e845e02d99b6ec9db45",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "b2ad571acc97d3adeffe691889dbe2d86ebb8d195ce4e6eeb28bfaf6a5eb442a",
+      "nativeSourceSha256": "5635d0066bf91481ad205e9484d75e5bf273ec42a2cc89324d0ab3b86db6dfe3",
       "declarationFiles": 1288,
       "publishedImportPaths": 155,
       "resolvedRootExports": 1492,
@@ -11243,7 +11243,7 @@
       "syntaxReviewItems": 48,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/material.json",
-      "sha256": "57aa61e55b9d8e8159f685c1a2befe3ee9b402e1e52bb6d155195665f20d3a2a"
+      "sha256": "4fd80fa7746d8270f070fa9097a14dedab87f2a8cc21850890e123da4824c799"
     },
     {
       "package": "@mui/system",

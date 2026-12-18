@@ -2,6 +2,7 @@ import React, { forwardRef, useImperativeHandle, useRef, StrictMode } from 'reac
 import { Animated, StyleSheet, View, Text, type ViewInstance } from 'react-native';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import {
+  Box,
   Collapse,
   collapseClasses,
   getCollapseUtilityClass,
@@ -343,6 +344,27 @@ test('reduced motion changes stop an active layout animation without duplicate c
   expect(surface()).toHaveStyle({ height: 'auto' });
   tick(200);
   expect(entered).toHaveBeenCalledTimes(1);
+});
+
+test('uses the nearest direction while preserving the theme fallback and explicit style', () => {
+  render(
+    <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
+      <Collapse in testID="theme-direction">
+        <Text>Theme direction</Text>
+      </Collapse>
+      <Box sx={{ direction: 'ltr' }}>
+        <Collapse in testID="parent-direction">
+          <Text>Parent direction</Text>
+        </Collapse>
+        <Collapse in testID="inline-direction" style={{ direction: 'rtl' }}>
+          <Text>Inline direction</Text>
+        </Collapse>
+      </Box>
+    </ThemeProvider>,
+  );
+  expect(screen.getByTestId('theme-direction')).toHaveStyle({ direction: 'rtl' });
+  expect(screen.getByTestId('parent-direction')).toHaveStyle({ direction: 'ltr' });
+  expect(screen.getByTestId('inline-direction')).toHaveStyle({ direction: 'rtl' });
 });
 
 test('theme root/named styles, sx replacement and native styles preserve clear precedence', () => {

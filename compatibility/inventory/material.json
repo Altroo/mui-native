@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "b2ad571acc97d3adeffe691889dbe2d86ebb8d195ce4e6eeb28bfaf6a5eb442a",
+  "nativeSourceSha256": "5635d0066bf91481ad205e9484d75e5bf273ec42a2cc89324d0ab3b86db6dfe3",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {

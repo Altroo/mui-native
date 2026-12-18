@@ -1,5 +1,5 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
-import { forwardRef } from 'react';
+import { createRef, forwardRef, type ComponentRef } from 'react';
 import { Text, View, type ViewInstance } from 'react-native';
 import { render, cleanup } from '@testing-library/react-native';
 import {
@@ -8,8 +8,10 @@ import {
   Box,
   Paper,
   ThemeProvider,
+  Typography,
   createTheme,
 } from '@altroo/mui-native';
+import { useNativeTextContext } from '@altroo/mui-native-system';
 const theme = createTheme({ motion: { reducedMotion: 'always' } });
 afterEach(cleanup);
 const Plain = forwardRef<ViewInstance, Record<string, any>>(function Plain(props, ref) {
@@ -68,3 +70,54 @@ test('a root with no authored parent direction uses the native theme direction',
   expect(tree.getByTestId('panel')).toHaveStyle({ direction: 'rtl' });
   expect(tree.getByTestId('summary')).toHaveStyle({ direction: 'rtl' });
 });
+
+test.each([
+  ['default Paper', undefined],
+  ['forwarded Box', Box],
+] as const)(
+  'Accordion %s keeps its transition and body direction in sync on live changes',
+  (_name, component) => {
+    const transitionRef = createRef<ViewInstance>();
+    const bodyRef = createRef<ComponentRef<typeof Text>>();
+    function BodyDirection() {
+      const scope = useNativeTextContext();
+      return (
+        <Text ref={bodyRef} testID="body-direction">
+          {scope?.direction}
+        </Text>
+      );
+    }
+    const scene = (direction: 'ltr' | 'rtl') => (
+      <ThemeProvider theme={theme}>
+        <Box sx={{ direction }}>
+          <Accordion
+            component={component}
+            defaultExpanded
+            slotProps={{
+              transition: { slotProps: { root: { testID: 'transition', ref: transitionRef } } },
+            }}
+          >
+            <AccordionSummary>Summary</AccordionSummary>
+            <Typography testID="logical-paragraph" variant="inherit" sx={{ textAlign: 'start' }}>
+              Logical
+            </Typography>
+            <BodyDirection />
+          </Accordion>
+        </Box>
+      </ThemeProvider>
+    );
+    const tree = render(scene('ltr'));
+    const transitionHost = transitionRef.current;
+    const bodyHost = bodyRef.current;
+    expect(transitionHost).not.toBeNull();
+    expect(bodyHost).not.toBeNull();
+    for (const direction of ['ltr', 'rtl', 'ltr'] as const) {
+      tree.rerender(scene(direction));
+      expect(tree.getByTestId('transition')).toHaveStyle({ direction });
+      expect(tree.getByTestId('body-direction')).toHaveTextContent(direction);
+      expect(tree.getByTestId('logical-paragraph')).toHaveStyle({ textAlign: 'left' });
+      expect(transitionRef.current).toBe(transitionHost);
+      expect(bodyRef.current).toBe(bodyHost);
+    }
+  },
+);
