@@ -49,6 +49,7 @@ import {
   nativeStyleCacheRegistry,
   defaultNativeStyleCache,
   type NativeStyleCache,
+  type NativeCssInsertion,
 } from './nativeStyleCache';
 import { nativePreprocessedCss } from './nativeStyledPreprocessing';
 import { retainNativeStyleEvaluation } from './nativeStyleEvaluation';
@@ -95,6 +96,11 @@ export interface NativeStyleTarget {
   readonly lastChild?: boolean | undefined;
   readonly firstOfType?: boolean | undefined;
   readonly lastOfType?: boolean | undefined;
+  /** @internal Accepted source classes on a participating physical host. */
+  readonly sourceClasses?: readonly {
+    cacheKey: string;
+    css: string;
+  }[];
 }
 export type { NativePreparedStyle } from './nativeStyledMetadata';
 export type StyleContext = NativeTextContext & {
@@ -619,7 +625,47 @@ function bindStructure<T extends SelectorContext>(context: T, read: StructuralRe
   return context;
 }
 
-function collectRules(nodes: readonly PreparedNode[], context: SelectorContext): StyleRule[] {
+type StructuralPredicate = NonNullable<
+  ReturnType<typeof parseSelectors>
+>[number]['predicates'][number];
+type SelectorCompound = {
+  classes: readonly string[];
+  predicates?: readonly StructuralPredicate[];
+  tag?: string;
+  owner?: true;
+};
+const structuralPredicateKeys = {
+  'last-child': 'lastChild',
+  'first-of-type': 'firstOfType',
+  'last-of-type': 'lastOfType',
+} as const;
+const sourceCompound: SelectorCompound = { classes: [], owner: true };
+const repeatedSelectorNodes = new WeakMap<readonly PreparedNode[], boolean>();
+function hasRepeatedSelector(nodes: readonly PreparedNode[]): boolean {
+  const known = repeatedSelectorNodes.get(nodes);
+  if (known !== undefined) return known;
+  const repeated = nodes.some((node) => {
+    for (const [key, branches] of node.conditions ?? []) {
+      if (branches && (key.includes('&&') || hasRepeatedSelector(branches))) return true;
+    }
+    return false;
+  });
+  repeatedSelectorNodes.set(nodes, repeated);
+  return repeated;
+}
+function joinSelectorCompounds(left: SelectorCompound, right: SelectorCompound): SelectorCompound {
+  return {
+    ...left,
+    ...right,
+    classes: [...left.classes, ...right.classes],
+    predicates: [...(left.predicates ?? []), ...(right.predicates ?? [])],
+  };
+}
+function collectRules(
+  nodes: readonly PreparedNode[],
+  context: SelectorContext,
+  owner?: NativeCssInsertion,
+): StyleRule[] {
   // Physical path embeddings discover matches in a different order from CSS.
   // Keep each prepared occurrence once, with its greatest matched specificity,
   // then restore declaration order before the stable cascade sort.
@@ -629,6 +675,57 @@ function collectRules(nodes: readonly PreparedNode[], context: SelectorContext):
     ...(context.classes ?? []),
     ...(context.states ?? []).map((state) => `Mui-${state}`),
   ];
+  const tracesNesting = hasRepeatedSelector(nodes);
+  const hasPredicates = (
+    target: Pick<SelectorContext, StructuralKey> | undefined,
+    predicates: readonly StructuralPredicate[],
+  ) => predicates.every((predicate) => target?.[structuralPredicateKeys[predicate]] === true);
+  const matchesCompound = (compound: SelectorCompound, target: NativeStyleTarget) =>
+    (!compound.tag || compound.tag === target.tag) &&
+    (!compound.owner ||
+      (owner !== undefined &&
+        target.sourceClasses?.some(
+          (source) => source.cacheKey === owner.cache.key && source.css === owner.css,
+        ))) &&
+    compound.classes.every((name) => target.classes.includes(name)) &&
+    (!compound.predicates || hasPredicates(target, compound.predicates));
+  const matchesSelf = (
+    selector: NonNullable<ReturnType<typeof parseSelectors>>[number],
+    index: number,
+    descendant: boolean,
+  ) => {
+    const available = path
+      ? index < 0
+        ? root
+        : path[index].classes
+      : descendant
+        ? [
+            ...(context.descendantClasses ?? []),
+            ...(context.states ?? []).map((state) => `Mui-${state}`),
+          ]
+        : root;
+    const target = path ? (index >= 0 ? path[index] : context) : descendant ? undefined : context;
+    return (
+      selector.self.every((name) => available.includes(name)) &&
+      hasPredicates(target, selector.predicates)
+    );
+  };
+  const advance = (positions: number[], atoms: readonly SelectorCompound[]) => {
+    for (const atom of atoms) {
+      positions = positions.flatMap((previous) =>
+        path!.flatMap((target, index) =>
+          index > previous &&
+          // A pseudo-element belongs to its selected host. Unlike a
+          // descendant element, it cannot jump over another root.
+          (atom.tag !== '::before' || index === previous + 1) &&
+          matchesCompound(atom, target)
+            ? [index]
+            : [],
+        ),
+      );
+    }
+    return positions;
+  };
   const collect = (
     nodes: readonly PreparedNode[],
     specificity: number,
@@ -636,6 +733,7 @@ function collectRules(nodes: readonly PreparedNode[], context: SelectorContext):
     position = -1,
     descendant = false,
     parentOrder: readonly number[] = [],
+    parentSelector?: readonly SelectorCompound[],
   ) => {
     for (const [nodeIndex, node] of nodes.entries()) {
       const order = [...parentOrder, nodeIndex];
@@ -665,79 +763,50 @@ function collectRules(nodes: readonly PreparedNode[], context: SelectorContext):
       for (const [key, branches] of node.conditions ?? []) {
         const branchOrder = [...order, conditionIndex++];
         if (!branches) continue;
+        const traceBranch = parentSelector !== undefined && hasRepeatedSelector(branches);
         if (key.startsWith('@media')) {
           if (matchesMedia(key, context.width ?? 0))
-            collect(branches, specificity, typeSpecificity, position, descendant, branchOrder);
+            collect(
+              branches,
+              specificity,
+              typeSpecificity,
+              position,
+              descendant,
+              branchOrder,
+              traceBranch ? parentSelector : undefined,
+            );
           continue;
         }
         const selectors = parseSelectors(key);
         if (!selectors) continue;
-        // One declaration can match several selector-list branches or physical
-        // paths. Its greatest matching specificity applies exactly once.
         const matches = new Map<number, { classes: number; tags: number }>();
         for (const selector of selectors) {
-          const available = path
-            ? position < 0
-              ? root
-              : path[position].classes
-            : [
-                ...(descendant ? (context.descendantClasses ?? []) : (context.classes ?? [])),
-                ...(context.states ?? []).map((state) => `Mui-${state}`),
-              ];
-          if (!selector.self.every((name) => available.includes(name))) continue;
-          // A pseudo-class contributes class specificity. Never infer an absent
-          // structural fact from authored React children or a default boolean.
-          const target = path
-            ? position >= 0
-              ? path[position]
-              : context
-            : descendant
-              ? undefined
-              : context;
-          const predicateKeys = {
-            'last-child': 'lastChild',
-            'first-of-type': 'firstOfType',
-            'last-of-type': 'lastOfType',
-          } as const;
+          let positions = [position];
           if (
-            !selector.predicates.every((predicate) => target?.[predicateKeys[predicate]] === true)
+            selector.repetitions > 1 &&
+            parentSelector?.some((compound) => compound.tag === '::before')
           )
             continue;
-          const selfSpecificity = selector.self.length + selector.predicates.length;
-          if (path) {
-            let positions = [position];
-            for (const atom of selector.atoms) {
-              positions = positions.flatMap((previous) =>
-                path.flatMap((target, index) =>
-                  index > previous &&
-                  // A pseudo-element belongs to its selected host. Unlike a
-                  // descendant element, it cannot jump over another root.
-                  (atom.tag !== '::before' || index === previous + 1) &&
-                  (!atom.tag || atom.tag === target.tag) &&
-                  atom.classes.every((name) => target.classes.includes(name))
-                    ? [index]
-                    : [],
-                ),
+          if (selector.repetitions > 1 && parentSelector && parentSelector.length > 1) {
+            // Stylis joins the last and first compounds at each repetition.
+            // A repeated owning class needs its accepted identity on that host.
+            if (!path || !owner) continue;
+            for (let i = 1; i < selector.repetitions && positions.length; i++) {
+              positions = advance(
+                positions.filter((index) => matchesCompound(parentSelector[0], path[index])),
+                parentSelector.slice(1),
               );
             }
-            for (const index of positions) {
-              const value = {
-                classes:
-                  selfSpecificity +
-                  selector.atoms.reduce((sum, atom) => sum + atom.classes.length, 0),
-                tags: selector.atoms.filter((atom) => atom.tag).length,
-              };
-              const old = matches.get(index);
-              if (
-                !old ||
-                value.classes > old.classes ||
-                (value.classes === old.classes && value.tags > old.tags)
-              )
-                matches.set(index, value);
-            }
+          }
+          if (positions.length === 1) {
+            if (!matchesSelf(selector, positions[0], descendant)) continue;
           } else {
-            // Preserve the existing slot/single-class descendant contract for
-            // nonparticipating components. Physical chains opt in explicitly.
+            positions = positions.filter((index) => matchesSelf(selector, index, descendant));
+            if (!positions.length) continue;
+          }
+          if (path) positions = advance(positions, selector.atoms);
+          else {
+            // Nonparticipating components retain their finite single-class slot contract.
             if (selector.atoms.length > 1 || selector.atoms.some((atom) => atom.tag)) continue;
             const atom = selector.atoms[0];
             if (
@@ -747,20 +816,53 @@ function collectRules(nodes: readonly PreparedNode[], context: SelectorContext):
               )
             )
               continue;
-            const index = atom ? 0 : position;
-            const value = {
-              classes: selfSpecificity + (atom?.classes.length ?? 0),
-              tags: 0,
-            };
-            const old = matches.get(index);
-            if (!old || value.classes > old.classes) matches.set(index, value);
+            positions = atom ? [0] : positions;
+          }
+          if (!positions.length) continue;
+          // The original owning class is the implicit baseline for a native
+          // rule. Each extra copy contributes it and the entire parent selector.
+          const classes =
+            (specificity + 1) * selector.repetitions -
+            1 +
+            selector.self.length +
+            selector.predicates.length +
+            selector.atoms.reduce((sum, atom) => sum + atom.classes.length, 0);
+          const tags =
+            typeSpecificity * selector.repetitions +
+            selector.atoms.filter((atom) => atom.tag).length;
+          if (traceBranch) {
+            const next = [...parentSelector];
+            if (parentSelector.length > 1) {
+              for (let i = 1; i < selector.repetitions; i++) {
+                next[next.length - 1] = joinSelectorCompounds(
+                  next[next.length - 1],
+                  parentSelector[0],
+                );
+                next.push(...parentSelector.slice(1));
+              }
+            }
+            next[next.length - 1] = joinSelectorCompounds(next[next.length - 1], {
+              classes: selector.self,
+              predicates: selector.predicates,
+            });
+            next.push(...selector.atoms);
+            // Distinct selector-list branches may end on the same host but
+            // match differently when a deeper selector repeats their prefix.
+            for (const index of new Set(positions))
+              collect(branches, classes, tags, index, descendant || index >= 0, branchOrder, next);
+          } else {
+            for (const index of positions) {
+              const old = matches.get(index);
+              if (!old || classes > old.classes || (classes === old.classes && tags > old.tags))
+                matches.set(index, { classes, tags });
+            }
           }
         }
         for (const [index, match] of matches)
           collect(
             branches,
-            specificity + match.classes,
-            typeSpecificity + match.tags,
+            match.classes,
+            match.tags,
             index,
             descendant || index >= 0,
             branchOrder,
@@ -768,7 +870,7 @@ function collectRules(nodes: readonly PreparedNode[], context: SelectorContext):
       }
     }
   };
-  collect(nodes, 0, 0);
+  collect(nodes, 0, 0, -1, false, [], tracesNesting ? [sourceCompound] : undefined);
   return [...rules.values()]
     .sort((a, b) => {
       for (let index = 0; index < Math.min(a.order.length, b.order.length); index++) {
@@ -1513,10 +1615,12 @@ function collectSheets(sheets: readonly PreparedSheet[]): StyleRule[] {
           ? nativeStyleCacheRegistry.committedOrder(sheet.emissionProgramme.insertion)
           : nativeStyleCacheRegistry.order(sheet.emissionProgramme.insertion));
       if (sheet.emissionForeign && !order) return [];
-      return collectRules(sheet.nodes, sheet.context).map((rule) => ({
-        ...rule,
-        ...(order ? { cssOrder: [...order, sheet.emissionPosition ?? 0] as const } : {}),
-      }));
+      return collectRules(sheet.nodes, sheet.context, sheet.emissionProgramme?.insertion).map(
+        (rule) => ({
+          ...rule,
+          ...(order ? { cssOrder: [...order, sheet.emissionPosition ?? 0] as const } : {}),
+        }),
+      );
     });
   } finally {
     // Retained wrappers/ancestors rebind to their current owner before reuse.

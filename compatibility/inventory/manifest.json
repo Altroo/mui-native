@@ -10799,7 +10799,7 @@
       "packages/material/src/ButtonBase/index.ts": "cfaf4326e3c92e22a8d771dd0f6505ec13885301ed677371205f4fd23cc6c5a3",
       "packages/material/src/buttonBaseClasses.ts": "48730de5b7bbb4c7a12b3f2052a2ff443a33b3c8842a5854dcc7589313136a7a",
       "packages/material/src/buttonClasses.ts": "1baee169b6df93ab1b8796587a9872f112e8f9d9b7973498cfcbb1031230743f",
-      "packages/material/src/buttonGroup.tsx": "b275f2c6a4f5432e6f6e7bb24370b050b4b9c1363109ef8309a54f3dc58efdaf",
+      "packages/material/src/buttonGroup.tsx": "256455d22a1c8d6dfee1c6c7e246e176dfe29a1e98b05433c966e24c2674c39c",
       "packages/material/src/ButtonGroup/ButtonGroupButtonContext/index.ts": "52f013bde2558f32f64b90ef71e3c8880c8657630fc6623ef6eb2bfdf9f01df5",
       "packages/material/src/ButtonGroup/buttonGroupClasses/index.ts": "1795b670fbf200b19c86dc64efb812fbf97bd4c77114d101fa1d4d696d627be4",
       "packages/material/src/ButtonGroup/ButtonGroupContext/index.ts": "9c1f9a707a6eaa0d8f38f9053ca5c7c6d4aa5e2caec46189e0e2e9e8c2324856",
@@ -10959,7 +10959,7 @@
       "packages/material/src/NativeSelect/NativeSelectInput/index.ts": "a6373f7fec73015f955530fad3a5be80e6312c920a72b26618877ae36f71c6a5",
       "packages/material/src/nativeSelectionModel.tsx": "8d321eaec2d0f4193f6be98f0605e2e427659446570b1145a6f14b1fb463eb78",
       "packages/material/src/nativeStyleAncestry.ts": "cca3186036fedfe4d58225b8c0752ba922b3feebf32f52b6accc14d39e78ac9b",
-      "packages/material/src/nativeStyleScope.tsx": "e0434b3698fab44a61c36457b85f822fc624710efce416c5c6065dc934ee0b36",
+      "packages/material/src/nativeStyleScope.tsx": "d62360f119ed2a77c174c6fe27a8a171e839d67f806a8757475d5a818ec59e45",
       "packages/material/src/nativeSvgChildren.tsx": "692f95bd935182f7af541521d36f5bf6c8c3bbd47914131a1db763fb6abcb4be",
       "packages/material/src/NativeTransition.tsx": "a4769a904b537587c21a1c3cdfe728b8c2646c6e2af8e4279c19f0b180647675",
       "packages/material/src/NativeTransitionSurface.tsx": "8b6ec86f054fb7702a3439da34bed48a9fdfba80985c6ae9fac2aac27a445391",
@@ -11120,7 +11120,7 @@
       "packages/system/src/nativeStyledPreprocessing.ts": "e83a867388ff64926e65646b487ea736f2efd86c00b68a2dcb111bee68b4d26d",
       "packages/system/src/nativeStyleEvaluation.ts": "2823af046d74c9e0a7afac465e2fd2a3641d05f07dd0034d9709c0ea2cd4c5bb",
       "packages/system/src/nativeText.ts": "5ba68496b645922f86956264fb65e67e357d7dbe491ba14e667d0c70b8f182aa",
-      "packages/system/src/nativeTextConditions.ts": "52575bd14d4e5c08ea74af626e9c932dfb223a6f2540cfdb7d005df19a1b6189",
+      "packages/system/src/nativeTextConditions.ts": "a4490a98b0ccfb0b136f15713472e3a600b5223afba5321dca66e22dc0eb8750",
       "packages/system/src/nativeTextInputProvenance.ts": "4d2e2822b8ce042892e6eb683b1113a24db40fb96042e244d754a039bca86541",
       "packages/system/src/nativeTextProvenance.ts": "23a1076504d3bd52ed7ebcf6b908ad8826b5b2e88800e4bfae5e3047cd0bb079",
       "packages/system/src/nativeTextRegistry.ts": "4458f4282db7a0d17441341f1e2b399d07d23512c056a7087eacfb44c2a44a9b",
@@ -11128,7 +11128,7 @@
       "packages/system/src/RtlProvider/index.tsx": "b69eb42a9148e815c75cb9c53d7d233ac80c2bef973cde0bd1d4f690fa8cbc62",
       "packages/system/src/shadows.ts": "751cd8b990283474116b276d0bd2abab5f4cd1987ef076105832e01cd03405e0",
       "packages/system/src/spacing.ts": "e4751abd448354e69a065d9115834b7a2de9e7bf183c99b63785e623fd611b31",
-      "packages/system/src/sx.ts": "4b3691b430578dde4f5abf385f9fa2d1ea717d2bcc9d396858b4c971a2c110b8",
+      "packages/system/src/sx.ts": "bd4a21b1264ba8e676c9b5ab9f23306b64f3e66287c4d0c626c094a461a0880b",
       "packages/system/src/textDecoration.ts": "b066c00d64f050d91f39884842a1f7aa917889440fb86ef430095ce842796ed2",
       "packages/system/src/textScope.tsx": "9819a096b6fbd52f20d9e9f78cef98c3f55f8d23092e42cbfc9ccba9a02c7f7f",
       "packages/system/src/theme.ts": "b3a7c59a2adcc723d222d0d000b69544065348c1fa49661fadb5662dcaf644a9",
@@ -11233,7 +11233,7 @@
       "apiSnapshotSha256": "fa15edda870dcc80b940fa720270e8055811a7c7b2a46e845e02d99b6ec9db45",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "e2c6f54478403895dcd66a49fb41106da6696e2e2157cd83223b75ee9fac5149",
+      "nativeSourceSha256": "2d566328632840ed1cabaa7eb737ddabd667cc5c09f300c2d710344081a7267c",
       "declarationFiles": 1288,
       "publishedImportPaths": 155,
       "resolvedRootExports": 1492,
@@ -11245,7 +11245,7 @@
       "syntaxReviewItems": 48,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/material.json",
-      "sha256": "9cc8c329d53ac0e6fdcb243f7532507305ba598fd19f02f783cae77e87fd47a8"
+      "sha256": "fcb57ac8aaaf0fc3625890e30c835a69f7d19860391222fb1f3f3a62c5d34173"
     },
     {
       "package": "@mui/system",
@@ -11255,7 +11255,7 @@
       "apiSnapshotSha256": "3739a4fef1dae2ca74073b07576787171d6c26bedcfd6f057e622dc312014f02",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "ee19c6860be8b031f759484a62c576ccc463055cb88594d362f53a3e3ef8ad90",
+      "nativeSourceSha256": "0b2e9dd0025c1d1b04ee306f38fb6f068188436fe2e67a5ac8dfe8a2274344f7",
       "declarationFiles": 226,
       "publishedImportPaths": 42,
       "resolvedRootExports": 267,
@@ -11267,7 +11267,7 @@
       "syntaxReviewItems": 12,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/system.json",
-      "sha256": "da1cd77a11684267eec208241533386abf66c446bdeb39ba2a4784399a058338"
+      "sha256": "952ba54613223534b1628b9b570e5868dce591a8f88bac8f78607f215244a6b2"
     },
     {
       "package": "@mui/icons-material",

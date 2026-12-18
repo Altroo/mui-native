@@ -121,14 +121,15 @@ export function NativeStyleScope({ root, theme, classes, prepared, children }: S
   )
     current.current = { theme, classes, prepared, structure };
   const value = current.current;
-  const own = useMemo<NativeButtonGroupRule>(
-    () => ({
+  const own = useMemo<NativeButtonGroupRule>(() => {
+    const sourceClasses = nativeCssClassIdentities(value.prepared);
+    return {
       get element() {
         return root.current;
       },
-      selector: { classes: value.classes, ...value.structure },
+      selector: { classes: value.classes, ...value.structure, sourceClasses },
       scopeDepth: inherited.length,
-      sourceClasses: nativeCssClassIdentities(value.prepared),
+      sourceClasses,
       prepared: value.prepared,
       cascade(target, path) {
         return {
@@ -144,9 +145,8 @@ export function NativeStyleScope({ root, theme, classes, prepared, children }: S
           },
         };
       },
-    }),
-    [root, value, inherited.length],
-  );
+    };
+  }, [root, value, inherited.length]);
   const committed = useRef(own);
   const registered = useMemo<NativeButtonGroupRule>(
     () => ({

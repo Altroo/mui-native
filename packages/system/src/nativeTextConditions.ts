@@ -46,13 +46,13 @@ function parseSelectors(key: string) {
     );
     const [head, ...parts] = normalized.split(/\s+/);
     const match = head.match(
-      /^&((?:\.[a-zA-Z_][a-zA-Z0-9_-]*)*)((?::(?:last-child|first-of-type|last-of-type))*)(::?before)?$/,
+      /^(&+)((?:\.[a-zA-Z_][a-zA-Z0-9_-]*)*)((?::(?:last-child|first-of-type|last-of-type))*)(::?before)?$/,
     );
     if (!match) return undefined;
-    if (match[3] && parts.length) return undefined;
+    if (match[4] && parts.length) return undefined;
     // The library paints this finite ornament as a noninteractive native View.
     // It is a pseudo target, never another source element or a root declaration.
-    const atoms: SelectorAtom[] = match[3] ? [{ classes: [], tag: '::before' }] : [];
+    const atoms: SelectorAtom[] = match[4] ? [{ classes: [], tag: '::before' }] : [];
     for (const part of parts) {
       const descendant = part.match(/^(svg)?((?:\.[a-zA-Z_][a-zA-Z0-9_-]*)*)$/);
       if (!descendant || (!descendant[1] && !descendant[2])) return undefined;
@@ -62,13 +62,15 @@ function parseSelectors(key: string) {
       });
     }
     return {
-      self: match[1].split('.').slice(1),
-      predicates: match[2].split(':').filter(Boolean) as StructuralPredicate[],
+      repetitions: match[1].length,
+      self: match[2].split('.').slice(1),
+      predicates: match[3].split(':').filter(Boolean) as StructuralPredicate[],
       atoms,
     };
   });
   return parsed.every(Boolean)
     ? (parsed as {
+        repetitions: number;
         self: string[];
         predicates: StructuralPredicate[];
         atoms: SelectorAtom[];

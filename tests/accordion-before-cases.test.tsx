@@ -223,3 +223,19 @@ test('separator projection preserves evaluations for an unprepared ancestor', ()
   ]);
   expect(source).toHaveBeenCalledTimes(16);
 });
+
+test('separator paint keeps repeated root specificity with a native positional fact', () => {
+  const selector = { classes: [marker, 'MuiAccordion-root'] };
+  const prepared = prepare(
+    {
+      '&::before': { opacity: 1 },
+      '&&:first-of-type::before': { opacity: 0.2 },
+      '&:first-of-type::before': { opacity: 0.8 },
+    },
+    selector,
+  );
+  const cases = accordionBeforeCases(theme, [rule(prepared, selector)], {}, marker, true);
+  expect(cases.map(({ opacity }) => opacity)).toEqual([
+    1, 1, 0.2, 0.2, 1, 1, 0.2, 0.2, 1, 1, 0.2, 0.2, 1, 1, 0.2, 0.2,
+  ]);
+});

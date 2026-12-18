@@ -28,6 +28,7 @@ import {
   rebaseNativeComponentStyle,
   refreshNativeStyle,
   NativeCssInsertionScope,
+  nativeCssClassIdentities,
   useNativeStyleCache,
   useNativeStyleCacheRevision,
 } from '@altroo/mui-native-system/internal/prepared-style';
@@ -313,12 +314,18 @@ export const ButtonGroup = forwardRef<ViewInstance, ButtonGroupProps>(
             ),
       [cascadeBase, common, resolved.prepared, theme],
     );
-    const ownRule = useMemo<NativeButtonGroupRule>(
-      () => ({
+    const ownRule = useMemo<NativeButtonGroupRule>(() => {
+      let sourceClasses: ReturnType<typeof nativeCssClassIdentities> | undefined;
+      return {
         get element() {
           return groupRoot.current;
         },
-        selector: { classes: rootClass.split(/\s+/).filter(Boolean) },
+        selector: {
+          classes: rootClass.split(/\s+/).filter(Boolean),
+          get sourceClasses() {
+            return (sourceClasses ??= nativeCssClassIdentities(prepared));
+          },
+        },
         prepared,
         cascade: (classes, path) => ({
           theme,
@@ -334,9 +341,8 @@ export const ButtonGroup = forwardRef<ViewInstance, ButtonGroupProps>(
             descendantOnly: true,
           },
         }),
-      }),
-      [theme, owner, sx, common, cascadeBase, prepared],
-    );
+      };
+    }, [theme, owner, sx, common, cascadeBase, prepared, rootClass]);
     const committedRule = useRef(ownRule);
     const registryRule = useMemo<NativeButtonGroupRule>(
       () => ({

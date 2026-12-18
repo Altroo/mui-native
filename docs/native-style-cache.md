@@ -48,6 +48,8 @@ Class registration and stylesheet insertion have separate lifetimes, matching th
 
 Native `style` values and state callbacks remain the final authored native layer. A host press or hover selects retained CSS conditions without injecting host state into the enclosing component's genuine `ownerState`. Source callbacks still refresh when their genuine inputs, theme or applicable source defaults change.
 
+Participating roots support repeated leading `&` within the native selector grammar. For example, `&&` doubles the enclosing selector's specificity. When that enclosing selector contains descendants, a repeated owning class must also match the accepted cache key and CSS body on the descendant where the selector joins. A host that changes its accepted class can lose the match while retaining its native identity.
+
 ## Validation and limits
 
 The maintained [original reference](../tests/fixtures/mui-button-group-cache-9.5.0.json) records fifteen original-browser cache sequences and seventeen class-registration/forwarding cases. These cover standalone warm-up, reset, separate caches, theme replacement, StrictMode, suspended registration, multiple foreign classes, a later focus render, and the original `as` forwarding rules. The [reference runner](../scripts/reference/button-group-cache.mjs) checks the pinned MIT source archives and supporting dependencies before recording results. Native renderer regressions cover cache lifetime, source callback retention, discarded renders, authored styles and competing cache blocks.

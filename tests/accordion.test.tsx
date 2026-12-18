@@ -1416,3 +1416,60 @@ test('theme focus styling replaces the default Summary focus background', async 
   expect(StyleSheet.flatten(model.native().style).backgroundColor).toBe(background);
   await act(async () => model.tree!.unmount());
 });
+
+test('an Accordion repeated self selector keeps its extra specificity', () => {
+  render(
+    tree({
+      testID: 'accordion-repeated-self',
+      sx: {
+        '&&': { backgroundColor: '#1565c0' },
+        '&': { backgroundColor: '#c62828' },
+      },
+    }),
+  );
+  expect(screen.getByTestId('accordion-repeated-self')).toHaveStyle({ backgroundColor: '#1565c0' });
+});
+
+test('an Accordion repeated root also gives descendant slot CSS its extra specificity', () => {
+  render(
+    tree({
+      sx: {
+        '&& .MuiAccordionSummary-root': { backgroundColor: '#1565c0' },
+        '& .MuiAccordionSummary-root': { backgroundColor: '#c62828' },
+      },
+    }),
+  );
+  expect(screen.getByTestId('summary')).toHaveStyle({ backgroundColor: '#1565c0' });
+});
+
+test('a repeated Accordion descendant selector follows accepted source-class identity', () => {
+  const style = {
+    '& .repeat-panel-child': {
+      backgroundColor: '#c62828',
+      '&&': { backgroundColor: '#1565c0' },
+    },
+  };
+  const scene = (sharesClass: boolean) => (
+    <ThemeProvider theme={theme}>
+      <Accordion expanded sx={style}>
+        <AccordionSummary>Outer</AccordionSummary>
+        <AccordionDetails>
+          <Accordion
+            expanded
+            className="repeat-panel-child"
+            sx={sharesClass ? style : { ...style, paddingTop: '3px' }}
+          >
+            <AccordionSummary>Inner</AccordionSummary>
+            <AccordionDetails>
+              <Box testID="repeated-descendant" className="repeat-panel-child" />
+            </AccordionDetails>
+          </Accordion>
+        </AccordionDetails>
+      </Accordion>
+    </ThemeProvider>
+  );
+  const { rerender } = render(scene(true));
+  expect(screen.getByTestId('repeated-descendant')).toHaveStyle({ backgroundColor: '#1565c0' });
+  rerender(scene(false));
+  expect(screen.getByTestId('repeated-descendant')).toHaveStyle({ backgroundColor: '#c62828' });
+});
