@@ -958,3 +958,45 @@ test('mixed shadow cases never overwrite a native-owned ordinary color', () => {
   expect(packet().cases[0]).toEqual([processColor('blue'), [3, 4], 0]);
   expect(packet().cases[2]).toEqual([red, [7, 5], 1]);
 });
+
+test('retained Accordion text banks use ordinary values only for the cases that change direction', () => {
+  const tree = render(
+    <ThemeProvider theme={theme}>
+      <Accordion
+        component={Opaque}
+        testID="direction-isolation"
+        sx={{
+          color: 'green',
+          direction: 'ltr',
+          minHeight: 48,
+          textShadow: '2px 2px 0 green',
+          '&:last-child': { color: 'blue', minHeight: 72, textShadow: '3px 3px 0 blue' },
+          '&:first-of-type': {
+            color: 'red',
+            direction: 'rtl',
+            minHeight: 110,
+            textShadow: '6px 6px 0 red',
+          },
+        }}
+      >
+        <AccordionSummary>
+          <Typography testID="direction-isolation-glyph" variant="inherit">
+            Glyph
+          </Typography>
+        </AccordionSummary>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  const root = tree.getByTestId('direction-isolation').props.ownedProgramme;
+  const colors = [processColor('green'), processColor('blue')];
+  expect(root.cases.map((value: { minHeight: number }) => value.minHeight)).toEqual([
+    48, 72, 48, 48, 48, 72, 48, 48,
+  ]);
+  expect(root.textColors.colors).toEqual([0, 1, 0, 0, 0, 1, 0, 0].map((color) => colors[color]));
+  const shadow = tree.getByTestId('direction-isolation-glyph').findByType('ColorMarker' as never)
+    .props.shadowProgramme;
+  expect(shadow.ordinary).toEqual([colors[0], [2, 2], 0]);
+  expect(shadow.cases).toEqual(
+    [0, 1, 0, 0, 0, 1, 0, 0].map((color) => [colors[color], [2 + color, 2 + color], 0]),
+  );
+});

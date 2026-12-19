@@ -238,7 +238,7 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
     ordinaryCase = { facts, result: { ...ordinary, observedFacts } };
     evaluated.push(ordinaryCase);
   }
-  const cases = Array.from({ length: 8 }, (_, facts) => {
+  const physicalCases = Array.from({ length: 8 }, (_, facts) => {
     // If the consulted facts agree, the same prepared rules match. Retain
     // all eight native indices while sharing their equivalent evaluations.
     // A prior case can change cache order through a diagnostic handler.
@@ -252,11 +252,23 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
     evaluated.push({ facts, result });
     return result;
   });
+
+  // Live direction still belongs to the ordinary text and layout update.
+  // Keep the other selector cases eligible, including their text banks.
+  const changesDirection = (result: typeof ordinary) =>
+    result.text.direction !== ordinary.text.direction;
+  const hasDirectionChange = evaluated.some(({ result }) => changesDirection(result));
+  const cases = hasDirectionChange
+    ? physicalCases.map((result) => (changesDirection(result) ? ordinary : result))
+    : physicalCases;
+  const retained = hasDirectionChange
+    ? Array.from(new Set(cases), (result) => ({ result }))
+    : evaluated;
   let differentMetrics = false;
   if (supportsNativeTextMetrics) {
     const ordinaryStyles = onlyMetrics(ordinary.text.style);
     const ordinaryMetrics = onlyMetrics(ordinary.text.metrics);
-    differentMetrics = evaluated.some(
+    differentMetrics = retained.some(
       ({ result }) =>
         !sameFacet(ordinaryStyles, onlyMetrics(result.text.style)) ||
         !sameFacet(ordinaryMetrics, onlyMetrics(result.text.metrics)),
@@ -296,7 +308,7 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
   const parentFonts = nativeFontBinding(input.parent);
   const differentFonts =
     supportsNativeTextFonts &&
-    evaluated.some(({ result }) =>
+    retained.some(({ result }) =>
       nativeTextTransportKeys.some(
         (key) =>
           !Object.is(ordinary.text.style[key], result.text.style[key]) ||
@@ -331,7 +343,7 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
   const needsDecorationSource =
     supportsNativeStructuralTextDecoration &&
     !parentColor &&
-    evaluated.some(({ result }) => {
+    retained.some(({ result }) => {
       const plan = nativeCssDecorationPlan(result.metricInput.presentation);
       return !!plan && Object.keys(plan.declarations).length > 0;
     });
@@ -354,7 +366,7 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
   const ordinaryShadowUsesForeground = inheritsForegroundShadow(ownOrdinaryShadowColor);
   const usesCurrentColorShadow =
     ordinaryShadowUsesForeground ||
-    evaluated.some(({ result }) => inheritsForegroundShadow(result.text.style.textShadowColor));
+    retained.some(({ result }) => inheritsForegroundShadow(result.text.style.textShadowColor));
   const allowCurrentColorShadow =
     usesCurrentColorShadow &&
     supportsNativeCurrentColorShadow &&
@@ -393,7 +405,7 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
     barriers,
     parentColor,
   );
-  const differentText = evaluated.some(({ result }) => {
+  const differentText = retained.some(({ result }) => {
     const usesForeground =
       ordinaryShadowUsesForeground || inheritsForegroundShadow(result.text.style.textShadowColor);
     // Geometry and a dependent shadow can use the native candidate only
@@ -404,7 +416,6 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
       (!Object.is(ordinary.color, result.color) ||
         (parentColor && ordinary.colorBarrier !== result.colorBarrier));
     return (
-      result.text.direction !== ordinary.text.direction ||
       blockedShadow ||
       !sameFacet(ordinaryStyle, facet(result.text.style), parentMetrics !== undefined) ||
       !sameFacet(ordinaryMetrics, facet(result.text.metrics))

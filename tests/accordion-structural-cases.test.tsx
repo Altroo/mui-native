@@ -457,3 +457,23 @@ test.each([
     expect(cases.map((value) => value.minHeight)).toEqual(Array(8).fill(48));
   },
 );
+
+test('direction-changing cases do not block independent geometry cases', () => {
+  const prepared = componentRootStyle(
+    theme,
+    '',
+    {},
+    {
+      direction: 'ltr',
+      minHeight: 48,
+      '&:last-child': { minHeight: 72 },
+      '&:first-of-type': { direction: 'rtl', minHeight: 110 },
+    },
+    undefined,
+    context,
+    true,
+  );
+  const cases = compile(prepared.programme);
+  expect(cases.map((value) => value.minHeight)).toEqual([48, 72, 48, 48, 48, 72, 48, 48]);
+  expect(cases.every((value) => value.direction === 'ltr')).toBe(true);
+});
