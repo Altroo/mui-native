@@ -1,11 +1,16 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
-import { processColor, type TextStyle } from 'react-native';
+import { processColor, type ColorValue, type TextStyle } from 'react-native';
 
 type NativeField = 'native';
-export type NativeShadowPaint = readonly [
+type FixedNativeShadowPaint = readonly [
   color: number | null | NativeField,
   offset: readonly [number, number] | null | NativeField,
   radius: number | null | NativeField,
+];
+export type NativeShadowPaint = readonly [
+  color: FixedNativeShadowPaint[0] | 'currentColor',
+  offset: FixedNativeShadowPaint[1],
+  radius: FixedNativeShadowPaint[2],
 ];
 export type NativeShadowBinding = Readonly<{
   owner: string;
@@ -20,7 +25,7 @@ function finiteFloat(value: unknown): value is number {
 export function encodeNativeTextShadowPaint(
   style: TextStyle,
   trustedOffset?: readonly [number, number],
-): NativeShadowPaint {
+): FixedNativeShadowPaint {
   const { textShadowColor, textShadowOffset, textShadowRadius } = style;
   const processed =
     typeof textShadowColor === 'string' || typeof textShadowColor === 'number'
@@ -47,4 +52,16 @@ export function encodeNativeTextShadowPaint(
         ? Math.fround(textShadowRadius)
         : 'native';
   return [color, offset, radius];
+}
+
+/** Resolve the expression against the effective Fabric Text foreground.
+ * The preprocessed fallback handles a paragraph with no native foreground. */
+export function currentColorShadowPaint(paint: NativeShadowPaint, fallback: number) {
+  return [{ foreground: fallback }, paint[1], paint[2]] as const;
+}
+
+export function encodeShadowForegroundFallback(color: ColorValue | undefined) {
+  if (typeof color !== 'number' && typeof color !== 'string') return;
+  const processed = processColor(color);
+  return typeof processed === 'number' && Number.isInteger(processed) ? processed : undefined;
 }

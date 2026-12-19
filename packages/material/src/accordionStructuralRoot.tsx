@@ -28,6 +28,8 @@ import {
   prepareNativeTextColorBank,
   supportsNativeTextColors,
   supportsNativeStructuralTextDecoration,
+  supportsNativeCurrentColorShadow,
+  encodeShadowForegroundFallback,
   supportsNativeTextMetrics,
   supportsNativeTextFonts,
   nativeTextTransportKeys,
@@ -340,11 +342,29 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
         input.parent,
       )
     : undefined;
+  const inheritedShadowColor = input.parent?.style.textShadowColor;
+  const ownOrdinaryShadowColor = ordinary.text.style.textShadowColor;
+  function inheritsForegroundShadow(color: unknown) {
+    return (
+      color === 'currentColor' ||
+      ((color == null || color === 'inherit' || color === 'unset') &&
+        inheritedShadowColor === 'currentColor')
+    );
+  }
+  const ordinaryShadowUsesForeground = inheritsForegroundShadow(ownOrdinaryShadowColor);
+  const usesCurrentColorShadow =
+    ordinaryShadowUsesForeground ||
+    evaluated.some(({ result }) => inheritsForegroundShadow(result.text.style.textShadowColor));
+  const allowCurrentColorShadow =
+    usesCurrentColorShadow &&
+    supportsNativeCurrentColorShadow &&
+    encodeShadowForegroundFallback(input.theme.palette.text.primary) !== undefined;
   const shadowData = prepareStructuralShadowCases(
     cases.map(({ metricInput }) => metricInput.presentation),
     ordinary.metricInput.presentation,
     input.parent,
     !!parentMetrics,
+    allowCurrentColorShadow,
   );
   // Compare each distinct result to ordinary and omit fields already carried
   // by native. When there is no bank, the original owned maps can be compared.
@@ -363,24 +383,33 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
   };
   const ordinaryStyle = facet(ordinary.text.style);
   const ordinaryMetrics = facet(ordinary.text.metrics);
-  const ownShadowColor = ordinary.text.style.textShadowColor;
-  const inheritsShadowColor =
-    ownShadowColor == null || ownShadowColor === 'inherit' || ownShadowColor === 'unset';
-  const shadowUsesForeground =
-    ownShadowColor === 'currentColor' ||
-    (inheritsShadowColor && input.parent?.style.textShadowColor === 'currentColor');
-  const differentText = evaluated.some(
-    ({ result }) =>
-      ordinary.text.direction !== result.text.direction ||
-      // A deferred shadow uses the ordinary foreground at the actual Text.
-      // The native foreground bank alone cannot repaint that shadow.
-      (!shadowData &&
-        shadowUsesForeground &&
-        (!Object.is(ordinary.color, result.color) ||
-          (parentColor && ordinary.colorBarrier !== result.colorBarrier))) ||
-      !sameFacet(ordinaryStyle, facet(result.text.style), parentMetrics !== undefined) ||
-      !sameFacet(ordinaryMetrics, facet(result.text.metrics)),
+  const barriers = [...cases, ordinary].reduce(
+    (mask, value, index) => mask | (value.colorBarrier ? 1 << index : 0),
+    0,
   );
+  const bank = prepareNativeTextColorBank(
+    cases.map((value) => value.color),
+    ordinary.color,
+    barriers,
+    parentColor,
+  );
+  const differentText = evaluated.some(({ result }) => {
+    const usesForeground =
+      ordinaryShadowUsesForeground || inheritsForegroundShadow(result.text.style.textShadowColor);
+    // Geometry and a dependent shadow can use the native candidate only
+    // when the changing foreground is representable on the same host.
+    const blockedShadow =
+      usesForeground &&
+      (!allowCurrentColorShadow || !bank) &&
+      (!Object.is(ordinary.color, result.color) ||
+        (parentColor && ordinary.colorBarrier !== result.colorBarrier));
+    return (
+      result.text.direction !== ordinary.text.direction ||
+      blockedShadow ||
+      !sameFacet(ordinaryStyle, facet(result.text.style), parentMetrics !== undefined) ||
+      !sameFacet(ordinaryMetrics, facet(result.text.metrics))
+    );
+  });
   if (differentText) {
     // Preserve the same owned host/ref and descendant state. Ordinary text
     // scopes retain their JS behavior; no native conditional-text claim is made.
@@ -391,17 +420,7 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
   if (fontBank) fontBanks.set(views, fontBank);
   if (decorationData) decorationBanks.set(views, decorationData);
   if (shadowData) shadowBanks.set(views, shadowData);
-  const barriers = [...cases, ordinary].reduce(
-    (mask, value, index) => mask | (value.colorBarrier ? 1 << index : 0),
-    0,
-  );
   if (supportsNativeTextColors) colorBarriers.set(views, barriers);
-  const bank = prepareNativeTextColorBank(
-    cases.map((value) => value.color),
-    ordinary.color,
-    barriers,
-    parentColor,
-  );
   if (bank) colorBanks.set(views, bank);
   return views;
 }

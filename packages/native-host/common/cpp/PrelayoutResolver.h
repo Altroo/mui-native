@@ -5,6 +5,7 @@
 #include "GeneratedParagraphOrigin.h"
 #include "AltrooTextColorMarker.h"
 #include <react/renderer/components/text/ParagraphShadowNode.h>
+#include <react/renderer/components/text/TextEffectShadowNode.h>
 #include <react/renderer/components/text/TextShadowNode.h>
 #include <cmath>
 #include <limits>
@@ -124,6 +125,7 @@ struct TextChange {
   TextAttributes fonts;
   const altroo::text_decoration::Paint *decoration{};
   const altroo::text_shadow::Paint *shadow{};
+  SharedColor shadowForeground;
   bool hasMetrics{};
   std::array<altroo::text_metrics::Number, 3> metrics{};
 };
@@ -262,7 +264,8 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
                  const ColorSource *inheritedColor = nullptr,
                  const MetricSource *inheritedMetrics = nullptr,
                  const FontSource *inheritedFonts = nullptr,
-                 const TextPaintSource *inheritedPaint = nullptr) {
+                 const TextPaintSource *inheritedPaint = nullptr,
+                 const SharedColor *inheritedForeground = nullptr) {
   if (!node)
     throw std::invalid_argument("Null candidate child");
   if (depth > maxDepth || ++plan.counts.scanned > maxNodes)
@@ -396,6 +399,8 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
   const auto &children = node->getChildren();
   const auto *paragraph = dynamic_cast<const ParagraphShadowNode *>(node.get());
   const auto *text = dynamic_cast<const TextShadowNode *>(node.get());
+  const SharedColor *runForeground = nullptr;
+  SharedColor changedForeground;
   if (paragraph || text) {
     const altroo::text_color::ColorBinding *binding = nullptr;
     const altroo::text_metrics::Presentation *metricBinding = nullptr;
@@ -440,6 +445,11 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
         }
       if (current.foregroundColor != selected) { change.hasColor = true; change.color = std::move(selected); }
     }
+    // BaseText merges a virtual Text foreground with the enclosing text run.
+    // A real Paragraph starts over, including when it sits inside an attachment.
+    if (change.hasColor) changedForeground = change.color;
+    const auto &localForeground = change.hasColor ? changedForeground : current.foregroundColor;
+    runForeground = localForeground ? &localForeground : text ? inheritedForeground : nullptr;
     if (metricBinding) {
       auto selected = metricBinding->ordinary;
       if (metrics && metrics->selected && metricBinding->binding.owner == metrics->owner &&
@@ -485,13 +495,20 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
     }
     if (shadowBinding) {
       const auto &paint = TextPaintSource::select(textPaint, *shadowBinding, &TextPaintSource::shadowKey);
-      if (paint.changes(current)) change.shadow = &paint;
+      if (paint.changes(current, runForeground)) {
+        change.shadow = &paint;
+        if (paint.usesForeground && runForeground) change.shadowForeground = *runForeground;
+      }
     }
     if (change.hasColor || change.hasMetrics || change.fontMask || change.decoration || change.shadow)
       plan.textChanges.emplace(node.get(), std::move(change));
+  } else if (inheritedForeground && !children.empty() &&
+             dynamic_cast<const TextEffectShadowNode *>(node.get())) {
+    // TextEffect passes the enclosing run through without changing foreground.
+    runForeground = inheritedForeground;
   }
   for (std::size_t index = 0; index < children.size(); ++index)
-    scan(children[index], node.get(), parent, depth + 1, plan, color, metrics, fonts, textPaint);
+    scan(children[index], node.get(), parent, depth + 1, plan, color, metrics, fonts, textPaint, runForeground);
 }
 struct Rewritten {
   SharedNode node;
@@ -526,7 +543,7 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
       const auto &change = textChoice->second;
       if (change.hasColor) props->textAttributes.foregroundColor = change.color;
       if (change.decoration) change.decoration->apply(props->textAttributes);
-      if (change.shadow) change.shadow->apply(props->textAttributes);
+      if (change.shadow) change.shadow->apply(props->textAttributes, &change.shadowForeground);
       if (change.fontMask) altroo::text_fonts::copyFields(props->textAttributes, change.fonts, change.fontMask);
       if (change.hasMetrics) {
         props->textAttributes.fontSize = altroo::text_metrics::attribute(change.metrics[0]);
@@ -540,7 +557,7 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
       const auto &change = textChoice->second;
       if (change.hasColor) props->textAttributes.foregroundColor = change.color;
       if (change.decoration) change.decoration->apply(props->textAttributes);
-      if (change.shadow) change.shadow->apply(props->textAttributes);
+      if (change.shadow) change.shadow->apply(props->textAttributes, &change.shadowForeground);
       if (change.fontMask) altroo::text_fonts::copyFields(props->textAttributes, change.fonts, change.fontMask);
       if (change.hasMetrics) {
         props->textAttributes.fontSize = altroo::text_metrics::attribute(change.metrics[0]);

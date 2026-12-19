@@ -32,6 +32,7 @@ export const supportsInheritedTextFonts = bootstrap.supportsInheritedTextFonts;
 export const supportsInheritedTextAlignment = bootstrap.supportsInheritedTextAlignment;
 export const supportsStructuralTextDecoration = bootstrap.supportsStructuralTextDecoration;
 export const supportsStructuralTextShadow = bootstrap.supportsStructuralTextShadow;
+export const supportsCurrentColorShadow = bootstrap.supportsCurrentColorShadow;
 export const supportsDistinctTextDecoration = bootstrap.supportsDistinctTextDecoration;
 
 /** Full CSS peers require the newer matching binary, independently of positional v1. */

@@ -3,6 +3,7 @@ import type { TextStyle } from 'react-native';
 import {
   encodeNativeTextShadowPaint,
   supportsNativeStructuralTextShadow,
+  supportsNativeCurrentColorShadow,
   type NativeShadowBinding,
   type NativeShadowPaint,
 } from '@altroo/mui-native-host/internal/structural-root';
@@ -19,7 +20,23 @@ export type StructuralShadowCases = Readonly<{
 }>;
 const bindings = new WeakMap<object, NativeShadowBinding>();
 
-function casePaint(style: TextStyle, parent: TextStyle | undefined, hasLiveFontSize: boolean) {
+function encodeStructuralShadowPaint(
+  style: TextStyle,
+  offset: readonly [number, number] | undefined,
+  allowCurrentColor: boolean,
+): NativeShadowPaint {
+  const paint = encodeNativeTextShadowPaint(style, offset);
+  return allowCurrentColor && style.textShadowColor === 'currentColor'
+    ? ['currentColor', paint[1], paint[2]]
+    : paint;
+}
+
+function casePaint(
+  style: TextStyle,
+  parent: TextStyle | undefined,
+  hasLiveFontSize: boolean,
+  allowCurrentColor: boolean,
+) {
   function valueFor<Key extends (typeof nativeShadowKeys)[number]>(key: Key): TextStyle[Key] {
     const value = style[key];
     const raw: unknown = value;
@@ -31,7 +48,7 @@ function casePaint(style: TextStyle, parent: TextStyle | undefined, hasLiveFontS
     textShadowRadius: valueFor('textShadowRadius'),
   };
   const offset = resolvedNativeCssTextShadowOffset(computed.textShadowOffset, hasLiveFontSize);
-  const paint = encodeNativeTextShadowPaint(computed, offset);
+  const paint = encodeStructuralShadowPaint(computed, offset, allowCurrentColor);
   if (paint.includes('native')) return;
   return paint;
 }
@@ -41,6 +58,7 @@ export function prepareStructuralShadowCases(
   ordinary: TextStyle,
   parent: { style: TextStyle } | undefined,
   hasLiveFontSize: boolean,
+  allowCurrentColor: boolean,
 ): StructuralShadowCases | undefined {
   if (!supportsNativeStructuralTextShadow || (parent && bindings.has(parent))) return;
   if (
@@ -50,8 +68,10 @@ export function prepareStructuralShadowCases(
     )
   )
     return;
-  const base = casePaint(ordinary, parent?.style, hasLiveFontSize);
-  const paints = cases.map((value) => casePaint(value, parent?.style, hasLiveFontSize));
+  const base = casePaint(ordinary, parent?.style, hasLiveFontSize, allowCurrentColor);
+  const paints = cases.map((value) =>
+    casePaint(value, parent?.style, hasLiveFontSize, allowCurrentColor),
+  );
   if (!base || !paints.every((paint) => paint !== undefined)) return;
   const ordinaryKey = JSON.stringify(base);
   if (paints.every((paint) => JSON.stringify(paint) === ordinaryKey)) return;
@@ -87,7 +107,7 @@ export function retainStructuralShadowCases(
     return;
   }
   const offset = resolvedNativeCssTextShadowOffset(computed.textShadowOffset);
-  const ordinary = encodeNativeTextShadowPaint(computed, offset);
+  const ordinary = encodeStructuralShadowPaint(computed, offset, supportsNativeCurrentColorShadow);
   const cases = inherited.cases.map(
     ([color, offset, radius]) =>
       [

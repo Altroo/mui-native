@@ -565,7 +565,12 @@ export function styled<P extends object>(
                     ...output,
                     ref: rootRef,
                     style,
-                    children: nativeTextColorChildren(children, scope, style),
+                    children: nativeTextColorChildren(
+                      children,
+                      scope,
+                      style,
+                      theme.palette.text.primary,
+                    ),
                   } as unknown as P);
                   return finalTag === (Text as unknown)
                     ? sealNativeTextElement(element, style)

@@ -466,6 +466,7 @@ for (const shape of ['base', 'raw', 'origin', 'both']) {
       assert.deepEqual(Object.keys(boot).sort(), [
         'requireGeneratedTextOrigin',
         'requireProfile',
+        'supportsCurrentColorShadow',
         'supportsDistinctTextDecoration',
         'supportsInheritedTextAlignment',
         'supportsInheritedTextColors',
@@ -922,6 +923,7 @@ test('structural text paint requires the matching case protocol and a native sel
       undefined,
       'stock-text-decoration-cases-v1',
       'stock-text-paint-cases-v2',
+      'stock-text-paint-cases-v3',
       'future-protocol',
     ]) {
       for (const structural of [false, true]) {
@@ -933,14 +935,17 @@ test('structural text paint requires the matching case protocol and a native sel
         data.inheritedTextColors = 'stock-text-color-v1';
         data.structuralTextDecoration = protocol;
         const boot = fresh()(() => native(data), { ...expected, platform });
-        const shadow = structural && protocol === 'stock-text-paint-cases-v2';
+        const currentColor = structural && protocol === 'stock-text-paint-cases-v3';
+        const shadow = currentColor || (structural && protocol === 'stock-text-paint-cases-v2');
         const decoration = shadow || (structural && protocol === 'stock-text-decoration-cases-v1');
         assert.equal(boot.supportsStructuralTextDecoration(), decoration);
         assert.equal(boot.supportsStructuralTextShadow(), shadow);
+        assert.equal(boot.supportsCurrentColorShadow(), currentColor);
         assert.equal(boot.supportsDistinctTextDecoration(), false);
         data.structuralTextDecoration = 'changed-after-capture';
         assert.equal(boot.supportsStructuralTextDecoration(), decoration);
         assert.equal(boot.supportsStructuralTextShadow(), shadow);
+        assert.equal(boot.supportsCurrentColorShadow(), currentColor);
       }
     }
   }

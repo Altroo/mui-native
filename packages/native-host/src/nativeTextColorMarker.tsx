@@ -20,12 +20,18 @@ import {
   supportsDistinctTextDecoration,
   supportsStructuralTextDecoration,
   supportsStructuralTextShadow,
+  supportsCurrentColorShadow,
   requireOwnedStyleProfile,
 } from './ownedStyleBootstrap';
 import { ownedStructuralCases } from './ownedStructuralCases';
 import { usePrelayoutActivation } from './ownedStructuralHost';
 import type { NativeTextColorBinding, OwnedTextColorBank } from './ownedStyleTypes';
-import { encodeNativeTextShadowPaint, type NativeShadowBinding } from './nativeTextShadowData';
+import {
+  currentColorShadowPaint,
+  encodeNativeTextShadowPaint,
+  encodeShadowForegroundFallback,
+  type NativeShadowBinding,
+} from './nativeTextShadowData';
 function capture() {
   if (!supportsInheritedTextColors() || !ownedStructuralCases) return;
   const Native = (
@@ -66,6 +72,10 @@ export const supportsNativeStructuralTextDecoration =
 
 export const supportsNativeStructuralTextShadow =
   !!runtime && typeof supportsStructuralTextShadow === 'function' && supportsStructuralTextShadow();
+export const supportsNativeCurrentColorShadow =
+  supportsNativeStructuralTextShadow &&
+  typeof supportsCurrentColorShadow === 'function' &&
+  supportsCurrentColorShadow();
 
 type DecorationStroke = Readonly<{
   textDecorationColor: ColorValue;
@@ -200,6 +210,8 @@ export function NativeTextColorMarker({
   decorationStyle,
   shadowBinding,
   shadowOffset,
+  shadowUsesForeground,
+  shadowForegroundFallback,
 }: {
   binding?: NativeTextColorBinding | undefined;
   color?: ColorValue | undefined;
@@ -210,13 +222,16 @@ export function NativeTextColorMarker({
   decorationStyle?: TextStyle | undefined;
   shadowBinding?: NativeShadowBinding | undefined;
   shadowOffset?: readonly [number, number] | undefined;
+  shadowUsesForeground?: boolean | undefined;
+  shadowForegroundFallback?: ColorValue | undefined;
 }) {
   // A retained Text can leave its last source root while keeping COW props.
   // Keep its reset lease through unmount, including a later inactive binding.
   const hasOwnedColor = useRef(false);
   const hadDecorationBinding = useRef(false);
   const hadShadowBinding = useRef(false);
-  if (shadowBinding) hadShadowBinding.current = true;
+  const tracksForeground = supportsNativeCurrentColorShadow && shadowUsesForeground;
+  if (shadowBinding || tracksForeground) hadShadowBinding.current = true;
   if (decorationBinding) hadDecorationBinding.current = true;
   if (binding || metrics?.binding || fonts?.binding || decorationBinding || shadowBinding)
     hasOwnedColor.current = true;
@@ -233,17 +248,47 @@ export function NativeTextColorMarker({
     supportsNativeStructuralTextShadow && hadShadowBinding.current && decorationStyle
       ? encodeNativeTextShadowPaint(decorationStyle, shadowOffset)
       : undefined;
+  const foregroundCases =
+    supportsNativeCurrentColorShadow &&
+    shadowBinding?.cases.some(([color]) => color === 'currentColor');
+  const shadowFallback =
+    tracksForeground || foregroundCases
+      ? encodeShadowForegroundFallback(
+          shadowForegroundFallback ??
+            (tracksForeground ? decorationStyle?.textShadowColor : undefined),
+        )
+      : undefined;
+  const ordinaryUsesForeground = tracksForeground && shadowFallback !== undefined;
+  const ordinaryShadowColor = ordinaryShadow?.[0] ?? null;
+  const ownsShadowColor = ordinaryUsesForeground || ordinaryShadowColor !== 'native';
+  const usesForeground = ownsShadowColor && shadowFallback !== undefined;
+  const shadowCases =
+    !ownsShadowColor || foregroundCases
+      ? shadowBinding?.cases.map((paint) => {
+          // The resolver may only replace a field when it can also restore
+          // its ordinary value. In particular, a fixed case cannot overwrite
+          // an opaque color that a later case would have to inherit from RN.
+          if (!ownsShadowColor) return ['native', paint[1], paint[2]] as const;
+          if (paint[0] !== 'currentColor') return paint;
+          return shadowFallback === undefined
+            ? ([ordinaryShadowColor, paint[1], paint[2]] as const)
+            : currentColorShadowPaint(paint, shadowFallback);
+        })
+      : shadowBinding?.cases;
   return (
     <runtime.Native
       {...(ordinaryShadow
         ? {
             shadowProgramme: {
-              schema: 1,
+              schema: usesForeground ? 2 : 1,
               profile: runtime.profile,
               owner: shadowBinding?.owner ?? '',
               key: shadowBinding?.key ?? '',
-              ordinary: ordinaryShadow,
-              cases: shadowBinding?.cases ?? [],
+              ordinary:
+                ordinaryUsesForeground && shadowFallback !== undefined
+                  ? currentColorShadowPaint(ordinaryShadow, shadowFallback)
+                  : ordinaryShadow,
+              cases: shadowCases ?? [],
             },
           }
         : {})}

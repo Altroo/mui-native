@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "d3bae7df12eb83de7bb2691a16fcb7cb348dd74652799d492e03d821b143b39f",
+  "nativeSourceSha256": "45f9fba944d8ad645988241b7b7bea9090212ebf1bb3f9806d41ad3e8185062f",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -37286,7 +37286,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "renderNativeTextChildren",
           "kind": "value",
-          "line": 563
+          "line": 573
         }
       ]
     },
@@ -183366,7 +183366,7 @@
     {
       "name": "Input",
       "file": "src/accordionStructuralRoot.tsx",
-      "line": 99,
+      "line": 101,
       "kind": "type",
       "members": [],
       "references": [

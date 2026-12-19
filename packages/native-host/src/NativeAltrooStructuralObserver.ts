@@ -35,7 +35,7 @@ export interface Spec extends TurboModule {
   stopFirstOwnedCandidateWitness(): void;
   getFirstOwnedCandidateWitness(): string;
   // Immutable preparse readiness. No runtime activation or mutable status.
-  getStructuralStyleMetadata(version?: number): string;
+  getStructuralStyleMetadata(version?: number, currentColorShadow?: boolean): string;
   // Long-lived controlled style selection, separate from private diagnostics.
   enableStructuralStyleRuntime(owner: string, generation: string, notify: () => void): void;
   disableStructuralStyleRuntime(owner: string, generation: string): boolean;

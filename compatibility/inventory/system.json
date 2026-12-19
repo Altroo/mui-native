@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native-system",
-  "nativeSourceSha256": "39fbcea2ebb2dc4a3dd8d62bfd8f5e3ed864ad35be6b098d81f27e8e4d9c2a89",
+  "nativeSourceSha256": "a769f9d04fc6b58d7bc76bfa9206fd4e961458a6232c758afe85091ea34f9c2b",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -7686,7 +7686,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "renderNativeTextChildren",
           "kind": "value",
-          "line": 563
+          "line": 573
         }
       ]
     },
@@ -18684,7 +18684,7 @@
     {
       "name": "StructuralShadowCases",
       "file": "src/nativeShadowSources.ts",
-      "line": 16,
+      "line": 17,
       "kind": "type",
       "members": [],
       "references": [

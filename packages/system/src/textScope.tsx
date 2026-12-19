@@ -475,7 +475,12 @@ const childInputs = new WeakMap<
 const emittedTextContents = new WeakMap<object, { source: React.ReactNode }>();
 const literalInputs = new WeakMap<
   object,
-  { style: StyleProp<TextStyle>; content: string; emission: EmittedStyle | undefined }
+  {
+    style: StyleProp<TextStyle>;
+    content: string;
+    emission: EmittedStyle | undefined;
+    shadowForegroundFallback: TextStyle['color'];
+  }
 >();
 function originalChildInput(props: object) {
   const saved = childInputs.get(props);
@@ -491,6 +496,7 @@ export function nativeTextColorChildren(
   content: React.ReactNode,
   scope: NativeTextScopeValue,
   style: TextStyle,
+  shadowForegroundFallback?: TextStyle['color'],
 ): React.ReactNode {
   // Older binaries keep the exact ordinary children shape, including scalar
   // receipt strings. A null JSX sibling would silently turn those into arrays.
@@ -506,6 +512,8 @@ export function nativeTextColorChildren(
         decorationBinding={nativeTextDecorationBinding(scope)}
         decorationStyle={style}
         shadowBinding={nativeTextShadowBinding(scope)}
+        shadowUsesForeground={scope.style.textShadowColor === 'currentColor'}
+        shadowForegroundFallback={shadowForegroundFallback}
         shadowOffset={resolvedNativeCssTextShadowOffset(style.textShadowOffset)}
       />
     </>
@@ -542,6 +550,8 @@ function GeneratedParagraph(props: { children: string; style: StyleProp<TextStyl
             decorationBinding={original ? nativeTextDecorationBinding(scope) : undefined}
             decorationStyle={nativeStyle as TextStyle}
             shadowBinding={original ? nativeTextShadowBinding(scope) : undefined}
+            shadowUsesForeground={original && scope?.style.textShadowColor === 'currentColor'}
+            shadowForegroundFallback={original ? saved.shadowForegroundFallback : undefined}
             shadowOffset={resolvedNativeCssTextShadowOffset(
               (nativeStyle as TextStyle).textShadowOffset,
             )}
@@ -593,6 +603,7 @@ export function renderNativeTextChildren(
         style,
         content: run.join(''),
         emission: snapshotEmission(style),
+        shadowForegroundFallback: theme.palette.text.primary,
       });
       bindNativeTextEmission(element.props, style, provenance);
       result.push(element);
@@ -686,6 +697,7 @@ export function renderNativeTextChildren(
                   ),
                   resolved.value,
                   resolved.native,
+                  theme.palette.text.primary,
                 )
               : renderNativeTextChildren(
                   sourceContent,

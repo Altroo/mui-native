@@ -378,6 +378,7 @@ export const Typography: NativeTypographyRootComponent = forwardRef<
                 renderNativeTextChildren(native.children, theme, context, trackChildren),
                 context,
                 presentation,
+                theme.palette.text.primary,
               )
             : renderNativeTextChildren(native.children, theme, context, trackChildren)}
         </Component>

@@ -8,6 +8,7 @@ export {
   supportsNativeDistinctTextDecoration,
   supportsNativeStructuralTextDecoration,
   supportsNativeStructuralTextShadow,
+  supportsNativeCurrentColorShadow,
   encodeNativeTextDecorationPaint,
   supportsNativeTextMetrics,
   supportsNativeTextFonts,
@@ -55,6 +56,7 @@ export type {
 
 export {
   encodeNativeTextShadowPaint,
+  encodeShadowForegroundFallback,
   type NativeShadowBinding,
   type NativeShadowPaint,
 } from '../../nativeTextShadowData';

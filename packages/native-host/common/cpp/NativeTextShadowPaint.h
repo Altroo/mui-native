@@ -16,16 +16,21 @@ struct Paint {
   bool ownsColor{};
   bool ownsOffset{};
   bool ownsRadius{};
+  bool usesForeground{};
 
-  bool changes(const TextAttributes &current) const {
-    return (ownsColor && color != current.textShadowColor) ||
+  const SharedColor &resolvedColor(const SharedColor *foreground) const {
+    return usesForeground && foreground && *foreground ? *foreground : color;
+  }
+
+  bool changes(const TextAttributes &current, const SharedColor *foreground = nullptr) const {
+    return (ownsColor && resolvedColor(foreground) != current.textShadowColor) ||
         (ownsOffset && offset != current.textShadowOffset) ||
         (ownsRadius && radius != current.textShadowRadius &&
          !(std::isnan(radius) && std::isnan(current.textShadowRadius)));
   }
 
-  void apply(TextAttributes &attributes) const {
-    if (ownsColor) attributes.textShadowColor = color;
+  void apply(TextAttributes &attributes, const SharedColor *foreground = nullptr) const {
+    if (ownsColor) attributes.textShadowColor = resolvedColor(foreground);
     if (ownsOffset) attributes.textShadowOffset = offset;
     if (ownsRadius) attributes.textShadowRadius = radius;
   }

@@ -117,7 +117,7 @@ public:
  void connect(jsi::Runtime&,AsyncCallback<>);double observe(jsi::Runtime&,double,std::string,std::string);bool unobserve(jsi::Runtime&,double,std::string);std::vector<AltrooStructuralChange>takeRecords(jsi::Runtime&);void disconnect(jsi::Runtime&);AltrooStructuralDiagnostics getDiagnostics(jsi::Runtime&);
  void enablePrelayoutProbe(jsi::Runtime&);void disablePrelayoutProbe(jsi::Runtime&);std::string getPrelayoutReport(jsi::Runtime&);
  void armFirstOwnedCandidateWitness(jsi::Runtime&,double,std::string);void stopFirstOwnedCandidateWitness(jsi::Runtime&);std::string getFirstOwnedCandidateWitness(jsi::Runtime&);
- void enableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string,AsyncCallback<>);bool disableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string);std::string getStructuralStyleRuntimeStatus(jsi::Runtime&);std::string getStructuralStyleMetadata(jsi::Runtime&,std::optional<double>);
+ void enableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string,AsyncCallback<>);bool disableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string);std::string getStructuralStyleRuntimeStatus(jsi::Runtime&);std::string getStructuralStyleMetadata(jsi::Runtime&,std::optional<double>,std::optional<bool>);
 private:
  static bool linkedRendererSupportsDistinctDecoration();
  const bool distinctTextDecoration_;
@@ -128,7 +128,7 @@ private:
  void shadowTreeDidUnmount(SurfaceId,HighResTimeStamp)noexcept override;
 };
 }
-namespace altroo::owned_channel {inline std::string structuralStyleMetadata(bool,bool){throw std::logic_error("Unexpected style metadata");}}
+namespace altroo::owned_channel {inline std::string structuralStyleMetadata(bool,bool,bool){throw std::logic_error("Unexpected style metadata");}}
 `;
 // C++ is compiled below by the host compiler; keep JS injection out of this literal.
 // language=TEXT

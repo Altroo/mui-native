@@ -17,7 +17,8 @@ inline bool ownsField(const folly::dynamic &value) {
   return !value.isString() || value.getString() != "native";
 }
 
-inline Paint preparePaint(const PropsParserContext &context, const folly::dynamic &value) {
+inline Paint preparePaint(const PropsParserContext &context, const folly::dynamic &value,
+                          bool allowForeground) {
   if (!value.isArray() || value.size() != 3)
     throw std::invalid_argument("Invalid native text shadow paint");
   Paint paint;
@@ -25,12 +26,17 @@ inline Paint preparePaint(const PropsParserContext &context, const folly::dynami
   paint.ownsOffset = ownsField(value[1]);
   paint.ownsRadius = ownsField(value[2]);
   if (paint.ownsColor) {
-    if (!value[0].isNull() &&
-        (!value[0].isNumber() || !std::isfinite(value[0].asDouble()) ||
-         std::floor(value[0].asDouble()) != value[0].asDouble() ||
-         value[0].asDouble() < INT32_MIN || value[0].asDouble() > UINT32_MAX))
+    const auto *color = &value[0];
+    if (allowForeground && color->isObject() && color->size() == 1 && color->count("foreground")) {
+      paint.usesForeground = true;
+      color = &color->at("foreground");
+    }
+    if (!color->isNull() &&
+        (!color->isNumber() || !std::isfinite(color->asDouble()) ||
+         std::floor(color->asDouble()) != color->asDouble() ||
+         color->asDouble() < INT32_MIN || color->asDouble() > UINT32_MAX))
       throw std::invalid_argument("Invalid native text shadow color");
-    paint.color = text_color::prepareColor(context, value[0]);
+    paint.color = text_color::prepareColor(context, *color);
   }
   if (paint.ownsOffset && !value[1].isNull()) {
     if (!value[1].isArray() || value[1].size() != 2)
@@ -48,7 +54,7 @@ inline std::shared_ptr<const Binding> prepareBinding(
     const PropsParserContext &context, const folly::dynamic &value) {
   if (value.isNull()) return nullptr;
   if (!value.isObject() || value.size() != 6 ||
-      !value.count("schema") || value.at("schema") != 1 ||
+      !value.count("schema") || (value.at("schema") != 1 && value.at("schema") != 2) ||
       !value.count("profile") || value.at("profile") != owned_channel::nativeProfile() ||
       !value.count("owner") || !value.at("owner").isString() || value.at("owner").getString().size() > 256 ||
       !value.count("key") || !value.at("key").isString() || value.at("key").getString().size() > 4096 ||
@@ -62,11 +68,12 @@ inline std::shared_ptr<const Binding> prepareBinding(
   auto result = std::make_shared<Binding>();
   result->owner = owner;
   result->key = key;
-  result->ordinary = preparePaint(context, value.at("ordinary"));
+  const bool allowForeground = value.at("schema") == 2;
+  result->ordinary = preparePaint(context, value.at("ordinary"), allowForeground);
   if (!owner.empty()) {
     auto &paints = result->cases.emplace();
     for (std::size_t index = 0; index < paints.size(); ++index)
-      paints[index] = preparePaint(context, cases[index]);
+      paints[index] = preparePaint(context, cases[index], allowForeground);
   }
   return result;
 }

@@ -37,6 +37,7 @@ jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => {
     supportsDistinctTextDecoration: () => true,
     supportsStructuralTextDecoration: () => true,
     supportsStructuralTextShadow: () => true,
+    supportsCurrentColorShadow: () => true,
     supportsPeerStyleIdentity: () => false,
     supportsStructuralCases: () => true,
     supportsParentStructuralCases: () => true,
@@ -75,6 +76,7 @@ import {
   createTheme,
 } from '@altroo/mui-native';
 import { NativeTextScope, styled } from '@altroo/mui-native-system';
+import { NativeTextColorMarker } from '@altroo/mui-native-host/internal/structural-root';
 const StyledText = styled(Text)({});
 const Opaque = forwardRef<ViewInstance, Record<string, unknown>>(function Opaque(props, ref) {
   return <Box {...props} ref={ref} />;
@@ -775,4 +777,184 @@ test('a View scope inherits a nullish shadow field and keeps an opaque native of
   expect(packet('opaque-shadow').cases[2]).toEqual([processColor('red'), 'native', 1]);
   expect(packet('opaque-shadow').ordinary[1]).toBe('native');
   expect(inspect).not.toHaveBeenCalled();
+});
+
+test.each([undefined, Opaque])(
+  'a conditional currentColor shadow shares the selected foreground and height (%s)',
+  (Root) => {
+    const tree = render(
+      <ThemeProvider theme={theme}>
+        <Accordion
+          component={Root}
+          testID="panel"
+          sx={{
+            color: 'green',
+            minHeight: 48,
+            textShadow: '3px 4px 0 currentColor',
+            '&:first-of-type': {
+              color: 'red',
+              minHeight: 80,
+              textShadow: '7px 5px 1px currentColor',
+            },
+          }}
+        >
+          <AccordionSummary>
+            <Typography component="span" variant="inherit" testID="current-shadow">
+              Current
+            </Typography>
+            <Typography
+              component="span"
+              variant="inherit"
+              testID="local-color"
+              sx={{ color: 'blue' }}
+            >
+              Local
+            </Typography>
+          </AccordionSummary>
+        </Accordion>
+      </ThemeProvider>,
+    );
+    const panel = tree.getByTestId('panel').props.ownedProgramme;
+    expect(panel.cases.map((value: { minHeight?: number }) => value.minHeight)).toEqual([
+      48, 48, 80, 80, 48, 48, 80, 80,
+    ]);
+    const packet = (id: string) =>
+      tree.getByTestId(id).findByType('ColorMarker' as never).props.shadowProgramme;
+    expect(packet('current-shadow')).toMatchObject({ schema: 2, key: panel.textShadow });
+    expect(packet('current-shadow').cases[2]).toEqual([
+      { foreground: expect.any(Number) },
+      [7, 5],
+      1,
+    ]);
+    expect(packet('local-color').cases[2]).toEqual([{ foreground: expect.any(Number) }, [7, 5], 1]);
+    expect(marker(tree.getByTestId('current-shadow')).owner).toBe(panel.owner);
+    expect(marker(tree.getByTestId('local-color')).owner).toBe('');
+  },
+);
+
+test('an authored currentColor shadow tracks the foreground without a root shadow bank', () => {
+  const tree = render(
+    <ThemeProvider theme={theme}>
+      <Accordion
+        testID="panel"
+        sx={{ color: 'green', '&:first-of-type': { color: 'red', minHeight: 80 } }}
+      >
+        <AccordionSummary>
+          <Typography
+            variant="inherit"
+            testID="shadow"
+            sx={{ textShadow: '3px 4px 0 currentColor' }}
+          >
+            Local shadow
+          </Typography>
+        </AccordionSummary>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  const target = tree.getByTestId('shadow');
+  const root = tree.getByTestId('panel').props.ownedProgramme;
+  expect(root.textShadow).toBeUndefined();
+  expect(marker(target).owner).toBe(root.owner);
+  expect(target.findByType('ColorMarker' as never).props.shadowProgramme).toMatchObject({
+    schema: 2,
+    owner: '',
+    key: '',
+    cases: [],
+    ordinary: [{ foreground: expect.any(Number) }, [3, 4], 0],
+  });
+});
+
+test('an opaque ordinary currentColor fallback remains native-owned when no foreground is emitted', () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  const fallback = PlatformColor('labelColor');
+  const tree = render(
+    <NativeTextColorMarker
+      shadowUsesForeground
+      shadowForegroundFallback={fallback}
+      decorationStyle={{ textShadowColor: fallback }}
+    />,
+  );
+  expect(tree.root.findByType('ColorMarker' as never).props.shadowProgramme).toMatchObject({
+    schema: 1,
+    ordinary: ['native', null, null],
+    owner: '',
+    cases: [],
+  });
+});
+
+test('a conditional shadow keeps the ordinary path when the theme fallback is opaque', () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  const opaqueTheme = {
+    ...theme,
+    palette: {
+      ...theme.palette,
+      text: { ...theme.palette.text, primary: PlatformColor('labelColor') as unknown as string },
+    },
+  };
+  const tree = render(
+    <ThemeProvider theme={opaqueTheme}>
+      <Accordion
+        testID="opaque-fallback-panel"
+        sx={{
+          color: 'green',
+          textShadow: '3px 4px 0 currentColor',
+          minHeight: 48,
+          '&:first-of-type': {
+            color: 'red',
+            minHeight: 80,
+            textShadow: '7px 5px 1px currentColor',
+          },
+        }}
+      >
+        <AccordionSummary>
+          <Typography testID="opaque-fallback-glyph" variant="inherit">
+            Glyph
+          </Typography>
+        </AccordionSummary>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  const panel = tree.getByTestId('opaque-fallback-panel').props.ownedProgramme;
+  expect(panel.textShadow).toBeUndefined();
+  expect(panel.cases.map((item: { minHeight: number }) => item.minHeight)).toEqual(
+    Array(8).fill(48),
+  );
+  const packet = tree.getByTestId('opaque-fallback-glyph').findByType('ColorMarker' as never)
+    .props.shadowProgramme;
+  expect(packet.schema).toBe(1);
+});
+
+test('mixed shadow cases never overwrite a native-owned ordinary color', () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  const fallback = PlatformColor('labelColor');
+  const red = processColor('red') as number;
+  const binding = {
+    owner: 'owner',
+    key: 'mixed',
+    cases: Array.from({ length: 8 }, (_, index) =>
+      index & 2 ? ([red, [7, 5], 1] as const) : (['currentColor', [3, 4], 0] as const),
+    ),
+  };
+  const tree = render(
+    <NativeTextColorMarker
+      shadowBinding={binding}
+      shadowUsesForeground
+      shadowForegroundFallback={fallback}
+      decorationStyle={{ textShadowColor: fallback }}
+    />,
+  );
+  const packet = () => tree.root.findByType('ColorMarker' as never).props.shadowProgramme;
+  expect(packet().schema).toBe(1);
+  expect(packet().ordinary[0]).toBe('native');
+  expect(packet().cases[0]).toEqual(['native', [3, 4], 0]);
+  expect(packet().cases[2]).toEqual(['native', [7, 5], 1]);
+  tree.rerender(
+    <NativeTextColorMarker
+      shadowBinding={binding}
+      shadowForegroundFallback={fallback}
+      decorationStyle={{ textShadowColor: 'blue' }}
+    />,
+  );
+  expect(packet().cases[0]).toEqual([processColor('blue'), [3, 4], 0]);
+  expect(packet().cases[2]).toEqual([red, [7, 5], 1]);
 });

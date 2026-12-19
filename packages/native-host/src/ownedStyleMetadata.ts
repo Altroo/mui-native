@@ -33,6 +33,7 @@ type Metadata = Readonly<{
   distinctTextDecoration: boolean;
   structuralTextDecoration: boolean;
   structuralTextShadow: boolean;
+  currentColorShadow: boolean;
 }>;
 type Outcome = Readonly<{ metadata: Metadata; error?: never } | { error: Error; metadata?: never }>;
 export type OwnedStyleBootstrap = Readonly<{
@@ -48,6 +49,7 @@ export type OwnedStyleBootstrap = Readonly<{
   supportsDistinctTextDecoration(): boolean;
   supportsStructuralTextDecoration(): boolean;
   supportsStructuralTextShadow(): boolean;
+  supportsCurrentColorShadow(): boolean;
 }>;
 type Expected = Readonly<{ rn: string; platform: string; styleKeys: string }>;
 // One canonical native module object has one immutable read for this JS runtime.
@@ -185,10 +187,15 @@ function parse(raw: unknown): Metadata {
     structuralTextDecoration:
       Object.hasOwn(value, 'structuralTextDecoration') &&
       (value.structuralTextDecoration === 'stock-text-decoration-cases-v1' ||
-        value.structuralTextDecoration === 'stock-text-paint-cases-v2'),
+        value.structuralTextDecoration === 'stock-text-paint-cases-v2' ||
+        value.structuralTextDecoration === 'stock-text-paint-cases-v3'),
     structuralTextShadow:
       Object.hasOwn(value, 'structuralTextDecoration') &&
-      value.structuralTextDecoration === 'stock-text-paint-cases-v2',
+      (value.structuralTextDecoration === 'stock-text-paint-cases-v2' ||
+        value.structuralTextDecoration === 'stock-text-paint-cases-v3'),
+    currentColorShadow:
+      Object.hasOwn(value, 'structuralTextDecoration') &&
+      value.structuralTextDecoration === 'stock-text-paint-cases-v3',
     distinctTextDecoration:
       Object.hasOwn(value, 'distinctTextDecoration') &&
       value.distinctTextDecoration === 'stock-text-decoration-v1',
@@ -211,9 +218,9 @@ function readOnce(native: unknown): Outcome {
     const method = (native as Record<string, unknown>).getStructuralStyleMetadata;
     if (typeof method !== 'function')
       throw fail('native metadata method is unavailable; rebuild the native app');
-    // V1 binaries ignore the extra argument. V2 keeps the unversioned reply
-    // unchanged for previously published JavaScript.
-    result = Object.freeze({ metadata: parse(method.call(native, 2)) });
+    // The second argument opts into the extended v2 reply. V2 binaries
+    // ignore it and still return the fixed-color capability.
+    result = Object.freeze({ metadata: parse(method.call(native, 2, true)) });
   } catch (error) {
     result = Object.freeze({ error: toFailure(error) });
   }
@@ -238,6 +245,7 @@ export function createOwnedStyleBootstrap(
   let distinctTextDecoration = false;
   let structuralTextDecoration = false;
   let structuralTextShadow = false;
+  let currentColorShadow = false;
   const originFailure = fail(
     'generated paragraph origin is unavailable or unsupported; rebuild the matching native app',
   );
@@ -264,6 +272,7 @@ export function createOwnedStyleBootstrap(
     distinctTextDecoration = inheritedTextColors && outcome.metadata.distinctTextDecoration;
     structuralTextDecoration = inheritedTextColors && outcome.metadata.structuralTextDecoration;
     structuralTextShadow = inheritedTextColors && outcome.metadata.structuralTextShadow;
+    currentColorShadow = structuralTextShadow && outcome.metadata.currentColorShadow;
     generatedTextOrigin = outcome.metadata.generatedTextOrigin;
   } catch (error) {
     failure = toFailure(error);
@@ -279,6 +288,7 @@ export function createOwnedStyleBootstrap(
     supportsDistinctTextDecoration: () => distinctTextDecoration,
     supportsStructuralTextDecoration: () => structuralTextDecoration,
     supportsStructuralTextShadow: () => structuralTextShadow,
+    supportsCurrentColorShadow: () => currentColorShadow,
     requireProfile() {
       if (failure) throw failure;
       // The only successful initialization branch publishes this immutable profile.

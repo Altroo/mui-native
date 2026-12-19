@@ -218,7 +218,10 @@ inline const char ImageComponentName[]="Image", ScrollViewComponentName[]="Scrol
 inline const char AndroidTextInputComponentName[]="AndroidTextInput", TextInputComponentName[]="TextInput";
 inline constexpr char imageLookalike[]="Image", scrollLookalike[]="ScrollView", inputLookalike[]="TextInput";
 inline const char AltrooPortalHostName[]="AltrooMUIPortalHost", AltrooPortalCanvasName[]="AltrooMUIPortalCanvas";
-inline constexpr char textName[]="Text", traitName[]="OtherViewKind";
+inline constexpr char textName[]="Text", traitName[]="OtherViewKind", textEffectName[]="TextEffect";
+struct TextEffectShadowNode final : ConcreteViewShadowNode<textEffectName> {
+ using ConcreteViewShadowNode::ConcreteViewShadowNode;
+};
 struct ImageShadowNode final : ConcreteViewShadowNode<ImageComponentName> {using ConcreteViewShadowNode::ConcreteViewShadowNode;};
 struct AndroidTextInputShadowNode final : ConcreteViewShadowNode<AndroidTextInputComponentName> {using ConcreteViewShadowNode::ConcreteViewShadowNode;};
 struct TextInputShadowNode final : ConcreteViewShadowNode<TextInputComponentName> {using ConcreteViewShadowNode::ConcreteViewShadowNode;};
@@ -345,6 +348,8 @@ struct ColorMarkerShadowNode : facebook::react::ConcreteViewShadowNode<facebook:
   'adapter/react/renderer/components/text/ParagraphShadowNode.h': String.raw`#pragma once
 #include "Framework.h"
 `,
+  'adapter/react/renderer/components/text/TextEffectShadowNode.h':
+    '#pragma once\n#include "Framework.h"\n',
   'adapter/react/renderer/components/text/TextShadowNode.h': String.raw`#pragma once
 #include "Framework.h"
 `,
@@ -1159,6 +1164,53 @@ int main(){try{
        "A mismatched shadow key restores ordinary paint");
  rejectWithoutClone([&]{resolve(root({decorationRoot(painted(4,{raw(5),shadowMarker,node<DecorationMarker>(7,shadowMarkerProps)}),"shadow-key"),other}));},
                     "Duplicate shadow packets are rejected before COW");
+ // A virtual Text can borrow the selected Paragraph foreground through
+ // TextEffect, while an attached Paragraph uses its own fallback.
+ auto current=std::make_shared<altroo::text_shadow::Binding>(*shadow);
+ current->ordinary={0x333333u, Size{3,4}, 0, true, true, true, true};
+ current->cases.emplace().fill(current->ordinary);
+ (*current->cases)[2]={0x333333u, Size{7,5}, 1, true, true, true, true};
+ const auto currentMarker=[&](Tag tag, bool followsSource) {
+  auto props=std::make_shared<altroo::text_color::ColorMarkerProps>();
+  props->shadow=current;
+  if(followsSource)props->prepared=colorMarker(tag)->getConcreteProps().prepared;
+  return node<DecorationMarker>(tag,props);
+ };
+ auto inheritedText=node<TextShadowNode>(7,std::make_shared<TextProps>(),{raw(8),currentMarker(9,false)});
+ auto effectTextRun=node<TextEffectShadowNode>(10,std::make_shared<ViewProps>(),{inheritedText});
+ auto localProps=std::make_shared<TextProps>();
+ localProps->textAttributes.foregroundColor=0x008000u;
+ auto localColorText=node<TextShadowNode>(12,localProps,{raw(13),currentMarker(14,false)});
+ auto detachedText=painted(15,{raw(16),currentMarker(17,false)},std::nullopt);
+ auto attachment=node<ViewShadowNode>(18,std::make_shared<ViewProps>(),{detachedText});
+ auto currentGlyph=painted(4,{raw(5),currentMarker(6,true),effectTextRun,localColorText,attachment});
+ auto currentSource=colorSource({currentGlyph});
+ auto currentData=std::const_pointer_cast<altroo::owned_transport_proof::Prepared>(
+     currentSource->getConcreteProps().prepared);
+ currentData->textShadow="shadow-key";
+ auto currentInput=root({currentSource,other});
+ currentInput->sealRecursive();
+ const auto atomic=resolve(currentInput);
+ const auto &atomicText=paragraphIn(atomic);
+ const auto &atomicAttrs=atomicText.getConcreteProps().textAttributes;
+ check(atomic.decisions.front().bottom==102&&atomicAttrs.foregroundColor==0xff0000u&&
+       atomicAttrs.textShadowColor==0xff0000u&&atomicAttrs.textShadowOffset==Size{7,5},
+       "A currentColor shadow reads the candidate foreground, never the stale ordinary props");
+ const auto &children=atomicText.getChildren();
+ const auto &inheritedRun=static_cast<const TextShadowNode&>(*children[2]->getChildren()[0]);
+ check(!inheritedRun.getConcreteProps().textAttributes.foregroundColor&&
+       inheritedRun.getConcreteProps().textAttributes.textShadowColor==0xff0000u,
+       "Virtual Text inherits effective Paragraph foreground through the effect");
+ check(static_cast<const TextShadowNode&>(*children[3]).getConcreteProps().textAttributes.textShadowColor==0x008000u,
+       "An authored virtual Text foreground wins");
+ check(static_cast<const ParagraphShadowNode&>(*children[4]->getChildren()[0]).getConcreteProps().textAttributes.textShadowColor==0x333333u,
+       "A new paragraph behind a View attachment starts with its own fallback");
+ check(resolve(atomic.root).root==atomic.root,"CurrentColor replay is idempotent");
+ auto ordinaryCurrent=resolve(root({other,atomic.root->getChildren()[0]}));
+ const auto &ordinaryCurrentText=static_cast<const ParagraphShadowNode&>(*ordinaryCurrent.root->getChildren()[1]->getChildren()[0]);
+ const auto &ordinaryAttrs=ordinaryCurrentText.getConcreteProps().textAttributes;
+ check(ordinaryAttrs.foregroundColor==0x0000ffu&&ordinaryAttrs.textShadowColor==0x0000ffu&&
+       ordinaryAttrs.textShadowOffset==Size{3,4},"Reordering restores foreground and shadow together");
  check(rawParses==0,"decoration commit selection does not invoke raw conversion");
  std::cout<<"{\"decorationAssertions\":"<<assertions-before<<",\"nativeExecution\":false}\n";
  return 0;
