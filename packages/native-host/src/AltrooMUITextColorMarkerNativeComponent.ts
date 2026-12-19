@@ -6,6 +6,7 @@ export interface NativeProps extends ViewProps {
   metricProgramme?: CodegenTypes.UnsafeMixed;
   fontProgramme?: CodegenTypes.UnsafeMixed;
   decorationProgramme?: CodegenTypes.UnsafeMixed;
+  shadowProgramme?: CodegenTypes.UnsafeMixed;
 }
 export default codegenNativeComponent<NativeProps>('AltrooMUITextColorMarker', {
   interfaceOnly: true,

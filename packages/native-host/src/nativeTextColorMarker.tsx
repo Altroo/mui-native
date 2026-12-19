@@ -19,11 +19,13 @@ import {
   supportsInheritedTextAlignment,
   supportsDistinctTextDecoration,
   supportsStructuralTextDecoration,
+  supportsStructuralTextShadow,
   requireOwnedStyleProfile,
 } from './ownedStyleBootstrap';
 import { ownedStructuralCases } from './ownedStructuralCases';
 import { usePrelayoutActivation } from './ownedStructuralHost';
 import type { NativeTextColorBinding, OwnedTextColorBank } from './ownedStyleTypes';
+import { encodeNativeTextShadowPaint, type NativeShadowBinding } from './nativeTextShadowData';
 function capture() {
   if (!supportsInheritedTextColors() || !ownedStructuralCases) return;
   const Native = (
@@ -61,6 +63,9 @@ export const supportsNativeStructuralTextDecoration =
   !!runtime &&
   typeof supportsStructuralTextDecoration === 'function' &&
   supportsStructuralTextDecoration();
+
+export const supportsNativeStructuralTextShadow =
+  !!runtime && typeof supportsStructuralTextShadow === 'function' && supportsStructuralTextShadow();
 
 type DecorationStroke = Readonly<{
   textDecorationColor: ColorValue;
@@ -193,6 +198,8 @@ export function NativeTextColorMarker({
   decoration,
   decorationBinding,
   decorationStyle,
+  shadowBinding,
+  shadowOffset,
 }: {
   binding?: NativeTextColorBinding | undefined;
   color?: ColorValue | undefined;
@@ -201,13 +208,17 @@ export function NativeTextColorMarker({
   decoration?: NativeTextDecorationPair | undefined;
   decorationBinding?: NativeDecorationBinding | undefined;
   decorationStyle?: TextStyle | undefined;
+  shadowBinding?: NativeShadowBinding | undefined;
+  shadowOffset?: readonly [number, number] | undefined;
 }) {
   // A retained Text can leave its last source root while keeping COW props.
   // Keep its reset lease through unmount, including a later inactive binding.
   const hasOwnedColor = useRef(false);
   const hadDecorationBinding = useRef(false);
+  const hadShadowBinding = useRef(false);
+  if (shadowBinding) hadShadowBinding.current = true;
   if (decorationBinding) hadDecorationBinding.current = true;
-  if (binding || metrics?.binding || fonts?.binding || decorationBinding)
+  if (binding || metrics?.binding || fonts?.binding || decorationBinding || shadowBinding)
     hasOwnedColor.current = true;
   usePrelayoutActivation(hasOwnedColor.current ? runtime?.activation : undefined);
   if (!runtime) return null;
@@ -218,8 +229,24 @@ export function NativeTextColorMarker({
     supportsNativeStructuralTextDecoration && hadDecorationBinding.current && decorationStyle
       ? encodeNativeTextDecorationPaint(decorationStyle, decoration, true)
       : undefined;
+  const ordinaryShadow =
+    supportsNativeStructuralTextShadow && hadShadowBinding.current && decorationStyle
+      ? encodeNativeTextShadowPaint(decorationStyle, shadowOffset)
+      : undefined;
   return (
     <runtime.Native
+      {...(ordinaryShadow
+        ? {
+            shadowProgramme: {
+              schema: 1,
+              profile: runtime.profile,
+              owner: shadowBinding?.owner ?? '',
+              key: shadowBinding?.key ?? '',
+              ordinary: ordinaryShadow,
+              cases: shadowBinding?.cases ?? [],
+            },
+          }
+        : {})}
       {...(ordinaryDecoration
         ? {
             decorationProgramme: {

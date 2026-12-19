@@ -95,34 +95,33 @@ function cssTextShadowOffset<T extends number | ReturnType<typeof nativeRelative
   return offset;
 }
 
-/** Only the normalized CSS pair is comparable across separate cascade results. */
+/** Only System-created CSS offsets may be snapshotted for a native case. */
+export function resolvedNativeCssTextShadowOffset(value: unknown, hasLiveFontSize = false) {
+  if (value === null || typeof value !== 'object') return;
+  const relative = cssTextShadowOffsets.get(value);
+  // A normalized em offset or blur is a snapshot when native can change the font basis.
+  if (relative === undefined || (hasLiveFontSize && relative)) return;
+  const width = Object.getOwnPropertyDescriptor(value, 'width');
+  const height = Object.getOwnPropertyDescriptor(value, 'height');
+  if (
+    width?.enumerable &&
+    height?.enumerable &&
+    typeof width.value === 'number' &&
+    Number.isFinite(width.value) &&
+    typeof height.value === 'number' &&
+    Number.isFinite(height.value)
+  )
+    return [width.value, height.value] as const;
+}
+
 export function sameNativeCssTextShadowOffset(
   left: unknown,
   right: unknown,
   hasLiveFontSize: boolean,
 ): boolean {
-  if (left === null || typeof left !== 'object' || right === null || typeof right !== 'object')
-    return false;
-  const leftRelative = cssTextShadowOffsets.get(left);
-  const rightRelative = cssTextShadowOffsets.get(right);
-  // A normalized em offset or blur is a snapshot when native can change the font basis.
-  if (
-    leftRelative === undefined ||
-    rightRelative === undefined ||
-    (hasLiveFontSize && (leftRelative || rightRelative))
-  )
-    return false;
-  return ['width', 'height'].every((key) => {
-    const a = Object.getOwnPropertyDescriptor(left, key);
-    const b = Object.getOwnPropertyDescriptor(right, key);
-    return (
-      a?.enumerable === true &&
-      b?.enumerable === true &&
-      typeof a.value === 'number' &&
-      Number.isFinite(a.value) &&
-      Object.is(a.value, b.value)
-    );
-  });
+  const a = resolvedNativeCssTextShadowOffset(left, hasLiveFontSize);
+  const b = resolvedNativeCssTextShadowOffset(right, hasLiveFontSize);
+  return !!a && !!b && Object.is(a[0], b[0]) && Object.is(a[1], b[1]);
 }
 
 function parseShadow(input: string, rem: number, textOnly = false): ParsedShadow | undefined {

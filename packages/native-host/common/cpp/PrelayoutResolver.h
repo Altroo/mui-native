@@ -94,11 +94,28 @@ struct FontSource {
   std::shared_ptr<const altroo::text_fonts::Bank> bank;
   altroo::text_fonts::State selected;
 };
-struct DecorationSource {
+struct TextPaintSource {
   std::string_view owner;
-  std::string_view key;
+  std::string_view decorationKey;
+  std::string_view shadowKey;
   std::uint8_t facts;
-  const DecorationSource *parent;
+  const TextPaintSource *parent;
+
+  // The nearest ancestor owning this packet decides the case. A stale packet
+  // or detached Text restores its separately captured ordinary presentation.
+  template <typename Binding>
+  static const auto &select(const TextPaintSource *source, const Binding &binding,
+                            std::string_view TextPaintSource::*key) {
+    if (binding.cases) {
+      for (; source; source = source->parent) {
+        if (source->owner == binding.owner && source->*key == binding.key) {
+          if (source->facts < binding.cases->size()) return binding.cases->at(source->facts);
+          break;
+        }
+      }
+    }
+    return binding.ordinary;
+  }
 };
 struct TextChange {
   bool hasColor{};
@@ -106,6 +123,7 @@ struct TextChange {
   std::uint8_t fontMask{};
   TextAttributes fonts;
   const altroo::text_decoration::Paint *decoration{};
+  const altroo::text_shadow::Paint *shadow{};
   bool hasMetrics{};
   std::array<altroo::text_metrics::Number, 3> metrics{};
 };
@@ -244,7 +262,7 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
                  const ColorSource *inheritedColor = nullptr,
                  const MetricSource *inheritedMetrics = nullptr,
                  const FontSource *inheritedFonts = nullptr,
-                 const DecorationSource *inheritedDecoration = nullptr) {
+                 const TextPaintSource *inheritedPaint = nullptr) {
   if (!node)
     throw std::invalid_argument("Null candidate child");
   if (depth > maxDepth || ++plan.counts.scanned > maxNodes)
@@ -260,8 +278,8 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
   const MetricSource *metrics = inheritedMetrics;
   std::optional<FontSource> ownFonts;
   const FontSource *fonts = inheritedFonts;
-  std::optional<DecorationSource> ownDecoration;
-  const DecorationSource *decoration = inheritedDecoration;
+  std::optional<TextPaintSource> ownPaint;
+  const TextPaintSource *textPaint = inheritedPaint;
   if (const auto *target =
           dynamic_cast<const AltrooStructuralViewShadowNode *>(node.get())) {
     if (target->getConcreteProps().prepared &&
@@ -303,10 +321,10 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
         if (expanded) facts |= 8;
       }
       if (!structural) facts &= 1;
-      if (!props.prepared->textDecoration.empty()) {
-        ownDecoration.emplace(DecorationSource{props.prepared->owner, props.prepared->textDecoration,
-            facts, inheritedDecoration});
-        decoration = &*ownDecoration;
+      if (!props.prepared->textDecoration.empty() || !props.prepared->textShadow.empty()) {
+        ownPaint.emplace(TextPaintSource{props.prepared->owner, props.prepared->textDecoration,
+            props.prepared->textShadow, facts, inheritedPaint});
+        textPaint = &*ownPaint;
       }
       if (!projected && !props.prepared->owner.empty()) {
         // Only an authored color blocks outer authority. Explicit inherit on
@@ -383,6 +401,7 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
     const altroo::text_metrics::Presentation *metricBinding = nullptr;
     const altroo::text_fonts::Presentation *fontBinding = nullptr;
     const altroo::text_color::ColorMarkerShadowNode *decorationMarker = nullptr;
+    const altroo::text_shadow::Binding *shadowBinding = nullptr;
     for (const auto &child : children) {
       const auto *marker = dynamic_cast<const altroo::text_color::ColorMarkerShadowNode *>(child.get());
       if (!marker) continue;
@@ -391,6 +410,10 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
       if (props.decoration) {
         if (decorationMarker) throw std::invalid_argument("Duplicate native decoration binding");
         decorationMarker = marker;
+      }
+      if (props.shadow) {
+        if (shadowBinding) throw std::invalid_argument("Duplicate native shadow binding");
+        shadowBinding = props.shadow.get();
       }
       if (props.prepared) {
         if (binding) throw std::invalid_argument("Duplicate native text color binding");
@@ -455,24 +478,20 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
     if (decorationMarker) {
       const auto &props = decorationMarker->getConcreteProps();
       const auto &binding = *props.decoration;
-      const auto *paint = &binding.ordinary;
-      if (binding.cases) {
-        for (auto source = decoration; source; source = source->parent) {
-          if (source->owner == binding.owner && source->key == binding.key) {
-            if (source->facts < binding.cases->size()) paint = &binding.cases->at(source->facts);
-            break;
-          }
-        }
-      }
-      if (paint->changes(current)) change.decoration = paint;
-      if (props.effectProps != paint->effect)
-        plan.decorationEffects.emplace(decorationMarker, &paint->effect);
+      const auto &paint = TextPaintSource::select(textPaint, binding, &TextPaintSource::decorationKey);
+      if (paint.changes(current)) change.decoration = &paint;
+      if (props.effectProps != paint.effect)
+        plan.decorationEffects.emplace(decorationMarker, &paint.effect);
     }
-    if (change.hasColor || change.hasMetrics || change.fontMask || change.decoration)
+    if (shadowBinding) {
+      const auto &paint = TextPaintSource::select(textPaint, *shadowBinding, &TextPaintSource::shadowKey);
+      if (paint.changes(current)) change.shadow = &paint;
+    }
+    if (change.hasColor || change.hasMetrics || change.fontMask || change.decoration || change.shadow)
       plan.textChanges.emplace(node.get(), std::move(change));
   }
   for (std::size_t index = 0; index < children.size(); ++index)
-    scan(children[index], node.get(), parent, depth + 1, plan, color, metrics, fonts, decoration);
+    scan(children[index], node.get(), parent, depth + 1, plan, color, metrics, fonts, textPaint);
 }
 struct Rewritten {
   SharedNode node;
@@ -507,6 +526,7 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
       const auto &change = textChoice->second;
       if (change.hasColor) props->textAttributes.foregroundColor = change.color;
       if (change.decoration) change.decoration->apply(props->textAttributes);
+      if (change.shadow) change.shadow->apply(props->textAttributes);
       if (change.fontMask) altroo::text_fonts::copyFields(props->textAttributes, change.fonts, change.fontMask);
       if (change.hasMetrics) {
         props->textAttributes.fontSize = altroo::text_metrics::attribute(change.metrics[0]);
@@ -520,6 +540,7 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
       const auto &change = textChoice->second;
       if (change.hasColor) props->textAttributes.foregroundColor = change.color;
       if (change.decoration) change.decoration->apply(props->textAttributes);
+      if (change.shadow) change.shadow->apply(props->textAttributes);
       if (change.fontMask) altroo::text_fonts::copyFields(props->textAttributes, change.fonts, change.fontMask);
       if (change.hasMetrics) {
         props->textAttributes.fontSize = altroo::text_metrics::attribute(change.metrics[0]);

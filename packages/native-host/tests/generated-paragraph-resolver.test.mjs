@@ -53,7 +53,11 @@ using SurfaceId = int;
 using ComponentHandle = const void *;
 using SharedColor = std::optional<unsigned>;
 enum class TextAlignment { Natural, Left, Center, Right, Justified, Start, End };
+struct Size {Float width,height;bool operator==(const Size &)const=default;};
 struct TextAttributes {
+ std::optional<Size> textShadowOffset;
+ Float textShadowRadius{std::numeric_limits<Float>::quiet_NaN()};
+ SharedColor textShadowColor;
  std::optional<int> textDecorationLineType,textDecorationStyle;
  SharedColor textDecorationColor;
  std::optional<TextAlignment> alignment; std::string fontFamily; std::optional<int> fontWeight,fontStyle,fontVariant; std::optional<std::string> fontVariationSettings; SharedColor foregroundColor; Float fontSize{std::numeric_limits<Float>::quiet_NaN()}, lineHeight{std::numeric_limits<Float>::quiet_NaN()}, letterSpacing{std::numeric_limits<Float>::quiet_NaN()}; };
@@ -271,7 +275,7 @@ struct Pair {
  std::uint8_t ordinaryIndex()const{return static_cast<std::uint8_t>(count());}
  const auto& at(std::uint8_t facts)const{return structural()?cases.at(facts):(facts&1?last:normal);}
 };
-struct Prepared {std::shared_ptr<const facebook::react::ViewProps> unselected;Pair candidates;bool parentSelector{};std::string owner;std::shared_ptr<const PeerIdentity> peer;std::optional<PeerObservation> observation;Programme programme{Programme::Numeric};std::shared_ptr<const altroo::text_color::ColorBank> textColors;std::uint16_t textColorBarriers{511};std::shared_ptr<const altroo::text_metrics::Bank> textMetrics;std::shared_ptr<const altroo::text_fonts::Bank> textFonts;std::string textDecoration;};
+struct Prepared {std::shared_ptr<const facebook::react::ViewProps> unselected;Pair candidates;bool parentSelector{};std::string owner;std::shared_ptr<const PeerIdentity> peer;std::optional<PeerObservation> observation;Programme programme{Programme::Numeric};std::shared_ptr<const altroo::text_color::ColorBank> textColors;std::uint16_t textColorBarriers{511};std::shared_ptr<const altroo::text_metrics::Bank> textMetrics;std::shared_ptr<const altroo::text_fonts::Bank> textFonts;std::string textDecoration,textShadow;};
 using PreparedData=Prepared;
 struct OwnedProps : facebook::react::ViewProps {
  double normalPaddingBottom{16},lastPaddingBottom{24};bool selectedLast{};std::uint8_t selectedCase{};
@@ -296,6 +300,7 @@ struct AltrooStructuralViewShadowNode final : ConcreteViewShadowNode<ownedName,a
 #pragma once
 #include "AltrooStructuralViewShadowNode.h"
 #include "StructuralComponentName.h"
+#include "NativeTextShadowPaint.h"
 namespace folly { using dynamic = int; }
 namespace altroo::text_decoration {
 struct Paint {
@@ -321,6 +326,7 @@ struct ColorMarkerProps : facebook::react::ViewProps {
  std::shared_ptr<const altroo::text_metrics::Presentation> metrics;
  std::shared_ptr<const altroo::text_fonts::Presentation> fonts;
  std::shared_ptr<const altroo::text_decoration::Binding> decoration;
+ std::shared_ptr<const altroo::text_shadow::Binding> shadow;
  folly::dynamic effectProps{};
  void applyDecorationEffect(const folly::dynamic &effect){effectProps=effect;}
 };
@@ -1049,7 +1055,8 @@ auto decorationRoot(const Node &glyph, std::string key) {
  auto props=std::make_shared<Owned>(source->getConcreteProps());
  auto own=std::make_shared<altroo::owned_transport_proof::Prepared>(*props->prepared);
  own->owner="source";
- own->textDecoration=std::move(key);
+ own->textDecoration=key;
+ own->textShadow=std::move(key);
  props->prepared=own;
  source->props=props;
  source->children=std::make_shared<const std::vector<Node>>(std::vector<Node>{glyph});
@@ -1121,6 +1128,37 @@ int main(){try{
  check(static_cast<const DecorationMarker&>(*effectText.getChildren().back()).getConcreteProps().effectProps==0,
        "effect-only update clears a stale marker even when no root or stock Text prop changed");
  check(resolve(effectsOutput.root).root==effectsOutput.root,"effect-only rewrite is idempotent");
+ auto shadow=std::make_shared<altroo::text_shadow::Binding>();
+ shadow->owner="source";
+ shadow->key="shadow-key";
+ shadow->ordinary={0x009933u, Size{3,4}, 0, true, true, true};
+ shadow->cases.emplace().fill(shadow->ordinary);
+ (*shadow->cases)[2]={0xea0022u, Size{7,5}, 1, true, true, true};
+ auto shadowMarkerProps=std::make_shared<altroo::text_color::MarkerProps>();
+ shadowMarkerProps->shadow=shadow;
+ auto shadowMarker=node<DecorationMarker>(6,shadowMarkerProps);
+ auto shadowGlyph=painted(4,{raw(5),shadowMarker});
+ auto shadowInput=root({decorationRoot(shadowGlyph,"shadow-key"),other});
+ shadowInput->sealRecursive();
+ auto shadowSelected=resolve(shadowInput);
+ const auto &shadowResult=paragraphIn(shadowSelected).getConcreteProps().textAttributes;
+ check(shadowSelected.decisions.front().bottom==102&&shadowResult.textShadowColor==0xea0022u&&
+       shadowResult.textShadowOffset==Size{7,5}&&shadowResult.textShadowRadius==1,
+       "Root geometry and all three individual shadow attributes change together");
+ check(paragraphIn(shadowSelected).getFamilyShared()==shadowGlyph->getFamilyShared(),
+       "Changing shadow retains the Text family");
+ check(resolve(shadowSelected.root).root==shadowSelected.root,"Shadow replay shares the selected tree");
+ auto shadowReversed=resolve(root({other,shadowSelected.root->getChildren()[0]}));
+ const auto &newShadow=static_cast<const ParagraphShadowNode&>(*shadowReversed.root->getChildren()[1]->getChildren()[0]);
+ const auto &restoredShadow=newShadow.getConcreteProps().textAttributes;
+ check(shadowReversed.decisions.front().bottom==105&&restoredShadow.textShadowColor==0x009933u&&
+       restoredShadow.textShadowOffset==Size{3,4}&&restoredShadow.textShadowRadius==0,
+       "Reordering restores both the ordinary shadow and the ordinary geometry");
+ auto staleShadow=resolve(root({decorationRoot(shadowSelected.root->getChildren()[0]->getChildren()[0],"other-shadow"),other}));
+ check(paragraphIn(staleShadow).getConcreteProps().textAttributes.textShadowColor==0x009933u,
+       "A mismatched shadow key restores ordinary paint");
+ rejectWithoutClone([&]{resolve(root({decorationRoot(painted(4,{raw(5),shadowMarker,node<DecorationMarker>(7,shadowMarkerProps)}),"shadow-key"),other}));},
+                    "Duplicate shadow packets are rejected before COW");
  check(rawParses==0,"decoration commit selection does not invoke raw conversion");
  std::cout<<"{\"decorationAssertions\":"<<assertions-before<<",\"nativeExecution\":false}\n";
  return 0;
@@ -1146,6 +1184,7 @@ for (const [profile, defines] of [
           'PrelayoutResolver.h',
           'NativeMetricData.h',
           'NativeFontData.h',
+          'NativeTextShadowPaint.h',
           'GeneratedParagraphOrigin.h',
           'StructuralComponentName.h',
         ]) {

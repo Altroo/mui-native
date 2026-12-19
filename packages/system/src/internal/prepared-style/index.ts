@@ -140,3 +140,10 @@ export {
   retainStructuralDecorationCases,
   type StructuralDecorationCases,
 } from '../../nativeDecorationSources';
+
+export {
+  nativeShadowKeys,
+  prepareStructuralShadowCases,
+  retainStructuralShadowCases,
+  type StructuralShadowCases,
+} from '../../nativeShadowSources';

@@ -5,6 +5,7 @@ import type { NativeTextScopeValue } from './textScope';
 import { equalNativeTextColorBinding } from './nativeColorSources';
 import { equalNativeFontBindings } from './nativeFontSources';
 import { equalNativeDecorationBindings } from './nativeDecorationSources';
+import { equalNativeShadowBindings } from './nativeShadowSources';
 import { equalNativeMetricBindings } from './nativeMetricSources';
 type Node = {
   readonly parentNode?: unknown;
@@ -52,7 +53,8 @@ export function equalNativeTextScopeValue(
     !equalNativeTextColorBinding(a, b) ||
     !equalNativeMetricBindings(a, b) ||
     !equalNativeFontBindings(a, b) ||
-    !equalNativeDecorationBindings(a, b)
+    !equalNativeDecorationBindings(a, b) ||
+    !equalNativeShadowBindings(a, b)
   )
     return false;
   if (seen.has(a)) return seen.get(a) === b;

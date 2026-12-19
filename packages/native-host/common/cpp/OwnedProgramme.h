@@ -121,8 +121,16 @@ inline bool fullProgramme(const folly::dynamic &programme) {
     const bool textMetrics = programme.count("textMetrics") != 0;
     const bool textFonts = programme.count("textFonts") != 0;
     const bool textDecoration = programme.count("textDecoration") != 0;
+    const bool textShadow = programme.count("textShadow") != 0;
+    // Paint banks use the source root's exact case index. They cannot appear
+    // on peer-only hosts or on ornaments that select a different node's case.
+    const auto validPaintKey = [&](const char *name) {
+      const auto &key = programme.at(name);
+      return schema == 2.0 && owner && !parent && key.isString() &&
+          !key.getString().empty() && key.getString().size() <= 4096;
+    };
     const bool textBarriers = programme.count("textColorBarriers") != 0;
-    if (programme.size() != 3 + std::size_t(owner) + std::size_t(parent) + std::size_t(peer) + std::size_t(observation) + std::size_t(textColors) + std::size_t(textBarriers) + std::size_t(textMetrics) + std::size_t(textFonts) + std::size_t(textDecoration) ||
+    if (programme.size() != 3 + std::size_t(owner) + std::size_t(parent) + std::size_t(peer) + std::size_t(observation) + std::size_t(textColors) + std::size_t(textBarriers) + std::size_t(textMetrics) + std::size_t(textFonts) + std::size_t(textDecoration) + std::size_t(textShadow) ||
         (textBarriers && (schema != 2.0 || !owner || parent || !programme.at("textColorBarriers").isNumber() ||
           !std::isfinite(programme.at("textColorBarriers").asDouble()) ||
           std::floor(programme.at("textColorBarriers").asDouble()) != programme.at("textColorBarriers").asDouble() ||
@@ -130,10 +138,8 @@ inline bool fullProgramme(const folly::dynamic &programme) {
         (textColors && (schema != 2.0 || !owner || parent)) ||
         (textMetrics && (schema != 2.0 || !owner || parent)) ||
         (textFonts && (schema != 2.0 || !owner || parent)) ||
-        (textDecoration && (schema != 2.0 || !owner || parent ||
-          !programme.at("textDecoration").isString() ||
-          programme.at("textDecoration").getString().empty() ||
-          programme.at("textDecoration").getString().size() > 4096)) ||
+        (textDecoration && !validPaintKey("textDecoration")) ||
+        (textShadow && !validPaintKey("textShadow")) ||
         (owner && (!programme.at("owner").isString() ||
                    programme.at("owner").getString().empty() ||
                    programme.at("owner").getString().size() > 256)) ||

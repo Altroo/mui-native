@@ -62,7 +62,7 @@ public:
   bool disableStructuralStyleRuntime(jsi::Runtime &runtime, std::string owner,
                                      std::string generation);
   std::string getStructuralStyleRuntimeStatus(jsi::Runtime &runtime);
-  std::string getStructuralStyleMetadata(jsi::Runtime &runtime);
+  std::string getStructuralStyleMetadata(jsi::Runtime &runtime, std::optional<double> version);
 
 private:
   static bool linkedRendererSupportsDistinctDecoration();

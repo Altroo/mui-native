@@ -32,6 +32,7 @@ type Metadata = Readonly<{
   inheritedTextAlignment: boolean;
   distinctTextDecoration: boolean;
   structuralTextDecoration: boolean;
+  structuralTextShadow: boolean;
 }>;
 type Outcome = Readonly<{ metadata: Metadata; error?: never } | { error: Error; metadata?: never }>;
 export type OwnedStyleBootstrap = Readonly<{
@@ -46,6 +47,7 @@ export type OwnedStyleBootstrap = Readonly<{
   supportsInheritedTextAlignment(): boolean;
   supportsDistinctTextDecoration(): boolean;
   supportsStructuralTextDecoration(): boolean;
+  supportsStructuralTextShadow(): boolean;
 }>;
 type Expected = Readonly<{ rn: string; platform: string; styleKeys: string }>;
 // One canonical native module object has one immutable read for this JS runtime.
@@ -182,7 +184,11 @@ function parse(raw: unknown): Metadata {
       value.inheritedTextMetrics === 'stock-text-metrics-v4-alignment',
     structuralTextDecoration:
       Object.hasOwn(value, 'structuralTextDecoration') &&
-      value.structuralTextDecoration === 'stock-text-decoration-cases-v1',
+      (value.structuralTextDecoration === 'stock-text-decoration-cases-v1' ||
+        value.structuralTextDecoration === 'stock-text-paint-cases-v2'),
+    structuralTextShadow:
+      Object.hasOwn(value, 'structuralTextDecoration') &&
+      value.structuralTextDecoration === 'stock-text-paint-cases-v2',
     distinctTextDecoration:
       Object.hasOwn(value, 'distinctTextDecoration') &&
       value.distinctTextDecoration === 'stock-text-decoration-v1',
@@ -205,7 +211,9 @@ function readOnce(native: unknown): Outcome {
     const method = (native as Record<string, unknown>).getStructuralStyleMetadata;
     if (typeof method !== 'function')
       throw fail('native metadata method is unavailable; rebuild the native app');
-    result = Object.freeze({ metadata: parse(method.call(native)) });
+    // V1 binaries ignore the extra argument. V2 keeps the unversioned reply
+    // unchanged for previously published JavaScript.
+    result = Object.freeze({ metadata: parse(method.call(native, 2)) });
   } catch (error) {
     result = Object.freeze({ error: toFailure(error) });
   }
@@ -229,6 +237,7 @@ export function createOwnedStyleBootstrap(
   let inheritedTextAlignment = false;
   let distinctTextDecoration = false;
   let structuralTextDecoration = false;
+  let structuralTextShadow = false;
   const originFailure = fail(
     'generated paragraph origin is unavailable or unsupported; rebuild the matching native app',
   );
@@ -254,6 +263,7 @@ export function createOwnedStyleBootstrap(
     inheritedTextAlignment = inheritedTextFonts && outcome.metadata.inheritedTextAlignment;
     distinctTextDecoration = inheritedTextColors && outcome.metadata.distinctTextDecoration;
     structuralTextDecoration = inheritedTextColors && outcome.metadata.structuralTextDecoration;
+    structuralTextShadow = inheritedTextColors && outcome.metadata.structuralTextShadow;
     generatedTextOrigin = outcome.metadata.generatedTextOrigin;
   } catch (error) {
     failure = toFailure(error);
@@ -268,6 +278,7 @@ export function createOwnedStyleBootstrap(
     supportsInheritedTextAlignment: () => inheritedTextAlignment,
     supportsDistinctTextDecoration: () => distinctTextDecoration,
     supportsStructuralTextDecoration: () => structuralTextDecoration,
+    supportsStructuralTextShadow: () => structuralTextShadow,
     requireProfile() {
       if (failure) throw failure;
       // The only successful initialization branch publishes this immutable profile.

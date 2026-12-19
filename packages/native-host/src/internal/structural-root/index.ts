@@ -7,6 +7,7 @@ export {
   supportsNativeTextColors,
   supportsNativeDistinctTextDecoration,
   supportsNativeStructuralTextDecoration,
+  supportsNativeStructuralTextShadow,
   encodeNativeTextDecorationPaint,
   supportsNativeTextMetrics,
   supportsNativeTextFonts,
@@ -51,3 +52,9 @@ export type {
   NativeFontBank,
   NativeFontPresentation,
 } from '../../nativeTextFontData';
+
+export {
+  encodeNativeTextShadowPaint,
+  type NativeShadowBinding,
+  type NativeShadowPaint,
+} from '../../nativeTextShadowData';

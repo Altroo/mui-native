@@ -171,8 +171,8 @@ AltrooStructuralObserver::getStructuralStyleRuntimeStatus(jsi::Runtime &) {
 }
 
 std::string
-AltrooStructuralObserver::getStructuralStyleMetadata(jsi::Runtime &) {
-  return altroo::owned_channel::structuralStyleMetadata(distinctTextDecoration_);
+AltrooStructuralObserver::getStructuralStyleMetadata(jsi::Runtime &, std::optional<double> version) {
+  return altroo::owned_channel::structuralStyleMetadata(distinctTextDecoration_, version == 2);
 }
 
 void AltrooStructuralObserver::connect(jsi::Runtime &runtime,

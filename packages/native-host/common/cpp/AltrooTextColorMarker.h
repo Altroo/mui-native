@@ -6,6 +6,7 @@
 #include "NativeTextMetrics.h"
 #include "NativeTextFonts.h"
 #include "NativeTextDecoration.h"
+#include "NativeTextShadow.h"
 #include <react/renderer/components/AltrooMuiNativeHostSpec/ShadowNodes.h>
 #include <react/renderer/components/text/TextEffectShadowNode.h>
 #include <react/renderer/components/view/conversions.h>
@@ -36,7 +37,11 @@ class ColorMarkerProps final : public TextEffectProps {
         fontProgramme(convertRawProp(context, rawProps, "fontProgramme", source.fontProgramme, folly::dynamic(nullptr))),
         fonts(fontProgramme == source.fontProgramme ? source.fonts : altroo::text_fonts::preparePresentation(context, fontProgramme)),
         decorationProgramme(convertRawProp(context, rawProps, "decorationProgramme",
-                                            source.decorationProgramme, folly::dynamic(nullptr))) {
+                                            source.decorationProgramme, folly::dynamic(nullptr))),
+        shadowProgramme(convertRawProp(context, rawProps, "shadowProgramme",
+                                       source.shadowProgramme, folly::dynamic(nullptr))),
+        shadow(shadowProgramme == source.shadowProgramme
+                   ? source.shadow : text_shadow::prepareBinding(context, shadowProgramme)) {
     // This empty marker cannot adopt an effect name from ordinary TextEffect props.
     effectName.clear();
     effectProps = nullptr;
@@ -56,6 +61,8 @@ class ColorMarkerProps final : public TextEffectProps {
   std::shared_ptr<const altroo::text_fonts::Presentation> fonts;
   folly::dynamic decorationProgramme{nullptr};
   std::shared_ptr<const text_decoration::Binding> decoration;
+  folly::dynamic shadowProgramme{nullptr};
+  std::shared_ptr<const text_shadow::Binding> shadow;
   void applyDecorationEffect(const folly::dynamic &effect) {
     effectName = text_decoration::markerName;
     effectProps = effect;
@@ -75,6 +82,8 @@ class ColorMarkerProps final : public TextEffectProps {
       result["fontProgramme"] = fontProgramme;
     if (!before || decorationProgramme != before->decorationProgramme)
       result["decorationProgramme"] = decorationProgramme;
+    if (!before || shadowProgramme != before->shadowProgramme)
+      result["shadowProgramme"] = shadowProgramme;
     return result;
   }
 #endif

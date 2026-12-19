@@ -30,6 +30,9 @@ import {
   retainStructuralDecorationCases,
   type ScopedDecoration,
 } from './nativeDecorationSources';
+import { nativeTextShadowBinding, retainStructuralShadowCases } from './nativeShadowSources';
+import { resolvedNativeCssTextShadowOffset } from './shadows';
+import type { NativeShadowBinding } from '@altroo/mui-native-host/internal/structural-root';
 import {
   NativeTextColorMarker,
   supportsNativeTextColors,
@@ -142,6 +145,7 @@ function resolveScope(
   kind: 'view' | 'text',
   owningParagraph?: 'ltr' | 'rtl',
   structuralDecoration?: ScopedDecoration,
+  structuralShadow?: NativeShadowBinding,
 ) {
   const flat = nativeStyleBorderDeclarations(style);
   const text = { ...inheritedTextStyle(flat) };
@@ -248,6 +252,7 @@ function resolveScope(
   setNativeTextScopeParent(value, parent);
   inheritNativeTextColorBinding(value, parent, flat, true);
   retainStructuralDecorationCases(value, parent, flat, inherited.color, structuralDecoration);
+  retainStructuralShadowCases(value, parent, own, inherited, structuralShadow);
   const inheritable = inheritedTextStyle(flat);
   value.literalStyle = {
     ...value.style,
@@ -310,6 +315,7 @@ export interface NativeTextScopeProps {
     | undefined;
   /** Finite decoration source selected with the owning native root. */
   structuralDecoration?: ScopedDecoration | undefined;
+  structuralShadow?: NativeShadowBinding | undefined;
   /** Native root owned by this scope; used for physical Portal inheritance. */
   rootRef?: React.RefObject<object | null>;
   content?: React.ReactNode;
@@ -329,6 +335,7 @@ export function NativeTextScope({
   metricBinding,
   fontBinding,
   structuralDecoration,
+  structuralShadow,
   rootRef,
   content,
   children,
@@ -341,7 +348,16 @@ export function NativeTextScope({
       ? nativeTextParagraphDirection(undefined, parent?.paragraphDirection, true)
       : undefined;
   const resolved = useMemo(
-    () => resolveScope(theme, parent, style, kind, owningParagraph, structuralDecoration),
+    () =>
+      resolveScope(
+        theme,
+        parent,
+        style,
+        kind,
+        owningParagraph,
+        structuralDecoration,
+        structuralShadow,
+      ),
     [
       theme,
       parent,
@@ -352,6 +368,7 @@ export function NativeTextScope({
       metricBinding,
       fontBinding,
       structuralDecoration,
+      structuralShadow,
     ],
   );
   if (colorBinding) retainNativeTextColorBinding(resolved.value, colorBinding);
@@ -488,6 +505,8 @@ export function nativeTextColorChildren(
         decoration={decorateNativeText(scope.decoration)}
         decorationBinding={nativeTextDecorationBinding(scope)}
         decorationStyle={style}
+        shadowBinding={nativeTextShadowBinding(scope)}
+        shadowOffset={resolvedNativeCssTextShadowOffset(style.textShadowOffset)}
       />
     </>
   ) : (
@@ -522,6 +541,10 @@ function GeneratedParagraph(props: { children: string; style: StyleProp<TextStyl
             decoration={original ? decorateNativeText(scope?.decoration) : undefined}
             decorationBinding={original ? nativeTextDecorationBinding(scope) : undefined}
             decorationStyle={nativeStyle as TextStyle}
+            shadowBinding={original ? nativeTextShadowBinding(scope) : undefined}
+            shadowOffset={resolvedNativeCssTextShadowOffset(
+              (nativeStyle as TextStyle).textShadowOffset,
+            )}
             fonts={nativeFontPresentation(original ? scope : undefined, nativeStyle as TextStyle)}
             metrics={nativeMetricPresentation(
               original ? scope : undefined,

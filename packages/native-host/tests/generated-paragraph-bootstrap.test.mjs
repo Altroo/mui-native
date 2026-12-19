@@ -475,6 +475,7 @@ for (const shape of ['base', 'raw', 'origin', 'both']) {
         'supportsPeerStyleIdentity',
         'supportsStructuralCases',
         'supportsStructuralTextDecoration',
+        'supportsStructuralTextShadow',
       ]);
       assert.equal(boot.supportsStructuralTextDecoration(), false);
       if (shape === 'origin' || shape === 'both') {
@@ -915,9 +916,14 @@ test('distinct text paint requires the exact linked capability and stock marker 
   }
 });
 
-test('structural decoration accepts only the exact case protocol with a native selector', () => {
+test('structural text paint requires the matching case protocol and a native selector', () => {
   for (const platform of ['ios', 'android']) {
-    for (const protocol of [undefined, 'stock-text-decoration-cases-v1', 'future-protocol']) {
+    for (const protocol of [
+      undefined,
+      'stock-text-decoration-cases-v1',
+      'stock-text-paint-cases-v2',
+      'future-protocol',
+    ]) {
       for (const structural of [false, true]) {
         const data = metadata();
         data.ownedProgrammeProfile.platform = platform;
@@ -927,11 +933,14 @@ test('structural decoration accepts only the exact case protocol with a native s
         data.inheritedTextColors = 'stock-text-color-v1';
         data.structuralTextDecoration = protocol;
         const boot = fresh()(() => native(data), { ...expected, platform });
-        const supported = structural && protocol === 'stock-text-decoration-cases-v1';
-        assert.equal(boot.supportsStructuralTextDecoration(), supported);
+        const shadow = structural && protocol === 'stock-text-paint-cases-v2';
+        const decoration = shadow || (structural && protocol === 'stock-text-decoration-cases-v1');
+        assert.equal(boot.supportsStructuralTextDecoration(), decoration);
+        assert.equal(boot.supportsStructuralTextShadow(), shadow);
         assert.equal(boot.supportsDistinctTextDecoration(), false);
         data.structuralTextDecoration = 'changed-after-capture';
-        assert.equal(boot.supportsStructuralTextDecoration(), supported);
+        assert.equal(boot.supportsStructuralTextDecoration(), decoration);
+        assert.equal(boot.supportsStructuralTextShadow(), shadow);
       }
     }
   }

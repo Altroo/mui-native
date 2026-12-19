@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native-system",
-  "nativeSourceSha256": "e0d41257884826d2da27ef948759e7ade37b8d71195ce7b0fb6471c10ec335cd",
+  "nativeSourceSha256": "39fbcea2ebb2dc4a3dd8d62bfd8f5e3ed864ad35be6b098d81f27e8e4d9c2a89",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -7532,7 +7532,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "NativeTextScope",
           "kind": "value",
-          "line": 323
+          "line": 329
         }
       ]
     },
@@ -7543,7 +7543,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "NativeTextScopeProps",
           "kind": "type",
-          "line": 298
+          "line": 303
         }
       ]
     },
@@ -7554,7 +7554,7 @@
           "module": "@altroo/mui-native-system:src/nativeTextRegistry.ts",
           "name": "nativeTextScopes",
           "kind": "value",
-          "line": 80
+          "line": 82
         }
       ]
     },
@@ -7565,7 +7565,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "NativeTextScopeValue",
           "kind": "type",
-          "line": 93
+          "line": 96
         }
       ]
     },
@@ -7576,7 +7576,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "nativeTextStyleContext",
           "kind": "value",
-          "line": 109
+          "line": 112
         }
       ]
     },
@@ -7587,7 +7587,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "NativeTextStyleContext",
           "kind": "value",
-          "line": 107
+          "line": 110
         }
       ]
     },
@@ -7686,7 +7686,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "renderNativeTextChildren",
           "kind": "value",
-          "line": 540
+          "line": 563
         }
       ]
     },
@@ -7752,7 +7752,7 @@
           "module": "@altroo/mui-native-system:src/nativeTextRegistry.ts",
           "name": "setNativeTextScopeParent",
           "kind": "value",
-          "line": 74
+          "line": 76
         }
       ]
     },
@@ -8016,7 +8016,7 @@
           "module": "@altroo/mui-native-system:src/nativeTextRegistry.ts",
           "name": "useNativeTextChildRoots",
           "kind": "value",
-          "line": 224
+          "line": 226
         }
       ]
     },
@@ -8027,7 +8027,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "useNativeTextContext",
           "kind": "value",
-          "line": 108
+          "line": 111
         }
       ]
     },
@@ -8038,7 +8038,7 @@
           "module": "@altroo/mui-native-system:src/nativeTextRegistry.ts",
           "name": "useNativeTextRootRef",
           "kind": "value",
-          "line": 174
+          "line": 176
         }
       ]
     },
@@ -8049,7 +8049,7 @@
           "module": "@altroo/mui-native-system:src/nativeTextRegistry.ts",
           "name": "useNativeTextScopeRoot",
           "kind": "value",
-          "line": 139
+          "line": 141
         }
       ]
     },
@@ -18682,6 +18682,19 @@
       "package": "@altroo/mui-native-system"
     },
     {
+      "name": "StructuralShadowCases",
+      "file": "src/nativeShadowSources.ts",
+      "line": 16,
+      "kind": "type",
+      "members": [],
+      "references": [
+        "NativeShadowPaint",
+        "Readonly"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native-system"
+    },
+    {
       "name": "NativeStructuralFacts",
       "file": "src/nativeStructuralFacts.tsx",
       "line": 6,
@@ -19741,7 +19754,7 @@
     {
       "name": "Node",
       "file": "src/nativeTextRegistry.ts",
-      "line": 9,
+      "line": 10,
       "kind": "type",
       "members": [
         {
@@ -19751,7 +19764,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "readonly parentNode?: unknown;",
-          "line": 10,
+          "line": 11,
           "kind": "property",
           "type": "unknown"
         },
@@ -19762,7 +19775,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "readonly parentElement?: unknown;",
-          "line": 11,
+          "line": 12,
           "kind": "property",
           "type": "unknown"
         },
@@ -19773,7 +19786,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "readonly isConnected?: boolean;",
-          "line": 12,
+          "line": 13,
           "kind": "property",
           "type": "boolean"
         }
@@ -19785,7 +19798,7 @@
     {
       "name": "Entry",
       "file": "src/nativeTextRegistry.ts",
-      "line": 14,
+      "line": 15,
       "kind": "type",
       "members": [
         {
@@ -19795,7 +19808,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "value: NativeTextScopeValue;",
-          "line": 14,
+          "line": 15,
           "kind": "property",
           "type": "NativeTextScopeValue"
         },
@@ -19806,7 +19819,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "depth: number",
-          "line": 14,
+          "line": 15,
           "kind": "property",
           "type": "number"
         }
@@ -19820,7 +19833,7 @@
     {
       "name": "NativeTextChildRootTracker",
       "file": "src/nativeTextRegistry.ts",
-      "line": 216,
+      "line": 218,
       "kind": "type",
       "members": [],
       "references": [
@@ -21213,7 +21226,7 @@
     {
       "name": "NativeTextScopeValue",
       "file": "src/textScope.tsx",
-      "line": 93,
+      "line": 96,
       "kind": "type",
       "members": [
         {
@@ -21223,7 +21236,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style: TextStyle;",
-          "line": 94,
+          "line": 97,
           "kind": "property",
           "type": "TextStyle"
         },
@@ -21234,7 +21247,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "literalStyle?: TextStyle;",
-          "line": 95,
+          "line": 98,
           "kind": "property",
           "type": "TextStyle"
         },
@@ -21245,7 +21258,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "lineHeight?: number;",
-          "line": 96,
+          "line": 99,
           "kind": "property",
           "type": "number"
         },
@@ -21256,7 +21269,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "direction?: 'ltr' | 'rtl' | undefined;",
-          "line": 98,
+          "line": 101,
           "kind": "property",
           "type": "'ltr' | 'rtl' | undefined"
         },
@@ -21267,7 +21280,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "textAlign?: NativeCssTextAlign | undefined;",
-          "line": 100,
+          "line": 103,
           "kind": "property",
           "type": "NativeCssTextAlign | undefined"
         },
@@ -21278,7 +21291,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "decoration?: NativeCssDecoration | undefined;",
-          "line": 101,
+          "line": 104,
           "kind": "property",
           "type": "NativeCssDecoration | undefined"
         },
@@ -21289,7 +21302,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "decorationValues?: NativeCssDecorationValues | undefined;",
-          "line": 102,
+          "line": 105,
           "kind": "property",
           "type": "NativeCssDecorationValues | undefined"
         },
@@ -21300,7 +21313,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "paragraphDirection?: 'ltr' | 'rtl' | undefined;",
-          "line": 104,
+          "line": 107,
           "kind": "property",
           "type": "'ltr' | 'rtl' | undefined"
         },
@@ -21311,7 +21324,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "nativeText: boolean;",
-          "line": 105,
+          "line": 108,
           "kind": "property",
           "type": "boolean"
         }
@@ -21328,7 +21341,7 @@
     {
       "name": "NativeTextScopeProps",
       "file": "src/textScope.tsx",
-      "line": 298,
+      "line": 303,
       "kind": "type",
       "members": [
         {
@@ -21338,7 +21351,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "theme: Theme;",
-          "line": 299,
+          "line": 304,
           "kind": "property",
           "type": "Theme"
         },
@@ -21349,7 +21362,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style?: StyleProp<NativeStyle>;",
-          "line": 300,
+          "line": 305,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -21360,7 +21373,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "kind?: 'view' | 'text';",
-          "line": 301,
+          "line": 306,
           "kind": "property",
           "type": "'view' | 'text'"
         },
@@ -21371,7 +21384,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "reset?: boolean;",
-          "line": 302,
+          "line": 307,
           "kind": "property",
           "type": "boolean"
         },
@@ -21382,7 +21395,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "colorBinding?: NativeTextColorBinding | undefined;",
-          "line": 304,
+          "line": 309,
           "kind": "property",
           "type": "NativeTextColorBinding | undefined"
         },
@@ -21393,7 +21406,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "metricBinding?: NativeMetricBinding | undefined;",
-          "line": 306,
+          "line": 311,
           "kind": "property",
           "type": "NativeMetricBinding | undefined"
         },
@@ -21404,7 +21417,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "fontBinding?:\n    | import('@altroo/mui-native-host/internal/structural-root').NativeFontBinding\n    | undefined;",
-          "line": 308,
+          "line": 313,
           "kind": "property",
           "type": "| import('@altroo/mui-native-host/internal/structural-root').NativeFontBinding\n    | undefined"
         },
@@ -21415,9 +21428,20 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "structuralDecoration?: ScopedDecoration | undefined;",
-          "line": 312,
+          "line": 317,
           "kind": "property",
           "type": "ScopedDecoration | undefined"
+        },
+        {
+          "name": "structuralShadow",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "structuralShadow?: NativeShadowBinding | undefined;",
+          "line": 318,
+          "kind": "property",
+          "type": "NativeShadowBinding | undefined"
         },
         {
           "name": "rootRef",
@@ -21426,7 +21450,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "rootRef?: React.RefObject<object | null>;",
-          "line": 314,
+          "line": 320,
           "kind": "property",
           "type": "React.RefObject<object | null>"
         },
@@ -21437,7 +21461,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "content?: React.ReactNode;",
-          "line": 315,
+          "line": 321,
           "kind": "property",
           "type": "React.ReactNode"
         },
@@ -21448,13 +21472,14 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "children: (\n    style: NativeStyle,\n    content: React.ReactNode,\n    scope: NativeTextScopeValue,\n  ) => React.ReactNode;",
-          "line": 316,
+          "line": 322,
           "kind": "property",
           "type": "(\n    style: NativeStyle,\n    content: React.ReactNode,\n    scope: NativeTextScopeValue,\n  ) => React.ReactNode"
         }
       ],
       "references": [
         "NativeMetricBinding",
+        "NativeShadowBinding",
         "NativeStyle",
         "NativeTextColorBinding",
         "NativeTextScopeValue",
@@ -21470,7 +21495,7 @@
     {
       "name": "EmittedStyle",
       "file": "src/textScope.tsx",
-      "line": 387,
+      "line": 404,
       "kind": "type",
       "members": [
         {
@@ -21480,7 +21505,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "prototype: object | null;",
-          "line": 388,
+          "line": 405,
           "kind": "property",
           "type": "object | null"
         },
@@ -21491,7 +21516,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "descriptors: PropertyDescriptorMap;",
-          "line": 389,
+          "line": 406,
           "kind": "property",
           "type": "PropertyDescriptorMap"
         },
@@ -21502,7 +21527,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "keys: readonly (string | symbol)[];",
-          "line": 390,
+          "line": 407,
           "kind": "property",
           "type": "readonly (string | symbol)[]"
         }

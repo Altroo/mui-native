@@ -36,6 +36,7 @@ jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => {
     supportsInheritedTextColors: () => true,
     supportsDistinctTextDecoration: () => true,
     supportsStructuralTextDecoration: () => true,
+    supportsStructuralTextShadow: () => true,
     supportsPeerStyleIdentity: () => false,
     supportsStructuralCases: () => true,
     supportsParentStructuralCases: () => true,
@@ -73,7 +74,7 @@ import {
   ThemeProvider,
   createTheme,
 } from '@altroo/mui-native';
-import { styled } from '@altroo/mui-native-system';
+import { NativeTextScope, styled } from '@altroo/mui-native-system';
 const StyledText = styled(Text)({});
 const Opaque = forwardRef<ViewInstance, Record<string, unknown>>(function Opaque(props, ref) {
   return <Box {...props} ref={ref} />;
@@ -655,4 +656,123 @@ test('CSS color strings and equivalent native numeric colors share one stock str
   expect(value.key).toBe(tree.getByTestId('panel').props.ownedProgramme.textDecoration);
   expect(value.cases[0]).toEqual([2, 0, processColor('red'), false]);
   expect(value.cases[2]).toEqual([3, 0, processColor('red'), false]);
+});
+
+test.each([undefined, Opaque])(
+  'a retained selector changes the inherited shadow and layout together (%s)',
+  (Root) => {
+    const tree = render(
+      <ThemeProvider theme={theme}>
+        <Accordion
+          component={Root}
+          testID="panel"
+          sx={{
+            minHeight: 48,
+            textShadow: '3px 4px 0 #009933',
+            '&:first-of-type': { minHeight: 80, textShadow: '7px 5px 1px #ea0022' },
+          }}
+        >
+          <AccordionSummary>
+            <Box>
+              <Typography testID="inherited-shadow">Changing shadow</Typography>
+            </Box>
+            <Typography testID="local-shadow" sx={{ textShadow: 'none' }}>
+              Local clear
+            </Typography>
+          </AccordionSummary>
+        </Accordion>
+      </ThemeProvider>,
+    );
+    const panel = tree.getByTestId('panel').props.ownedProgramme;
+    expect(panel.cases.map((value: { minHeight?: number }) => value.minHeight)).toEqual([
+      48, 48, 80, 80, 48, 48, 80, 80,
+    ]);
+    const marker = (id: string) =>
+      tree.getByTestId(id).findByType('ColorMarker' as never).props.shadowProgramme;
+    expect(marker('inherited-shadow')).toMatchObject({
+      owner: panel.owner,
+      key: panel.textShadow,
+    });
+    expect(marker('inherited-shadow').cases[0]).toEqual([processColor('#009933'), [3, 4], 0]);
+    expect(marker('inherited-shadow').cases[2]).toEqual([processColor('#ea0022'), [7, 5], 1]);
+    expect(marker('local-shadow')).toBeUndefined();
+  },
+);
+
+test('a local native shadow color stays authoritative when the inherited offset and radius change', () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  function scene(color: TextStyle['textShadowColor'], projected: boolean) {
+    return (
+      <ThemeProvider theme={theme}>
+        <Accordion
+          sx={{
+            textShadow: '3px 3px 0 green',
+            ...(projected ? { '&:first-of-type': { textShadow: '7px 5px 1px red' } } : {}),
+          }}
+        >
+          <AccordionSummary>
+            <Typography
+              testID="partial-shadow"
+              style={color == null ? {} : { textShadowColor: color }}
+            >
+              One authored field
+            </Typography>
+          </AccordionSummary>
+        </Accordion>
+      </ThemeProvider>
+    );
+  }
+  const tree = render(scene('green', true));
+  const glyph = tree.getByTestId('partial-shadow');
+  const packet = () => glyph.findByType('ColorMarker' as never).props.shadowProgramme;
+  expect(packet().cases[2]).toEqual([processColor('green'), [7, 5], 1]);
+  tree.rerender(scene(PlatformColor('labelColor'), true));
+  expect(tree.getByTestId('partial-shadow')).toBe(glyph);
+  expect(packet().cases[2]).toEqual(['native', [7, 5], 1]);
+  expect(packet().ordinary[0]).toBe('native');
+
+  tree.rerender(scene('blue', false));
+  expect(tree.getByTestId('partial-shadow')).toBe(glyph);
+  expect(packet()).toMatchObject({
+    owner: '',
+    key: '',
+    ordinary: [processColor('blue'), [3, 3], 0],
+    cases: [],
+  });
+});
+
+test('a View scope inherits a nullish shadow field and keeps an opaque native offset untouched', () => {
+  const inspect = jest.fn(() => {
+    throw new Error('Unexpected shadow offset inspection');
+  });
+  const opaqueOffset = new Proxy({ width: 3, height: 4 }, { getOwnPropertyDescriptor: inspect });
+  const tree = render(
+    <ThemeProvider theme={theme}>
+      <Accordion
+        sx={{
+          textShadow: '3px 4px 0 green',
+          '&:first-of-type': { textShadow: '7px 5px 1px red' },
+        }}
+      >
+        <AccordionSummary>
+          <NativeTextScope
+            theme={theme}
+            style={{ textShadowColor: undefined }}
+            content={<Typography testID="inherit-shadow">Inherited</Typography>}
+          >
+            {(style, content) => <View style={style}>{content}</View>}
+          </NativeTextScope>
+          <Typography testID="opaque-shadow" style={{ textShadowOffset: opaqueOffset }}>
+            Opaque offset
+          </Typography>
+        </AccordionSummary>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  const packet = (id: string) =>
+    tree.getByTestId(id).findByType('ColorMarker' as never).props.shadowProgramme;
+  expect(packet('inherit-shadow').cases[2]).toEqual([processColor('red'), [7, 5], 1]);
+  expect(packet('opaque-shadow').cases[2]).toEqual([processColor('red'), 'native', 1]);
+  expect(packet('opaque-shadow').ordinary[1]).toBe('native');
+  expect(inspect).not.toHaveBeenCalled();
 });
