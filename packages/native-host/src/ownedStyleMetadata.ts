@@ -23,11 +23,33 @@ type Metadata = Readonly<{
   errorNotification: 'async-once-per-generation-v1';
   ownedProgrammeProfile: OwnedStyleProfile;
   generatedTextOrigin: GeneratedTextOrigin | undefined;
+  structuralCases: boolean;
+  parentStructuralCases: boolean;
+  peerStyleIdentity: boolean;
+  inheritedTextColors: boolean;
+  inheritedTextMetrics: boolean;
+  inheritedTextFonts: boolean;
+  inheritedTextAlignment: boolean;
+  distinctTextDecoration: boolean;
+  structuralTextDecoration: boolean;
+  structuralTextShadow: boolean;
+  currentColorShadow: boolean;
 }>;
 type Outcome = Readonly<{ metadata: Metadata; error?: never } | { error: Error; metadata?: never }>;
 export type OwnedStyleBootstrap = Readonly<{
   requireProfile(): OwnedStyleProfile;
   requireGeneratedTextOrigin(): GeneratedTextOrigin;
+  supportsStructuralCases(): boolean;
+  supportsParentStructuralCases(): boolean;
+  supportsPeerStyleIdentity(): boolean;
+  supportsInheritedTextColors(): boolean;
+  supportsInheritedTextMetrics(): boolean;
+  supportsInheritedTextFonts(): boolean;
+  supportsInheritedTextAlignment(): boolean;
+  supportsDistinctTextDecoration(): boolean;
+  supportsStructuralTextDecoration(): boolean;
+  supportsStructuralTextShadow(): boolean;
+  supportsCurrentColorShadow(): boolean;
 }>;
 type Expected = Readonly<{ rn: string; platform: string; styleKeys: string }>;
 // One canonical native module object has one immutable read for this JS runtime.
@@ -73,10 +95,21 @@ function parse(raw: unknown): Metadata {
   ];
   if (
     !record(value) ||
-    (!keys(value, baseKeys) &&
-      !keys(value, [...baseKeys, 'literalRawText']) &&
-      !keys(value, [...baseKeys, 'generatedTextOrigin']) &&
-      !keys(value, [...baseKeys, 'literalRawText', 'generatedTextOrigin'])) ||
+    !baseKeys.every((key) => Object.hasOwn(value, key)) ||
+    Object.keys(value).some(
+      (key) =>
+        ![
+          ...baseKeys,
+          'literalRawText',
+          'generatedTextOrigin',
+          'structuralCases',
+          'parentStructuralCases',
+          'inheritedTextColors',
+          'inheritedTextMetrics',
+          'distinctTextDecoration',
+          'structuralTextDecoration',
+        ].includes(key),
+    ) ||
     value.schema !== 1 ||
     value.service !== 'owned-structural-style' ||
     value.host !== 'AltrooMUIStructuralView' ||
@@ -132,6 +165,45 @@ function parse(raw: unknown): Metadata {
     errorNotification: 'async-once-per-generation-v1',
     ownedProgrammeProfile: checked,
     generatedTextOrigin,
+    structuralCases:
+      Object.hasOwn(value, 'structuralCases') &&
+      (value.structuralCases === 'first-last-of-type-v1' ||
+        value.structuralCases === 'first-last-of-type-v2'),
+    inheritedTextColors:
+      Object.hasOwn(value, 'inheritedTextColors') &&
+      value.inheritedTextColors === 'stock-text-color-v1',
+    inheritedTextMetrics:
+      Object.hasOwn(value, 'inheritedTextMetrics') &&
+      (value.inheritedTextMetrics === 'stock-text-metrics-v2' ||
+        value.inheritedTextMetrics === 'stock-text-metrics-v3' ||
+        value.inheritedTextMetrics === 'stock-text-metrics-v4-alignment'),
+    inheritedTextFonts:
+      Object.hasOwn(value, 'inheritedTextMetrics') &&
+      (value.inheritedTextMetrics === 'stock-text-metrics-v3' ||
+        value.inheritedTextMetrics === 'stock-text-metrics-v4-alignment'),
+    inheritedTextAlignment:
+      Object.hasOwn(value, 'inheritedTextMetrics') &&
+      value.inheritedTextMetrics === 'stock-text-metrics-v4-alignment',
+    structuralTextDecoration:
+      Object.hasOwn(value, 'structuralTextDecoration') &&
+      (value.structuralTextDecoration === 'stock-text-decoration-cases-v1' ||
+        value.structuralTextDecoration === 'stock-text-paint-cases-v2' ||
+        value.structuralTextDecoration === 'stock-text-paint-cases-v3'),
+    structuralTextShadow:
+      Object.hasOwn(value, 'structuralTextDecoration') &&
+      (value.structuralTextDecoration === 'stock-text-paint-cases-v2' ||
+        value.structuralTextDecoration === 'stock-text-paint-cases-v3'),
+    currentColorShadow:
+      Object.hasOwn(value, 'structuralTextDecoration') &&
+      value.structuralTextDecoration === 'stock-text-paint-cases-v3',
+    distinctTextDecoration:
+      Object.hasOwn(value, 'distinctTextDecoration') &&
+      value.distinctTextDecoration === 'stock-text-decoration-v1',
+    peerStyleIdentity:
+      Object.hasOwn(value, 'structuralCases') && value.structuralCases === 'first-last-of-type-v2',
+    parentStructuralCases:
+      Object.hasOwn(value, 'parentStructuralCases') &&
+      value.parentStructuralCases === 'parent-structural-facts-v1',
   });
 }
 function readOnce(native: unknown): Outcome {
@@ -146,7 +218,9 @@ function readOnce(native: unknown): Outcome {
     const method = (native as Record<string, unknown>).getStructuralStyleMetadata;
     if (typeof method !== 'function')
       throw fail('native metadata method is unavailable; rebuild the native app');
-    result = Object.freeze({ metadata: parse(method.call(native)) });
+    // The second argument opts into the extended v2 reply. V2 binaries
+    // ignore it and still return the fixed-color capability.
+    result = Object.freeze({ metadata: parse(method.call(native, 2, true)) });
   } catch (error) {
     result = Object.freeze({ error: toFailure(error) });
   }
@@ -161,6 +235,17 @@ export function createOwnedStyleBootstrap(
   let profile: OwnedStyleProfile | undefined;
   let failure: Error | undefined;
   let generatedTextOrigin: GeneratedTextOrigin | undefined;
+  let structuralCases = false;
+  let parentStructuralCases = false;
+  let peerStyleIdentity = false;
+  let inheritedTextColors = false;
+  let inheritedTextMetrics = false;
+  let inheritedTextFonts = false;
+  let inheritedTextAlignment = false;
+  let distinctTextDecoration = false;
+  let structuralTextDecoration = false;
+  let structuralTextShadow = false;
+  let currentColorShadow = false;
   const originFailure = fail(
     'generated paragraph origin is unavailable or unsupported; rebuild the matching native app',
   );
@@ -177,11 +262,33 @@ export function createOwnedStyleBootstrap(
     )
       throw fail('compiled JS/native parsing profile mismatch; rebuild the native app');
     profile = observed;
+    structuralCases = outcome.metadata.structuralCases;
+    parentStructuralCases = structuralCases && outcome.metadata.parentStructuralCases;
+    peerStyleIdentity = parentStructuralCases && outcome.metadata.peerStyleIdentity;
+    inheritedTextColors = parentStructuralCases && outcome.metadata.inheritedTextColors;
+    inheritedTextMetrics = inheritedTextColors && outcome.metadata.inheritedTextMetrics;
+    inheritedTextFonts = inheritedTextMetrics && outcome.metadata.inheritedTextFonts;
+    inheritedTextAlignment = inheritedTextFonts && outcome.metadata.inheritedTextAlignment;
+    distinctTextDecoration = inheritedTextColors && outcome.metadata.distinctTextDecoration;
+    structuralTextDecoration = inheritedTextColors && outcome.metadata.structuralTextDecoration;
+    structuralTextShadow = inheritedTextColors && outcome.metadata.structuralTextShadow;
+    currentColorShadow = structuralTextShadow && outcome.metadata.currentColorShadow;
     generatedTextOrigin = outcome.metadata.generatedTextOrigin;
   } catch (error) {
     failure = toFailure(error);
   }
   return Object.freeze({
+    supportsStructuralCases: () => structuralCases,
+    supportsParentStructuralCases: () => parentStructuralCases,
+    supportsPeerStyleIdentity: () => peerStyleIdentity,
+    supportsInheritedTextColors: () => inheritedTextColors,
+    supportsInheritedTextMetrics: () => inheritedTextMetrics,
+    supportsInheritedTextFonts: () => inheritedTextFonts,
+    supportsInheritedTextAlignment: () => inheritedTextAlignment,
+    supportsDistinctTextDecoration: () => distinctTextDecoration,
+    supportsStructuralTextDecoration: () => structuralTextDecoration,
+    supportsStructuralTextShadow: () => structuralTextShadow,
+    supportsCurrentColorShadow: () => currentColorShadow,
     requireProfile() {
       if (failure) throw failure;
       // The only successful initialization branch publishes this immutable profile.

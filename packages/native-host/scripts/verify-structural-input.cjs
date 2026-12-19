@@ -12,15 +12,25 @@ function verifyStructuralInput(nativeRoot) {
       'Structural observation requires a source-reviewed adapter for this RN version. Upgrade the adapter and rebuild.',
     );
   for (const [path, expected] of Object.entries(baseline.files)) {
+    if (
+      path !== baseline.textMeasureCachePatch.file &&
+      Object.hasOwn(baseline.textRendererPatch, path)
+    )
+      continue;
     const actual = createHash('sha256')
       .update(readFileSync(join(root, path)))
       .digest('hex');
-    if (actual !== expected)
-      throw Error(
-        'Structural observation peer source changed: react-native/' +
-          path +
-          '. Upgrade the reviewed adapter and rebuild; do not bypass this ABI check.',
-      );
+    if (actual === expected) continue;
+    if (
+      path === baseline.textMeasureCachePatch.file &&
+      actual === baseline.textMeasureCachePatch.sha256
+    )
+      continue;
+    throw Error(
+      'Structural observation peer source changed: react-native/' +
+        path +
+        '. Upgrade the reviewed adapter and rebuild; do not bypass this ABI check.',
+    );
   }
   return root;
 }

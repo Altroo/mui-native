@@ -1,0 +1,46 @@
+diff --git a/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h b/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
+--- a/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
++++ b/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
+@@ -123,21 +123,27 @@
+   return std::tie(
+              lhs.fontFamily,
+              lhs.fontWeight,
+              lhs.fontStyle,
+              lhs.fontVariant,
+              lhs.fontVariationSettings,
++             lhs.textTransform,
++             lhs.layoutDirection,
++             lhs.baseWritingDirection,
+              lhs.allowFontScaling,
+              lhs.dynamicTypeRamp,
+              lhs.alignment) ==
+       std::tie(
+              rhs.fontFamily,
+              rhs.fontWeight,
+              rhs.fontStyle,
+              rhs.fontVariant,
+              rhs.fontVariationSettings,
++             rhs.textTransform,
++             rhs.layoutDirection,
++             rhs.baseWritingDirection,
+              rhs.allowFontScaling,
+              rhs.dynamicTypeRamp,
+              rhs.alignment) &&
+       floatEquality(lhs.fontSize, rhs.fontSize) && floatEquality(lhs.fontSizeMultiplier, rhs.fontSizeMultiplier) &&
+       floatEquality(lhs.letterSpacing, rhs.letterSpacing) && floatEquality(lhs.lineHeight, rhs.lineHeight) &&
+       floatEquality(lhs.maxFontSizeMultiplier, rhs.maxFontSizeMultiplier);
+@@ -162,11 +168,14 @@
+   facebook::react::hash_combine_optionals(
+       seed,
+       textAttributes.fontWeight,
+       textAttributes.fontStyle,
+       textAttributes.fontVariant,
+       textAttributes.fontVariationSettings,
++      textAttributes.textTransform,
++      textAttributes.layoutDirection,
++      textAttributes.baseWritingDirection,
+       textAttributes.allowFontScaling,
+       textAttributes.dynamicTypeRamp,
+       textAttributes.alignment);
+   return seed;
+ }

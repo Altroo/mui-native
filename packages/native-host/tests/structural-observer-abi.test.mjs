@@ -6,6 +6,7 @@ import { join } from 'node:path';
 import { tmpdir } from 'node:os';
 import { fileURLToPath } from 'node:url';
 import { spawnSync } from 'node:child_process';
+import { createHash } from 'node:crypto';
 const host = fileURLToPath(new URL('..', import.meta.url));
 const root = fileURLToPath(new URL('../../..', import.meta.url));
 const editor = JSON.parse(await readFile(join(host, 'native-input-baseline.json'), 'utf8'));
@@ -50,12 +51,50 @@ async function fixture(t) {
       },
     }),
   );
-  const run = (...args) =>
-    spawnSync(process.execPath, [join(copy, 'scripts/verify-structural-input.cjs'), ...args], {
-      encoding: 'utf8',
-    });
-  return { folder, nativeRoot, copy, cache, run };
+  const run = (script, ...args) =>
+    spawnSync(process.execPath, [join(copy, 'scripts', script), ...args], { encoding: 'utf8' });
+  return {
+    folder,
+    nativeRoot,
+    copy,
+    cache,
+    run: (...args) => run('verify-structural-input.cjs', ...args),
+    runEditor: (...args) => run('verify-native-input.cjs', ...args),
+  };
 }
+const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
+const rendererPatch = join(host, 'patches/react-native-0.88.1-text-rendering.patch');
+const cachePatch = join(host, 'patches/react-native-0.88.1-text-cache.patch');
+
+function applyPeerPatch(fixture, patch, ...args) {
+  const result = spawnSync('git', ['apply', ...args, patch], {
+    cwd: fixture.nativeRoot,
+    encoding: 'utf8',
+  });
+  assert.equal(result.status, 0, result.stderr);
+}
+
+async function stockRendererSources(fixture) {
+  const valid = fixture.run();
+  assert.equal(valid.status, 0, valid.stderr);
+  const files = Object.keys(structure.textRendererPatch);
+  const cache = structure.textMeasureCachePatch.file;
+  const read = (name) => readFile(join(fixture.nativeRoot, name));
+  const renderer = files.find((name) => name !== cache);
+  if (hash(await read(renderer)) === structure.textRendererPatch[renderer]) {
+    applyPeerPatch(fixture, rendererPatch, '--reverse');
+  } else if (hash(await read(cache)) === structure.textMeasureCachePatch.sha256) {
+    applyPeerPatch(fixture, cachePatch, '--reverse');
+  }
+  const stock = new Map();
+  for (const name of files) {
+    const bytes = await read(name);
+    assert.equal(hash(bytes), structure.files[name], name);
+    stock.set(name, bytes);
+  }
+  return stock;
+}
+
 test('actual source guard preserves the editor baseline and adds the structural ABI', async (t) => {
   const f = await fixture(t),
     r = f.run('--native-root', f.nativeRoot, '--android-autolinking', f.cache, '--root');
@@ -73,6 +112,117 @@ test('changed private Fabric hook source fails before native compilation', async
   assert.notEqual(r.status, 0);
   assert.match(r.stderr, /Structural observation peer source changed.*UIManagerCommitHook/);
 });
+test('the text renderer patch must match in full', async (t) => {
+  const f = await fixture(t);
+  const stock = await stockRendererSources(f);
+  // Package-manager patch parsers require Git file headers.
+  const headers = (await readFile(rendererPatch, 'utf8')).match(/^diff --git /gm);
+  assert.equal(headers?.length, stock.size);
+  applyPeerPatch(f, rendererPatch);
+  const complete = f.run();
+  assert.equal(complete.status, 0, complete.stderr);
+  const editorComplete = f.runEditor();
+  assert.equal(editorComplete.status, 0, editorComplete.stderr);
+
+  for (const [path, original] of stock) {
+    const patched = await readFile(join(f.nativeRoot, path));
+    await writeFile(join(f.nativeRoot, path), original);
+    for (const run of [f.run, f.runEditor]) {
+      const partial = run();
+      assert.notEqual(partial.status, 0);
+      assert.match(partial.stderr, /incomplete text renderer patch/);
+    }
+    await writeFile(join(f.nativeRoot, path), patched);
+  }
+});
+
+async function verifyLayoutKeys(folder, source, stock) {
+  const start = source.indexOf('inline bool areTextAttributesEquivalentLayoutWise(');
+  const end = source.indexOf('inline bool areAttributedStringFragmentsEquivalentLayoutWise(');
+  assert.ok(start >= 0 && end > start, 'The pinned layout-key functions are missing');
+  const file = join(folder, 'keys.cpp');
+  const binary = join(folder, 'keys');
+  await writeFile(
+    file,
+    `#include <react/utils/hash_combine.h>
+#include <cassert>
+#include <cmath>
+#include <optional>
+#include <string>
+#include <tuple>
+
+// Minimal attribute fixture for compiling the actual upstream key functions.
+enum class TextTransform { None, Uppercase };
+enum class LayoutDirection { LeftToRight, RightToLeft };
+enum class WritingDirection { LeftToRight, RightToLeft };
+struct TextAttributes {
+  std::string fontFamily;
+  float fontSize{}, fontSizeMultiplier{}, maxFontSizeMultiplier{}, letterSpacing{}, lineHeight{};
+  std::optional<int> fontWeight, fontStyle, fontVariant, fontVariationSettings, dynamicTypeRamp, alignment;
+  std::optional<bool> allowFontScaling;
+  std::optional<TextTransform> textTransform;
+  std::optional<LayoutDirection> layoutDirection;
+  std::optional<WritingDirection> baseWritingDirection;
+};
+bool floatEquality(float lhs, float rhs) {
+  return lhs == rhs || (std::isnan(lhs) && std::isnan(rhs));
+}
+
+${source.slice(start, end)}
+
+int main() {
+  const bool stock = ${stock};
+  TextAttributes initial;
+  initial.textTransform = TextTransform::None;
+  initial.layoutDirection = LayoutDirection::LeftToRight;
+  initial.baseWritingDirection = WritingDirection::LeftToRight;
+  auto uppercase = initial;
+  uppercase.textTransform = TextTransform::Uppercase;
+  auto rtl = initial;
+  rtl.layoutDirection = LayoutDirection::RightToLeft;
+  auto writing = initial;
+  writing.baseWritingDirection = WritingDirection::RightToLeft;
+  auto reset = initial;
+  reset.baseWritingDirection.reset();
+
+  for (const auto &changed : {uppercase, rtl, writing, reset}) {
+    assert(areTextAttributesEquivalentLayoutWise(initial, changed) == stock);
+    assert((textAttributesHashLayoutWise(initial) == textAttributesHashLayoutWise(changed)) == stock);
+    assert(areTextAttributesEquivalentLayoutWise(changed, changed));
+  }
+}
+`,
+  );
+  const compiled = spawnSync(
+    process.env.CXX || 'clang++',
+    ['-std=c++20', '-I', join(root, 'node_modules/react-native/ReactCommon'), file, '-o', binary],
+    { encoding: 'utf8' },
+  );
+  assert.equal(compiled.status, 0, compiled.stderr || compiled.error?.message);
+  const result = spawnSync(binary, [], { encoding: 'utf8' });
+  assert.equal(result.status, 0, result.stderr || result.error?.message);
+}
+
+test('the exact measurement-cache patch separates shaping inputs and passes the source guard', async (t) => {
+  const f = await fixture(t);
+  const { file, sha256 } = structure.textMeasureCachePatch;
+  const header = join(f.nativeRoot, file);
+  const stock = (await stockRendererSources(f)).get(file).toString('utf8');
+  await verifyLayoutKeys(f.folder, stock, true);
+
+  applyPeerPatch(f, cachePatch);
+  const patched = await readFile(header, 'utf8');
+  assert.equal(hash(patched), sha256);
+  await verifyLayoutKeys(f.folder, patched, false);
+  const accepted = f.run('--native-root', f.nativeRoot);
+  assert.equal(accepted.status, 0, accepted.stderr);
+
+  await writeFile(header, patched + '\n// changed measurement input\n');
+  const changed = f.run();
+  assert.notEqual(changed.status, 0);
+  assert.match(changed.stderr, /Structural observation peer source changed.*TextMeasureCache/);
+});
+
 test('wrong peer version still requires a reviewed upgrade', async (t) => {
   const f = await fixture(t);
   await writeFile(
@@ -121,6 +271,12 @@ for (const args of [['--native-root'], ['--native-root', '--root'], ['--android-
 
 // The native host-element predicate depends on these trait/boundary contracts.
 for (const path of [
+  'Libraries/Components/View/View.js',
+  'Libraries/Text/TextAncestorContext.js',
+  'ReactCommon/react/renderer/components/view/ViewShadowNode.cpp',
+  'ReactCommon/react/renderer/components/view/ViewShadowNode.h',
+  'ReactCommon/react/renderer/components/view/platform/cxx/react/renderer/components/view/HostPlatformViewTraitsInitializer.h',
+  'ReactCommon/react/renderer/components/view/platform/android/react/renderer/components/view/HostPlatformViewTraitsInitializer.h',
   'ReactCommon/react/renderer/core/ShadowNodeTraits.h',
   'ReactCommon/react/renderer/components/text/TextShadowNode.h',
   'ReactCommon/react/renderer/components/virtualview/VirtualViewShadowNode.h',

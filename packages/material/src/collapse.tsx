@@ -1,9 +1,8 @@
 /* Collapse contracts and slot structure adapt MIT-licensed Material UI 9.5.0.
  * Copyright (c) MUI contributors. See NOTICE and upstream/collapse.json.
- * Native measurement and animation: Copyright (c) 2026 Altroo and contributors. */
+ * Native measurement and animation: Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT */
 import React, {
   forwardRef,
-  useCallback,
   useContext,
   useInsertionEffect,
   useLayoutEffect,
@@ -14,6 +13,7 @@ import React, {
 import {
   Animated,
   StyleSheet,
+  TextInput,
   View,
   type ViewInstance,
   type ViewProps,
@@ -86,6 +86,7 @@ export interface CollapseProps
   children?: React.ReactNode;
   collapsedSize?: string | number;
   component?: React.ComponentType<any>;
+  as?: React.ComponentType<any> | undefined;
   classes?: Partial<CollapseClasses>;
   className?: string;
   id?: string;
@@ -123,6 +124,26 @@ function liveGeometry(
 }
 
 /** Named slot styles and text inheritance stay inside the actual native subtree. */
+// React retains an effect's cleanup until teardown. Keep that cleanup outside
+// the render scope that also owns slot props and children.
+function mountFrame(alive: React.RefObject<boolean>) {
+  alive.current = true;
+  return () => {
+    alive.current = false;
+  };
+}
+function mountSurface(
+  alive: React.RefObject<boolean>,
+  animation: React.RefObject<Animated.CompositeAnimation | undefined>,
+  value: Animated.Value,
+) {
+  alive.current = true;
+  return () => {
+    alive.current = false;
+    animation.current?.stop();
+    value.stopAnimation();
+  };
+}
 const Frame = forwardRef<
   ViewInstance,
   {
@@ -146,12 +167,7 @@ const Frame = forwardRef<
     committed.current = identity;
   });
   const alive = useRef(true);
-  useLayoutEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
+  useLayoutEffect(() => mountFrame(alive), []);
   const computed = useComponentStyle('MuiCollapse', { ...owner }, sx, {
     ...nativeTextStyleContext(parent, style, theme),
     slot,
@@ -180,6 +196,11 @@ const Frame = forwardRef<
     </NativeTextScope>
   );
 });
+
+function collapseRootTerminal(props: CollapseProps, root: NativeCollapseSlotProps) {
+  // A transition-level as arrives after the root slot props, even when undefined.
+  return Object.hasOwn(props, 'as') ? props.as : (root.component ?? props.component ?? root.as);
+}
 
 interface SurfaceProps {
   props: CollapseProps;
@@ -228,7 +249,7 @@ function Surface({
     collapsedSize = '0px',
     in: open = false,
     children,
-    component,
+    component: _component,
     slots = {},
     slotProps: _slotProps,
     sx,
@@ -252,6 +273,7 @@ function Surface({
     onExiting: _onExiting,
     onExited: _onExited,
     ownerState: _incomingOwnerState,
+    as: _as,
     ...native
   } = props as CollapseProps & { ownerState?: unknown };
   if (classes || className)
@@ -264,7 +286,8 @@ function Surface({
   const owner: CollapseOwnerState = { ...props, orientation, collapsedSize, state: status };
   const { root, wrapper, inner } = resolved;
   const RootSlot = slots.root ?? View;
-  const RootLeaf = root.component ?? component ?? root.as;
+  const hasAs = Object.hasOwn(props, 'as');
+  const RootLeaf = collapseRootTerminal(props, root);
   const Root = RootSlot === View ? (RootLeaf ?? View) : RootSlot,
     Wrapper = slots.wrapper ?? View,
     Inner = slots.wrapperInner ?? View;
@@ -304,7 +327,7 @@ function Surface({
       baseStyle: {
         overflow: status === 'entered' ? 'visible' : 'hidden',
         flexDirection: horizontal ? 'row' : 'column',
-        direction: theme.direction,
+        direction: parent?.direction ?? theme.direction,
         [horizontal ? 'minWidth' : 'minHeight']:
           typeof collapsedSize === 'number' ? `${collapsedSize}px` : collapsedSize,
       },
@@ -336,14 +359,7 @@ function Surface({
   useLayoutEffect(() => {
     if (ready) previouslyMeasured.current = true;
   }, [ready]);
-  useLayoutEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      animation.current?.stop();
-      value.stopAnimation();
-    };
-  }, [value]);
+  useLayoutEffect(() => mountSurface(alive, animation, value), [value]);
   useLayoutEffect(() => {
     animation.current?.stop();
     animation.current = undefined;
@@ -353,6 +369,12 @@ function Surface({
     if (terminalCurrent?.() === false) return;
     // Disabled phases must reach their endpoint even before new layout arrives.
     if (status === 'entered' || status === 'exited') {
+      if (hidden) {
+        // Clear the retained editor's focus at the committed hidden endpoint.
+        // Otherwise reopening can displace an editor focused elsewhere.
+        const editor = TextInput.State.currentlyFocusedInput();
+        if (editor && scopeRoot.current?.contains?.(editor)) editor.blur();
+      }
       value.setValue(target);
       return;
     }
@@ -377,7 +399,7 @@ function Surface({
       run.stop();
       value.stopAnimation();
     };
-  }, [status, phase, ready, paused, reduce, identity, value]);
+  }, [status, phase, ready, paused, reduce, identity, value, hidden, scopeRoot]);
   const mergedNative = { ...rootNative, ...native };
   const rootLayout = mergedNative.onLayout;
   const rootId = Object.hasOwn(native, 'nativeID')
@@ -419,7 +441,7 @@ function Surface({
       {(viewStyle) => (
         <AnimatedRoot
           {...mergedNative}
-          {...(RootSlot !== View && RootLeaf ? { as: RootLeaf } : {})}
+          {...(RootSlot !== View && (hasAs || RootLeaf) ? { as: RootLeaf } : {})}
           key={rootKey}
           ref={scopeRef}
           {...(Root === View ? {} : { ownerState: owner })}
@@ -479,6 +501,18 @@ function Surface({
   );
 }
 
+// The native ref must stay stable without retaining the render's original
+// props/children through the measurement effect's shared closure environment.
+function createWrapperCapture(
+  wrapper: React.RefObject<ViewInstance | null>,
+  setNode: React.Dispatch<React.SetStateAction<ViewInstance | null>>,
+) {
+  return (node: ViewInstance | null) => {
+    wrapper.current = node;
+    setNode(node);
+  };
+}
+
 export const Collapse: React.ForwardRefExoticComponent<
   React.PropsWithoutRef<CollapseProps> & React.RefAttributes<ViewInstance>
 > & { muiSupportAuto: true } = Object.assign(
@@ -505,26 +539,28 @@ export const Collapse: React.ForwardRefExoticComponent<
       wrapper = useRef<ViewInstance | null>(null);
     const rootHandle = useForkRef(root, forwardedRef);
     const [wrapperNode, setWrapperNode] = useState<ViewInstance | null>(null);
-    const captureWrapper = useCallback((node: ViewInstance | null) => {
-      wrapper.current = node;
-      setWrapperNode(node);
-    }, []);
+    const captureWrapper = useMemo(
+      () => createWrapperCapture(wrapper, setWrapperNode),
+      [wrapper, setWrapperNode],
+    );
     const slotOwner = { ...props, orientation, collapsedSize } as CollapseOwnerState;
     const resolved = {
       root: resolveSlotProps(props.slotProps?.root, slotOwner) ?? {},
       wrapper: resolveSlotProps(props.slotProps?.wrapper, slotOwner) ?? {},
       inner: resolveSlotProps(props.slotProps?.wrapperInner, slotOwner) ?? {},
     };
+    const RootSlot = slots.root ?? View;
+    const rootLeaf = collapseRootTerminal(props, resolved.root);
+    // Equivalent default roots reuse the measurement already taken on that host.
+    const layoutTerminal = RootSlot === View ? (rootLeaf ?? View) : rootLeaf;
     const identity = useMemo(
       () => Symbol('collapse-layout'),
       [
         orientation,
-        props.component,
-        slots.root,
+        RootSlot,
+        layoutTerminal,
         slots.wrapper,
         slots.wrapperInner,
-        resolved.root.component,
-        resolved.root.as,
         resolved.wrapper.component,
         resolved.wrapper.as,
         resolved.inner.component,

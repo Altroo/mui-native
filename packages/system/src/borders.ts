@@ -1,9 +1,29 @@
 /* Numeric border transformation follows MIT MUI System 9.5.0.
  * Copyright (c) MUI contributors. See NOTICE and upstream/css-borders.json.
  * Native parsing/paint: Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT */
-import { StyleSheet, processColor, type StyleProp } from 'react-native';
+import { StyleSheet, processColor, type StyleProp, type TextStyle } from 'react-native';
+import {
+  nativeStyleTransitions,
+  retainNativeCssTransitions,
+  type NativeCssTransitions,
+} from './nativeCssTransitions';
 import type { NativeStyle } from './sx';
 import { beginNativeTextInputCapture } from './nativeTextInputProvenance';
+import {
+  finalizeNativeCssDecoration,
+  mergeNativeCssDecorationPlans,
+  nativeCssDecorationPlan,
+  overrideNativeCssDecorationPaint,
+  retainNativeCssDecoration,
+  type NativeCssDecorationPlan,
+} from './textDecoration';
+import {
+  copyNativeColorSource,
+  nativeColorSource,
+  nativeColorLayerSource,
+  retainNativeColorSource,
+  type NativeColorSource,
+} from './nativeColorSources';
 
 // Composition results are library-owned and mutable; authored RN styles stay readonly.
 type OwnedNativeStyle = { -readonly [Property in keyof NativeStyle]: NativeStyle[Property] };
@@ -67,23 +87,60 @@ const cssNone = new WeakMap<object, CssNone>();
 /** @internal Preserve declaration provenance through an existing owned style clone. */
 export function copyNativeBorderStyle<Style extends object>(source: object, target: Style): Style {
   const declaration = cssNone.get(source);
+  retainNativeCssTransitions(target, nativeStyleTransitions(source as NativeStyle));
   if (declaration) cssNone.set(target, declaration);
-  return target;
+  return copyNativeColorSource(
+    source,
+    retainNativeCssDecoration(target, nativeCssDecorationPlan(source)),
+  );
 }
 /** @internal Restore declared widths while composing CSS and genuine native layers. */
 export function nativeStyleBorderDeclarations(style: StyleProp<NativeStyle>): OwnedNativeStyle {
-  const inputCapture = beginNativeTextInputCapture(style);
+  return composeNativeStyles(style, false);
+}
+
+/** Preserve owned declarations when a native inline array is flattened. */
+export function flattenNativeStyleWithDeclarations(style: StyleProp<NativeStyle>) {
+  return Array.isArray(style) ? composeNativeStyles(style, true) : StyleSheet.flatten(style);
+}
+
+function composeNativeStyles(
+  style: StyleProp<NativeStyle>,
+  useNativeEnumeration: boolean,
+): OwnedNativeStyle {
+  const inputCapture = useNativeEnumeration ? undefined : beginNativeTextInputCapture(style);
   const result: Record<string, unknown> = {};
   let none = false;
-  const visit = (entry: StyleProp<NativeStyle>) => {
+  let colorSource: NativeColorSource = 'inherited';
+  let decoration: NativeCssDecorationPlan | undefined;
+  let transitions: NativeCssTransitions | undefined;
+  const visit = (entry: StyleProp<NativeStyle>, channel?: NativeColorSource) => {
     if (Array.isArray(entry)) {
-      for (const layer of entry) visit(layer);
+      const inheritedChannel = channel ?? nativeColorLayerSource(entry);
+      for (const layer of entry) visit(layer, inheritedChannel);
       return;
     }
     const flat = StyleSheet.flatten(entry);
     if (!flat) return;
     const declaration = cssNone.get(flat);
-    const source: Record<string, unknown> = inputCapture ? inputCapture.copy(flat) : { ...flat };
+    const timing = nativeStyleTransitions(flat);
+    if (timing) transitions = transitions ? { ...transitions, ...timing } : timing;
+    const source: Record<string, unknown> = useNativeEnumeration
+      ? {}
+      : (inputCapture?.copy(flat) ?? { ...flat });
+    // RN flattens arrays with for-in, including enumerable prototype fields.
+    // Read each field once with its original receiver before merging metadata.
+    if (useNativeEnumeration) for (const key in flat) source[key] = flat[key as keyof NativeStyle];
+    // source is the owned copy produced by the existing spread/capture above.
+    // Inspecting it never introduces another read of caller getters or Proxies.
+    const hasForeground = Object.hasOwn(source, 'color');
+    if (hasForeground) colorSource = channel ?? nativeColorSource(flat) ?? 'authored';
+    const ownDecoration = nativeCssDecorationPlan(flat);
+    if (ownDecoration)
+      decoration = mergeNativeCssDecorationPlans(decoration, ownDecoration, hasForeground);
+    else if (Object.hasOwn(source, 'textDecorationLine')) decoration = undefined;
+    else if (decoration)
+      decoration = overrideNativeCssDecorationPaint(decoration, source as TextStyle);
     if (declaration?.widths) {
       for (const key of Object.keys(source)) if (widthKey.test(key)) delete source[key];
       Object.assign(source, declaration.widths);
@@ -94,6 +151,13 @@ export function nativeStyleBorderDeclarations(style: StyleProp<NativeStyle>): Ow
   };
   visit(style);
   if (none) cssNone.set(result, {});
+  retainNativeColorSource(result, colorSource);
+  retainNativeCssTransitions(result, transitions);
+  if (decoration) {
+    const finalDecoration = finalizeNativeCssDecoration(decoration, result as TextStyle);
+    if (finalDecoration.decoration) Object.assign(result, finalDecoration.decoration.stroke);
+    retainNativeCssDecoration(result, finalDecoration);
+  }
   inputCapture?.finish(result);
   return result as OwnedNativeStyle;
 }

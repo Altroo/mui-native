@@ -1,1 +1,4 @@
 compatibility/inventory/*.json linguist-generated=true
+
+# Unified diffs prefix blank context lines with a space.
+packages/native-host/patches/*.patch whitespace=-blank-at-eol

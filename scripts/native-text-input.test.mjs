@@ -8,6 +8,8 @@ import { createHash } from 'node:crypto';
 import { createRequire } from 'node:module';
 const require = createRequire(import.meta.url);
 const baseline = require('../packages/native-host/native-input-baseline.json');
+const structural = require('../packages/native-host/structural-observation-baseline.json');
+const { verifyNativeInput } = require('../packages/native-host/scripts/verify-native-input.cjs');
 const digest = (bytes) => createHash('sha256').update(bytes).digest('hex');
 
 test('native editor provenance locks the peer sources and license', async () => {
@@ -16,8 +18,11 @@ test('native editor provenance locks the peer sources and license', async () => 
   );
   assert.equal(record.package.version, baseline.reactNativeVersion);
   assert.equal(record.package.licenseSha256, baseline.files.LICENSE);
+  // The verifier admits exact variants and checks the renderer sources together.
+  verifyNativeInput();
   for (const [file, expected] of Object.entries(baseline.files)) {
-    assert.equal(digest(await readFile('node_modules/react-native/' + file)), expected, file);
+    const source = digest(await readFile('node_modules/react-native/' + file));
+    assert.ok(source === expected || source === structural.textRendererPatch[file], file);
     if (file !== 'LICENSE') assert.equal(record.package.sourceFiles[file], expected, file);
   }
   for (const file of record.localFiles) await access(file);
@@ -33,11 +38,12 @@ test('native build verifier resolves the installed peer and rejects source or ve
       'packages/native-host/scripts/verify-native-input.cjs',
       join(host, 'scripts/verify-native-input.cjs'),
     );
-    await cp(
-      'packages/native-host/native-input-baseline.json',
-      join(host, 'native-input-baseline.json'),
-    );
-    for (const file of Object.keys(baseline.files)) {
+    for (const file of ['native-input-baseline.json', 'structural-observation-baseline.json'])
+      await cp('packages/native-host/' + file, join(host, file));
+    for (const file of new Set([
+      ...Object.keys(baseline.files),
+      ...Object.keys(structural.textRendererPatch),
+    ])) {
       await mkdir(dirname(join(peer, file)), { recursive: true });
       await cp('node_modules/react-native/' + file, join(peer, file));
     }

@@ -1,7 +1,8 @@
 import React, { forwardRef, useImperativeHandle, useRef, StrictMode } from 'react';
-import { Animated, StyleSheet, View, Text, type ViewInstance } from 'react-native';
+import { Animated, StyleSheet, View, Text, TextInput, type ViewInstance } from 'react-native';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import {
+  Box,
   Collapse,
   collapseClasses,
   getCollapseUtilityClass,
@@ -250,6 +251,55 @@ test('collapsed content retains one subtree, blocks hidden accessibility/hits an
   expect(surface().props.accessibilityElementsHidden).not.toBe(true);
 });
 
+test.each(['contained', 'outside', 'partial'] as const)(
+  'releases native editor focus only after a complete collapse: %s',
+  (mode) => {
+    const editor = { blur: jest.fn() } as unknown as ViewInstance;
+    const external = { blur: jest.fn() } as unknown as ViewInstance;
+    const focus = jest
+      .spyOn(TextInput.State, 'currentlyFocusedInput')
+      .mockReturnValue(mode === 'outside' ? external : editor);
+    const contains = jest.fn((target: ViewInstance) => target === editor);
+    const Root = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Root(
+      { ownerState: _ownerState, ...props },
+      ref,
+    ) {
+      const host = useRef<ViewInstance | null>(null);
+      useImperativeHandle(ref, () => Object.assign(host.current!, { contains }), []);
+      return <View {...props} ref={host} />;
+    });
+    const field = (open: boolean) => (
+      <Collapse
+        in={open}
+        timeout={100}
+        collapsedSize={mode === 'partial' ? 24 : 0}
+        slots={{ root: Root }}
+        slotProps={{ root: { testID: 'surface' }, wrapper: { testID: 'wrapper' } }}
+      >
+        <Text>Retained editor</Text>
+      </Collapse>
+    );
+    const { rerender } = render(field(true));
+
+    layout();
+    rerender(field(false));
+    tick(90);
+    expect(editor.blur).not.toHaveBeenCalled();
+    expect(external.blur).not.toHaveBeenCalled();
+    tick(20);
+    if (mode !== 'partial') expect(surface().props.pointerEvents).toBe('none');
+
+    expect(focus).toHaveBeenCalledTimes(mode === 'partial' ? 0 : 1);
+    expect(editor.blur).toHaveBeenCalledTimes(mode === 'contained' ? 1 : 0);
+    expect(external.blur).not.toHaveBeenCalled();
+    expect(contains).toHaveBeenCalledTimes(mode === 'partial' ? 0 : 1);
+    focus.mockReturnValue(external);
+    rerender(field(true));
+    tick(100);
+    expect(external.blur).not.toHaveBeenCalled();
+  },
+);
+
 test('horizontal content measures outside the zero-width root and reserves the measured cross axis', () => {
   const { rerender } = render(
     <Collapse
@@ -345,6 +395,27 @@ test('reduced motion changes stop an active layout animation without duplicate c
   expect(entered).toHaveBeenCalledTimes(1);
 });
 
+test('uses the nearest direction while preserving the theme fallback and explicit style', () => {
+  render(
+    <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
+      <Collapse in testID="theme-direction">
+        <Text>Theme direction</Text>
+      </Collapse>
+      <Box sx={{ direction: 'ltr' }}>
+        <Collapse in testID="parent-direction">
+          <Text>Parent direction</Text>
+        </Collapse>
+        <Collapse in testID="inline-direction" style={{ direction: 'rtl' }}>
+          <Text>Inline direction</Text>
+        </Collapse>
+      </Box>
+    </ThemeProvider>,
+  );
+  expect(screen.getByTestId('theme-direction')).toHaveStyle({ direction: 'rtl' });
+  expect(screen.getByTestId('parent-direction')).toHaveStyle({ direction: 'ltr' });
+  expect(screen.getByTestId('inline-direction')).toHaveStyle({ direction: 'rtl' });
+});
+
 test('theme root/named styles, sx replacement and native styles preserve clear precedence', () => {
   const theme = createTheme({
     components: {
@@ -410,6 +481,83 @@ test('normal expanded content and hidden retained children respect overlay measu
   rerender(field(true));
   expect(enter).toHaveBeenCalledTimes(1);
 });
+
+test.each([undefined, View])(
+  'a retained default Collapse reuses its measurement for an equivalent as override (%p)',
+  (as) => {
+    const { slots } = measuredSlots();
+    const nativeSlots = { wrapper: slots.wrapper };
+    const onEntered = jest.fn();
+    const ref = React.createRef<ViewInstance>();
+    const tree = (open: boolean, props: Partial<CollapseProps> = {}) => (
+      <Collapse
+        {...props}
+        in={open}
+        slots={nativeSlots}
+        testID="surface"
+        ref={ref}
+        timeout={100}
+        onEntered={onEntered}
+      >
+        <Text>Retained body</Text>
+      </Collapse>
+    );
+    const { rerender } = render(tree(false));
+    layout();
+    const host = ref.current;
+    expect(host).not.toBeNull();
+    rerender(tree(true, { as }));
+    tick(100);
+    expect(ref.current).toBe(host);
+    expect(onEntered).toHaveBeenCalledTimes(1);
+    expect(onEntered).toHaveBeenCalledWith(host, false);
+  },
+);
+
+test.each([false, true])(
+  'a custom root receives an explicit undefined as and can keep or change its geometry (%p)',
+  (changesLayout) => {
+    const { slots, size } = measuredSlots();
+    const theme = createTheme({ motion: { reducedMotion: 'never' } });
+    const autoDuration = jest.fn(() => 100);
+    theme.transitions.getAutoHeightDuration = autoDuration;
+    let forwarded = false;
+    const Root = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Root(props, ref) {
+      const { as: _as, ownerState: _owner, ...native } = props;
+      forwarded = Object.hasOwn(props, 'as');
+      size.height = forwarded && changesLayout ? 65 : 36;
+      return <View {...native} ref={ref} />;
+    });
+    const nativeSlots = { root: Root, wrapper: slots.wrapper };
+    const ref = React.createRef<ViewInstance>();
+    const onEntered = jest.fn();
+    const tree = (open: boolean, props: Partial<CollapseProps> = {}) => (
+      <ThemeProvider theme={theme}>
+        <Collapse
+          {...props}
+          in={open}
+          slots={nativeSlots}
+          ref={ref}
+          timeout="auto"
+          onEntered={onEntered}
+        >
+          <Text>Retained body</Text>
+        </Collapse>
+      </ThemeProvider>
+    );
+    const { rerender } = render(tree(false));
+    expect(forwarded).toBe(false);
+    layout();
+    const host = ref.current;
+    expect(host).not.toBeNull();
+    rerender(tree(true, { as: undefined }));
+    expect(forwarded).toBe(true);
+    expect(autoDuration).toHaveBeenLastCalledWith(changesLayout ? 65 : 36);
+    tick(100);
+    expect(ref.current).toBe(host);
+    expect(onEntered).toHaveBeenCalledWith(host, false);
+  },
+);
 
 test('StrictMode replay leaves no stale animation completion after unmount', () => {
   const exited = jest.fn();
@@ -856,7 +1004,7 @@ test('an orientation change preserves the mounted child state', () => {
   expect(mounts).toBe(1);
 });
 
-test.each(['enter', 'exit'] as const)(
+test.each(['enter', 'exit', 'focused exit'] as const)(
   'a %s completion batched with an internal native leaf replacement retains progress',
   (direction) => {
     let replace: () => void = () => {};
@@ -871,11 +1019,27 @@ test.each(['enter', 'exit'] as const)(
     const done: Array<() => void> = [],
       complete = jest.fn();
     const opening = direction === 'enter';
+    const focused = direction === 'focused exit';
+    const editor = { blur: jest.fn() } as unknown as ViewInstance;
+    const focus = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(undefined);
+    const Root = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Root(
+      { ownerState: _ownerState, ...props },
+      ref,
+    ) {
+      const host = useRef<ViewInstance | null>(null);
+      useImperativeHandle(
+        ref,
+        () =>
+          Object.assign(host.current!, { contains: (target: ViewInstance) => target === editor }),
+        [],
+      );
+      return <View {...props} ref={host} />;
+    });
     const field = (open: boolean) => (
       <Collapse
         in={open}
         timeout={100}
-        slots={{ wrapper: Wrapper }}
+        slots={{ root: focused ? Root : undefined, wrapper: Wrapper }}
         onEntered={opening ? complete : undefined}
         onExited={opening ? undefined : complete}
         addEndListener={(_node, finish) => done.push(finish)}
@@ -886,6 +1050,7 @@ test.each(['enter', 'exit'] as const)(
     );
     const { rerender } = render(field(!opening));
     layout();
+    if (focused) focus.mockReturnValue(editor);
     rerender(field(opening));
     const value = animations.at(-1)!.value;
     act(() => value.setValue(0.4));
@@ -894,6 +1059,7 @@ test.each(['enter', 'exit'] as const)(
       replace();
     });
     expect(complete).not.toHaveBeenCalled();
+    expect(editor.blur).not.toHaveBeenCalled();
     expect(surface()).toHaveStyle({ height: 14.4 });
     tick(200);
     expect(complete).not.toHaveBeenCalled();
@@ -902,6 +1068,7 @@ test.each(['enter', 'exit'] as const)(
     expect(surface()).toHaveStyle({ height: 24 });
     tick(100);
     expect(complete).toHaveBeenCalledTimes(1);
+    expect(editor.blur).toHaveBeenCalledTimes(focused ? 1 : 0);
   },
 );
 

@@ -1,6 +1,10 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import React, { useContext, useEffect, useLayoutEffect, useMemo, useRef } from 'react';
 import type { ViewInstance } from 'react-native';
+import {
+  nativeCssClassIdentities,
+  useNativeStructuralFacts,
+} from '@altroo/mui-native-system/internal/prepared-style';
 import type {
   NativePreparedStyle,
   NativeStyleTarget,
@@ -10,14 +14,31 @@ import type {
 import { NativeButtonGroupRules, type NativeButtonGroupRule } from './buttonGroupContext';
 import { nativeStyleTree } from './nativeStyleAncestry';
 
+/** A fallback scope owns real descendants until a forwarded styled host takes over. */
+export function activeNativeStyleRules(
+  rules: readonly NativeButtonGroupRule[],
+  classes: readonly string[],
+): readonly NativeButtonGroupRule[] {
+  if (!rules.some((rule) => rule.forwardedRootClass)) return rules;
+  return rules.filter(
+    ({ forwardedRootClass }, index) =>
+      !forwardedRootClass ||
+      (!classes.includes(forwardedRootClass) &&
+        !rules.some(
+          (rule, other) => other !== index && rule.selector?.classes.includes(forwardedRootClass),
+        )),
+  );
+}
+
 /** The existing physical registry serves all participating finite descendant sheets. */
 export function nativeStyleAncestors(
   rules: readonly NativeButtonGroupRule[],
   target: NativeStyleTarget,
 ): NonNullable<StyleContext['ancestors']> {
-  return rules.map((rule, index) =>
+  const active = activeNativeStyleRules(rules, target.classes);
+  return active.map((rule, index) =>
     rule.cascade(target.classes, [
-      ...rules.slice(index + 1).flatMap((next) => (next.selector ? [next.selector] : [])),
+      ...active.slice(index + 1).flatMap((next) => (next.selector ? [next.selector] : [])),
       target,
     ]),
   );
@@ -102,37 +123,56 @@ interface ScopeProps {
   theme: Theme;
   classes: readonly string[];
   prepared: NativePreparedStyle;
+  forwardedRootClass?: string | undefined;
   children: React.ReactNode;
 }
 /** Renderless ownership boundary; Portal resets this same context at its destination. */
-export function NativeStyleScope({ root, theme, classes, prepared, children }: ScopeProps) {
+export function NativeStyleScope({
+  root,
+  theme,
+  classes,
+  prepared,
+  forwardedRootClass,
+  children,
+}: ScopeProps) {
   const inherited = useContext(NativeButtonGroupRules);
-  const current = useRef({ theme, classes, prepared });
+  const structure = useNativeStructuralFacts(root);
+  const current = useRef({ theme, classes, prepared, structure });
   if (
     current.current.theme !== theme ||
     !equalData(current.current.classes, classes) ||
-    !equalData(current.current.prepared, prepared)
+    !equalData(current.current.prepared, prepared) ||
+    !equalData(current.current.structure, structure)
   )
-    current.current = { theme, classes, prepared };
+    current.current = { theme, classes, prepared, structure };
   const value = current.current;
-  const own = useMemo<NativeButtonGroupRule>(
-    () => ({
+  const own = useMemo<NativeButtonGroupRule>(() => {
+    const sourceClasses = nativeCssClassIdentities(value.prepared);
+    return {
       get element() {
         return root.current;
       },
-      selector: { classes: value.classes },
+      selector: { classes: value.classes, ...value.structure, sourceClasses },
+      scopeDepth: inherited.length,
+      forwardedRootClass,
+      sourceClasses,
+      prepared: value.prepared,
       cascade(target, path) {
         return {
           theme: value.theme,
           name: '',
           props: {},
           prepared: value.prepared,
-          context: { descendantOnly: true, descendantClasses: target, descendantPath: path },
+          context: {
+            ...value.structure,
+            descendantOnly: true,
+            descendantClasses: target,
+            descendantPath: path,
+          },
         };
       },
-    }),
-    [root, value],
-  );
+    };
+  }, [root, value, inherited.length, forwardedRootClass]);
   const committed = useRef(own);
   const registered = useMemo<NativeButtonGroupRule>(
     () => ({
@@ -142,8 +182,20 @@ export function NativeStyleScope({ root, theme, classes, prepared, children }: S
       get selector() {
         return committed.current.selector;
       },
+      get prepared() {
+        return committed.current.prepared;
+      },
       get cascade() {
         return committed.current.cascade;
+      },
+      get sourceClasses() {
+        return committed.current.sourceClasses;
+      },
+      get scopeDepth() {
+        return committed.current.scopeDepth;
+      },
+      get forwardedRootClass() {
+        return committed.current.forwardedRootClass;
       },
     }),
     [root],
@@ -151,9 +203,9 @@ export function NativeStyleScope({ root, theme, classes, prepared, children }: S
   useLayoutEffect(() => {
     if (committed.current !== own) {
       committed.current = own;
-      nativeStyleTree.changed();
+      nativeStyleTree.ruleChanged(registered);
     }
-  }, [own]);
+  }, [own, registered]);
   useLayoutEffect(() => nativeStyleTree.registerGroup(registered), [registered]);
   const lastNode = useRef<ViewInstance | null>(null);
   const syncRoot = () => {

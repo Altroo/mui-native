@@ -55,9 +55,9 @@ final class LayoutRootPerformanceUITests: XCTestCase {
     try waitFor("Benchmark controller is missing") { self.json(self.node("layout-root-controller-receipt")) != nil }
   }
   private func select(_ field: String, _ value: String, _ control: String) throws {
-    // The family selector cycles through three real workloads. Bound attempts
+    // The family selector cycles through four real workloads. Bound attempts
     // and wait after each selection so a stale receipt cannot skip a family.
-    for _ in 0..<3 {
+    for _ in 0..<4 {
       if json(node("layout-root-controller-receipt"))?[field] as? String == value { break }
       guard node(control).isHittable else { throw Refusal.invalid("Controller is not visible: " + control) }
       let previous = json(node("layout-root-controller-receipt"))?["sample"] as? Int
@@ -77,20 +77,26 @@ final class LayoutRootPerformanceUITests: XCTestCase {
       throw Refusal.invalid("Refusing non-optimized, non-Hermes or unidentified source build")
     }
     guard identity == expectedSourceID else { throw Refusal.invalid("Workload does not match the externally expected source fingerprint") }
+    if family == "accordion" {
+      guard let scale = value["fontScale"] as? Double, scale.isFinite, abs(scale - 1) <= 0.01,
+        value["globalRtl"] as? Bool == false, value["swapInRtl"] is Bool else {
+        throw Refusal.invalid("Accordion endpoint workload requires actual font scale1 and native LTR")
+      }
+    }
     for (key, expected) in ["mounts": 100, "cleanups": 0, "rootAttachments": 100,
       "rootCleanups": 0, "activeRows": 100, "activeRoots": 100, "completedRows": 100,
       "rowEpochCommits": (epoch + 1) * 100, "rowUpdateCommits": epoch * 100] {
       guard value[key] as? Int == expected else { throw Refusal.invalid("Unexpected lifecycle count: \(key)=\(String(describing: value[key]))") }
     }
   }
-  private func ack(_ cohort: XCUIElement, mode: String, family: String, epoch: Int) throws -> [String: Any] {
+  private func ack(_ cohort: XCUIElement, mode: String, family: String, epoch: Int, validateAction: Bool = true) throws -> [String: Any] {
     let receipt = member(cohort, "layout-root-receipt")
     let row = member(cohort, "layout-root-row-000")
     let text = member(cohort, "layout-root-detail-000")
     // Normal OS text: wrapper roots use44/52pt; grouped actions use48/56pt
     // so both native buttons retain their minimum touch height inside the border.
     // A current native text label + frame acknowledges native application after React's ready flag.
-    let expectedHeight: CGFloat = family == "button-group" ? ((epoch / 8) % 2 == 1 ? 56 : 48) : ((epoch / 8) % 2 == 1 ? 52 : 44)
+    let expectedHeight: CGFloat = family == "accordion" ? (48 + ((epoch / 8) % 2 == 1 ? 16 : 0) + (epoch % 2 == 1 ? 40 : 0)) : family == "button-group" ? ((epoch / 8) % 2 == 1 ? 56 : 48) : ((epoch / 8) % 2 == 1 ? 52 : 44)
     var last: [String: Any] = [:]
     do {
       try waitFor("Ready/native row-zero frame did not acknowledge epoch \(epoch)") {
@@ -132,6 +138,7 @@ final class LayoutRootPerformanceUITests: XCTestCase {
       let action = member(cohort, "layout-root-label-000-action")
       guard action.label == "Row 001 presses 1" else { throw Refusal.invalid("A grouped action lost its local press state") }
     }
+    if family == "accordion" && epoch > 0 && validateAction { _ = try validateAccordion(cohort: cohort, epoch: epoch) }
     return value
   }
   private func fresh(mode: String, family: String) throws -> XCUIElement {
@@ -153,7 +160,25 @@ final class LayoutRootPerformanceUITests: XCTestCase {
       first.tap()
       try waitFor("Real grouped action activation must commit before measuring") { first.label == "Row 001 presses 1" }
     }
+    if family == "accordion" {
+      let action = member(cohort, "layout-root-row-000-action")
+      guard action.isHittable && action.label == "Row 001 presses 0" else { throw Refusal.invalid("Fresh Accordion action unavailable") }
+      action.tap()
+      try waitFor("A real Summary activation must update local state") { action.label == "Row 001 presses 1" }
+    }
     return cohort
+  }
+  private func validateAccordion(cohort: XCUIElement, epoch: Int, probeDisabled: Bool = false) throws -> [String: Any] {
+    let action = member(cohort, "layout-root-row-000-action")
+    let enabled = (epoch / 2) % 2 == 0
+    let height: CGFloat = (epoch / 8) % 2 == 1 ? 64 : 48
+    guard action.exists, action.isEnabled == enabled, abs(action.frame.height - height) <= 1,
+      action.label == "Row 001 presses 1" else { throw Refusal.invalid("Accordion action geometry, disabled state or local state changed") }
+    if probeDisabled && !enabled {
+      action.coordinate(withNormalizedOffset: CGVector(dx: 0.5, dy: 0.5)).tap()
+      guard action.label == "Row 001 presses 1" else { throw Refusal.invalid("Disabled Summary activated") }
+    }
+    return ["epoch": epoch, "enabled": enabled, "summaryHeight": Double(action.frame.height), "label": action.label]
   }
   /// Validate a correctness cohort outside metrics; retain actual native values.
   private func validateGroup(cohort: XCUIElement, epoch: Int, firstPresses: Int = 1, probeDisabled: Bool = false) throws -> [String: Any] {
@@ -192,6 +217,10 @@ final class LayoutRootPerformanceUITests: XCTestCase {
       "preflight": ["expectedSourceId": expectedSourceID, "nativeAppExecutableSHA256": nativeAppSHA256, "nativeConfiguration": "Release"],
       "nativeRow0": ["x": Double(frame.minX), "y": Double(frame.minY), "width": Double(frame.width), "height": Double(frame.height)]]
     if family == "button-group" { summary["nativeActions"] = try validateGroup(cohort: cohort, epoch: 16) }
+    if family == "accordion" {
+      guard let epoch = receipt["updateEpoch"] as? Int else { throw Refusal.invalid("Missing recorded Accordion epoch") }
+      summary["nativeActions"] = try validateAccordion(cohort: cohort, epoch: epoch)
+    }
     if let validation { summary["nativeValidation"] = validation }
     let data = try JSONSerialization.data(withJSONObject: summary, options: [.prettyPrinted, .sortedKeys])
     guard let text = String(data: data, encoding: .utf8) else { throw Refusal.invalid("Validation JSON encoding failed") }
@@ -217,13 +246,27 @@ final class LayoutRootPerformanceUITests: XCTestCase {
       }
       try record(final, cohort: cohort, mode: mode, family: family, phase: "native-validation", validation: validation)
     }
+    if family == "accordion" {
+      let cohort = try fresh(mode: mode, family: family)
+      let advance = member(cohort, "layout-root-advance")
+      var validation = [try validateAccordion(cohort: cohort, epoch: 0)]
+      var final: [String: Any] = [:]
+      for epoch in 1...16 {
+        advance.tap()
+        // The complete audit below owns this correctness epoch; avoid running
+        // the same native queries once more inside acknowledgement.
+        final = try ack(cohort, mode: mode, family: family, epoch: epoch, validateAction: false)
+        validation.append(try validateAccordion(cohort: cohort, epoch: epoch, probeDisabled: true))
+      }
+      try record(final, cohort: cohort, mode: mode, family: family, phase: "native-validation", validation: validation)
+    }
     let options = XCTMeasureOptions()
     options.iterationCount = 3
     options.invocationOptions = [.manuallyStart, .manuallyStop]
     var invocation = 0
     // The installed XCTest SDK executes iterationCount + 1 blocks and discards the first.
     // The first metric block is the one discarded metric warm-up. ButtonGroup
-    // additionally runs its separate unmeasured correctness cohort above.
+    // and Accordion additionally run separate unmeasured correctness cohorts above.
     measure(metrics: [XCTCPUMetric(application: app), XCTMemoryMetric(application: app)], options: options) {
       invocation += 1
       var measuring = false
@@ -236,7 +279,11 @@ final class LayoutRootPerformanceUITests: XCTestCase {
         var final: [String: Any] = [:]
         for epoch in 1...16 {
           advance.tap()
-          final = try self.ack(cohort, mode: mode, family: family, epoch: epoch)
+          // Retain native frame/text acknowledgement for every epoch. Accordion
+          // action/disabled audits belong to the separate correctness cohort,
+          // with a final native action check in record(), after stopMeasuring.
+          // These app-wide samples still include acknowledgement servicing.
+          final = try self.ack(cohort, mode: mode, family: family, epoch: epoch, validateAction: family != "accordion")
         }
         self.stopMeasuring()
         measuring = false
@@ -263,22 +310,29 @@ final class LayoutRootPerformanceUITests: XCTestCase {
     }
     return result
   }
-  private func scrollingReceipt(_ cohort: XCUIElement, mode: String) throws -> [String: Any] {
+  private func scrollingReceipt(_ cohort: XCUIElement, mode: String, family: String, epoch: Int) throws -> [String: Any] {
     guard let value = json(member(cohort, "layout-root-receipt")),
       value["cohortId"] as? String == cohort.identifier else { throw Refusal.invalid("Scrolling receipt belongs to another cohort") }
-    try checked(value, mode: mode, family: "button-group", epoch: 0)
-    guard member(cohort, "layout-root-label-000-action").label == "Row 001 presses 1",
-      member(cohort, "layout-root-detail-000-action").label == "Stage 00 presses 0" else {
-      throw Refusal.invalid("Scrolling lost local action state or activated an action")
+    try checked(value, mode: mode, family: family, epoch: epoch)
+    let expectedActions: Int
+    if family == "accordion" {
+      _ = try validateAccordion(cohort: cohort, epoch: epoch)
+      expectedActions = 100
+    } else {
+      guard member(cohort, "layout-root-label-000-action").label == "Row 001 presses 1",
+        member(cohort, "layout-root-detail-000-action").label == "Stage 00 presses 0" else {
+        throw Refusal.invalid("Scrolling lost local action state or activated an action")
+      }
+      expectedActions = 200
     }
-    // One native query covers the complete nonvirtualized cohort, including
-    // offscreen actions. A drag over another row must not activate that row.
+    // Count the native actions for the entire nonvirtualized cohort, including
+    // offscreen rows. All actions except the seeded row must stay untouched.
     let actions = app.buttons.matching(NSPredicate(format: "identifier BEGINSWITH %@ AND identifier ENDSWITH %@",
       cohort.identifier + "::layout-root-", "-action"))
     let total = actions.count
     let untouched = actions.matching(NSPredicate(format: "label ENDSWITH %@", " presses 0")).count
-    guard total == 200, untouched == 199 else {
-      throw Refusal.invalid("Expected 200 cohort actions and 199 untouched counters; observed \(total)/\(untouched)")
+    guard total == expectedActions, untouched == expectedActions - 1 else {
+      throw Refusal.invalid("Expected \(expectedActions) cohort actions and \(expectedActions - 1) untouched counters; observed \(total)/\(untouched)")
     }
     var native = value
     native["nativeActionCount"] = total; native["untouchedActionCount"] = untouched
@@ -296,10 +350,10 @@ final class LayoutRootPerformanceUITests: XCTestCase {
       thenDragTo: origin.withOffset(CGVector(dx: visible.midX, dy: endY)),
       withVelocity: .fast, thenHoldForDuration: 0)
   }
-  private func profileScrolling(mode: String, reverse: Bool) throws {
+  private func profileScrolling(mode: String, family: String, reverse: Bool, expanded: Bool = false) throws {
     guard #available(iOS 26.0, *) else { throw XCTSkip("The app-scoped hitch metric requires iOS 26 or later") }
     try select("mode", mode, "layout-root-controller-mode")
-    try select("family", "button-group", "layout-root-controller-family")
+    try select("family", family, "layout-root-controller-family")
     try select("operation", "update", "layout-root-controller-operation")
     let options = XCTMeasureOptions()
     options.iterationCount = 3
@@ -308,22 +362,37 @@ final class LayoutRootPerformanceUITests: XCTestCase {
     // Use the current SDK's combined scroll/deceleration metric. The app-wide
     // hitch interval also contains native acknowledgement queries; it is not
     // isolated component cost, input latency or a physical-device frame rate.
+    let epoch = expanded ? 1 : 0
     measure(metrics: [XCTOSSignpostMetric.scrollingAndDecelerationMetric,
       XCTHitchMetric(application: app)], options: options) {
       invocation += 1
       var measuring = false
       do {
-        let cohort = try self.fresh(mode: mode, family: "button-group")
+        let cohort = try self.fresh(mode: mode, family: family)
         let viewport = member(cohort, "layout-root-viewport")
         let first = member(cohort, "layout-root-row-000")
+        var expandedBody: [String: Any]?
+        if expanded {
+          let advance = member(cohort, "layout-root-advance")
+          guard advance.isHittable else { throw Refusal.invalid("Accordion expansion control is unavailable") }
+          advance.tap()
+          // Qualify the expanded native body before entering the measured interval.
+          _ = try self.ack(cohort, mode: mode, family: family, epoch: epoch)
+          let body = first.staticTexts.matching(NSPredicate(format: "label == %@", "Retained body")).firstMatch
+          guard body.exists, body.frame.height > 0, body.frame.width > 0,
+            first.frame.contains(body.frame), viewport.frame.intersects(body.frame) else {
+            throw Refusal.invalid("The first expanded Accordion body is missing from the viewport")
+          }
+          expandedBody = ["label": body.label, "height": Double(body.frame.height)]
+        }
         if reverse { try self.scrollGesture(viewport, reverse: false) }
         let before = try self.settledScrollFrame(first), viewportBefore = viewport.frame
-        _ = try self.scrollingReceipt(cohort, mode: mode)
+        _ = try self.scrollingReceipt(cohort, mode: mode, family: family, epoch: epoch)
         self.startMeasuring(); measuring = true
         try self.scrollGesture(viewport, reverse: reverse)
         let after = try self.settledScrollFrame(first)
         self.stopMeasuring(); measuring = false
-        let receipt = try self.scrollingReceipt(cohort, mode: mode), viewportAfter = viewport.frame
+        let receipt = try self.scrollingReceipt(cohort, mode: mode, family: family, epoch: epoch), viewportAfter = viewport.frame
         let travel = (after.minY - before.minY) * (reverse ? 1 : -1)
         guard travel >= max(44, viewportBefore.height * 0.5),
           abs(viewportBefore.minX - viewportAfter.minX) <= 1,
@@ -336,33 +405,53 @@ final class LayoutRootPerformanceUITests: XCTestCase {
         func rect(_ value: CGRect) -> [String: Double] {
           ["x": Double(value.minX), "y": Double(value.minY), "width": Double(value.width), "height": Double(value.height)]
         }
-        let report: [String: Any] = ["protocol": "button-group-scrolling-v1", "mode": mode,
-          "direction": reverse ? "toward-start" : "toward-end",
+        var report: [String: Any] = ["protocol": "\(family)-scrolling-v1", "mode": mode,
+          "direction": reverse ? "toward-start" : "toward-end", "expanded": expanded,
           "phase": invocation == 1 ? "warmup-discarded" : "sample-\(invocation - 1)",
           "receipt": receipt, "viewportBefore": rect(viewportBefore), "viewportAfter": rect(viewportAfter),
           "firstRowBefore": rect(before), "firstRowAfter": rect(after), "travel": Double(travel),
           "preflight": ["expectedSourceId": expectedSourceID, "nativeAppExecutableSHA256": nativeAppSHA256,
             "nativeConfiguration": "Release"]]
+        if let expandedBody { report["expandedBody"] = expandedBody }
         let data = try JSONSerialization.data(withJSONObject: report, options: [.sortedKeys, .prettyPrinted])
         let attachment = XCTAttachment(data: data, uniformTypeIdentifier: "public.json")
-        attachment.name = "button-group-scroll-\(mode)-\(reverse ? "start" : "end")-\(invocation)"
+        attachment.name = "\(family)-scroll-\(mode)-\(reverse ? "start" : "end")-\(invocation)"
         attachment.lifetime = .keepAlways; add(attachment)
         if invocation == 1 {
           let picture = XCTAttachment(screenshot: app.screenshot())
-          picture.name = "button-group-scroll-\(mode)-\(reverse ? "start" : "end")"
+          picture.name = "\(family)-scroll-\(mode)-\(reverse ? "start" : "end")"
           picture.lifetime = .keepAlways; add(picture)
         }
       } catch {
         if measuring { self.stopMeasuring() }
-        XCTFail("ButtonGroup scrolling profile refused: \(error)")
+        XCTFail("\(family) scrolling profile refused: \(error)")
       }
     }
     XCTAssertEqual(invocation, 4, "Expected one discarded warm-up and three reported samples")
   }
-  func testButtonGroupRNScrollTowardEnd() throws { try profileScrolling(mode: "rn", reverse: false) }
-  func testButtonGroupMUIScrollTowardEnd() throws { try profileScrolling(mode: "mui", reverse: false) }
-  func testButtonGroupRNScrollTowardStart() throws { try profileScrolling(mode: "rn", reverse: true) }
-  func testButtonGroupMUIScrollTowardStart() throws { try profileScrolling(mode: "mui", reverse: true) }
+  func testButtonGroupRNScrollTowardEnd() throws { try profileScrolling(mode: "rn", family: "button-group", reverse: false) }
+  func testButtonGroupMUIScrollTowardEnd() throws { try profileScrolling(mode: "mui", family: "button-group", reverse: false) }
+  func testButtonGroupRNScrollTowardStart() throws { try profileScrolling(mode: "rn", family: "button-group", reverse: true) }
+  func testButtonGroupMUIScrollTowardStart() throws { try profileScrolling(mode: "mui", family: "button-group", reverse: true) }
+  func testAccordionRNScrollTowardEnd() throws { try profileScrolling(mode: "rn", family: "accordion", reverse: false) }
+  func testAccordionRNScrollTowardStart() throws { try profileScrolling(mode: "rn", family: "accordion", reverse: true) }
+  func testAccordionMUIScrollTowardEnd() throws { try profileScrolling(mode: "mui", family: "accordion", reverse: false) }
+  func testAccordionMUIScrollTowardStart() throws { try profileScrolling(mode: "mui", family: "accordion", reverse: true) }
+  func testAccordionRNExpandedScrollTowardEnd() throws { try profileScrolling(mode: "rn", family: "accordion", reverse: false, expanded: true) }
+  func testAccordionRNExpandedScrollTowardStart() throws { try profileScrolling(mode: "rn", family: "accordion", reverse: true, expanded: true) }
+  func testAccordionMUIExpandedScrollTowardEnd() throws { try profileScrolling(mode: "mui", family: "accordion", reverse: false, expanded: true) }
+  func testAccordionMUIExpandedScrollTowardStart() throws { try profileScrolling(mode: "mui", family: "accordion", reverse: true, expanded: true) }
+  func testAccordionEnvironmentQualification() throws {
+    try select("mode", "mui", "layout-root-controller-mode")
+    try select("family", "accordion", "layout-root-controller-family")
+    try select("operation", "update", "layout-root-controller-operation")
+    let cohort = try fresh(mode: "mui", family: "accordion")
+    let receipt = try ack(cohort, mode: "mui", family: "accordion", epoch: 0)
+    _ = try validateAccordion(cohort: cohort, epoch: 0)
+    try record(receipt, cohort: cohort, mode: "mui", family: "accordion", phase: "environment-qualification")
+  }
+  func testAccordionRNCPUAndMemory() throws { try profile(mode: "rn", family: "accordion") }
+  func testAccordionMUICPUAndMemory() throws { try profile(mode: "mui", family: "accordion") }
   func testFormGroupRNCPUAndMemory() throws { try profile(mode: "rn", family: "form-group") }
   func testFormGroupMUICPUAndMemory() throws { try profile(mode: "mui", family: "form-group") }
   func testAvatarRNCPUAndMemory() throws { try profile(mode: "rn", family: "list-item-avatar") }

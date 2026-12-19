@@ -15,11 +15,15 @@ Source implements both orientations, numeric/phase/auto timeouts, appear/enter/e
 
 ## Layout and slots
 
+The Collapse surface inherits direction from its parent style scope. Without a parent scope, it uses the theme direction. Explicit styles can override this default.
+
 While clipped, one absolute wrapper supplies natural content measurements. It returns to normal layout when expanded so content can grow naturally. Initial native appearance waits for layout. Auto duration uses the measured height or width and the theme's `getAutoHeightDuration`. No second offscreen content tree is mounted. Horizontal content needs an intrinsic or explicit width; percentage collapsed sizing requires a measurable containing block.
 
 Use `slots.root`, `slots.wrapper` and `slots.wrapperInner` with corresponding `slotProps`. Custom slots must forward their native ref, style and layout callback. A ref-only wrapper can also supply public geometry through the root layout event. Custom slot elements receive the current transition ownerState. As in the pinned MUI implementation, slot-prop callbacks receive the base owner state before transition state is added. Use state theme overrides or the custom slot's ownerState for phase styling.
 
 Numeric sizes are native points. Strings use the native length resolver, including px/rem and supported percentages. CSS selectors and DOM component strings require native styles, sx, theme overrides and native ref-forwarding components. Utility names identify slots. Callback nodes cannot mutate `HTMLElement.style`.
+
+In development, a Collapse that finishes closing to `0` or `'0px'` releases focus from a text input inside its native root. Retained input values survive reopening. A nonzero collapsed size keeps its normal focus behavior.
 
 ## Motion and validation
 
