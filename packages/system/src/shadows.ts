@@ -83,6 +83,48 @@ type ShadowLength = readonly [amount: number, relativeToFont: boolean];
 type ParsedShadowLayer = { lengths: ShadowLength[]; color: ColorValue; inset: boolean };
 type ParsedShadow = { source: string; layers: ParsedShadowLayer[] };
 const deferredTextShadowOffsets = new WeakMap<object, readonly [ShadowLength, ShadowLength]>();
+const cssTextShadowOffsets = new WeakMap<object, boolean>();
+
+function cssTextShadowOffset<T extends number | ReturnType<typeof nativeRelativeLength>>(
+  width: T,
+  height: T,
+  hasFontRelativeLengths = false,
+) {
+  const offset = { width, height };
+  cssTextShadowOffsets.set(offset, hasFontRelativeLengths);
+  return offset;
+}
+
+/** Only the normalized CSS pair is comparable across separate cascade results. */
+export function sameNativeCssTextShadowOffset(
+  left: unknown,
+  right: unknown,
+  hasLiveFontSize: boolean,
+): boolean {
+  if (left === null || typeof left !== 'object' || right === null || typeof right !== 'object')
+    return false;
+  const leftRelative = cssTextShadowOffsets.get(left);
+  const rightRelative = cssTextShadowOffsets.get(right);
+  // A normalized em offset or blur is a snapshot when native can change the font basis.
+  if (
+    leftRelative === undefined ||
+    rightRelative === undefined ||
+    (hasLiveFontSize && (leftRelative || rightRelative))
+  )
+    return false;
+  return ['width', 'height'].every((key) => {
+    const a = Object.getOwnPropertyDescriptor(left, key);
+    const b = Object.getOwnPropertyDescriptor(right, key);
+    return (
+      a?.enumerable === true &&
+      b?.enumerable === true &&
+      typeof a.value === 'number' &&
+      Number.isFinite(a.value) &&
+      Object.is(a.value, b.value)
+    );
+  });
+}
+
 function parseShadow(input: string, rem: number, textOnly = false): ParsedShadow | undefined {
   if (input.trim() === 'none') return { source: 'none', layers: [] };
   const layers: ParsedShadowLayer[] = [];
@@ -146,16 +188,17 @@ export function nativeTextShadow(value: unknown, rem: number): Record<string, un
     if (keyword === 'none' || keyword === 'initial')
       return {
         textShadowColor: 'transparent',
-        textShadowOffset: { width: 0, height: 0 },
+        textShadowOffset: cssTextShadowOffset(0, 0),
         textShadowRadius: 0,
       };
     const layer = parseShadow(value, rem, true)?.layers[0];
     if (layer) {
       const [width, height, blur] = layer.lengths;
-      const textShadowOffset = {
-        width: width[1] ? nativeRelativeLength(width[0]) : width[0],
-        height: height[1] ? nativeRelativeLength(height[0]) : height[0],
-      };
+      const textShadowOffset = cssTextShadowOffset(
+        width[1] ? nativeRelativeLength(width[0]) : width[0],
+        height[1] ? nativeRelativeLength(height[0]) : height[0],
+        width[1] || height[1] || blur?.[1] === true,
+      );
       if (width[1] || height[1]) deferredTextShadowOffsets.set(textShadowOffset, [width, height]);
       return {
         textShadowColor: layer.color,
@@ -175,7 +218,8 @@ export function resolveNativeTextShadowOffset(value: unknown, fontSize: number):
   const [width, height] = lengths.map(([amount, relative]) =>
     relative ? amount * fontSize : amount,
   );
-  if (Number.isFinite(width) && Number.isFinite(height)) return { width, height };
+  if (Number.isFinite(width) && Number.isFinite(height))
+    return cssTextShadowOffset(width, height, true);
   diagnostic('text-shadow', 'Native textShadow offsets must resolve to finite numbers.');
 }
 

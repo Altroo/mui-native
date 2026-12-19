@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "fee6663c67997807b7d2639a506dc6277a08205eb1d49cebd97103053de33c2c",
+  "nativeSourceSha256": "813db7d40604ee510ae151a59f6b6245e5becf808980e09641f59d921dfc04c7",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -183366,7 +183366,7 @@
     {
       "name": "Input",
       "file": "src/accordionStructuralRoot.tsx",
-      "line": 91,
+      "line": 92,
       "kind": "type",
       "members": [],
       "references": [

@@ -114,6 +114,7 @@ export {
 } from '../../nativeFontSources';
 
 export { nativeTextShadowPresentation } from '../../nativeText';
+export { sameNativeCssTextShadowOffset } from '../../shadows';
 
 export { nativeCssDecoration, nativeCssDecorationValues } from '../../textDecoration';
 

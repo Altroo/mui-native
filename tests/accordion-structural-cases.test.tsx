@@ -11,6 +11,8 @@ import {
   refreshNativeRootPreparation,
 } from '@altroo/mui-native-system/internal/prepared-style';
 import { nativeStyleCacheRegistry } from '../packages/system/src/nativeStyleCache';
+import { retainNativeTextColorBinding } from '../packages/system/src/nativeColorSources';
+import { retainNativeMetricBinding } from '../packages/system/src/nativeMetricSources';
 import * as preparedStyles from '../packages/system/src/sx';
 import * as nativeCandidates from '../packages/material/src/cardContentCandidates';
 const theme = createTheme();
@@ -308,3 +310,150 @@ test('conditional inherited color preserves independent native corners and geome
   expect(cases.every((value) => !Object.hasOwn(value, 'color'))).toBe(true);
   expect(source).toHaveBeenCalledTimes(1);
 });
+
+test.each([
+  ['3px 4px 0 #090', '3px 4px 0 #090'],
+  ['0.25em 0.5em 0 #090', '4px 8px 0 #090'],
+  ['none', 'initial'],
+])('equal CSS text shadow offsets preserve View geometry (%s to %s)', (base, first) => {
+  const prepared = componentRootStyle(
+    theme,
+    '',
+    {},
+    {
+      minHeight: 48,
+      fontSize: '16px',
+      textShadow: base,
+      '&:first-of-type': { minHeight: 80, textShadow: first },
+    },
+    undefined,
+    context,
+    true,
+  );
+
+  expect(compile(prepared.programme).map((value) => value.minHeight)).toEqual([
+    48, 48, 80, 80, 48, 48, 80, 80,
+  ]);
+});
+
+test('a genuine CSS text shadow change does not claim native conditional paint', () => {
+  const prepared = componentRootStyle(
+    theme,
+    '',
+    {},
+    {
+      minHeight: 48,
+      fontSize: '16px',
+      textShadow: '0.25em 0.5em 0 #090',
+      '&:first-of-type': { minHeight: 80, textShadow: '5px 8px 0 #090' },
+    },
+    undefined,
+    context,
+    true,
+  );
+
+  expect(compile(prepared.programme).map((value) => value.minHeight)).toEqual(Array(8).fill(48));
+});
+
+test('a deferred shadow follows its color and cannot use a foreground-only change', () => {
+  const facts = { ...context, deferTextShadowColor: true };
+  const prepared = componentRootStyle(
+    theme,
+    '',
+    {},
+    {
+      minHeight: 48,
+      color: '#000',
+      textShadow: '3px 4px 0 currentColor',
+      '&:first-of-type': { minHeight: 80, color: '#f00' },
+    },
+    undefined,
+    facts,
+    true,
+  );
+
+  expect(compile(prepared.programme, facts).map((value) => value.minHeight)).toEqual(
+    Array(8).fill(48),
+  );
+});
+
+test.each([false, true])(
+  'a currentColor shadow retains its inherited foreground source boundary (local shadow: %s)',
+  (local) => {
+    const parent = {
+      style: { color: '#000', textShadowColor: 'currentColor' },
+      direction: 'ltr',
+      lineHeight: undefined,
+      nativeText: false,
+    } as const;
+    retainNativeTextColorBinding(parent, { owner: 'parent', key: 'changing-color' });
+    const facts = {
+      ...context,
+      deferTextShadowColor: true,
+      parentTextStyle: parent.style,
+    };
+    const shadow = local ? { textShadow: '3px 4px 0 currentColor' } : {};
+    const prepared = componentRootStyle(
+      theme,
+      '',
+      {},
+      {
+        ...shadow,
+        minHeight: 48,
+        color: 'inherit',
+        '&:first-of-type': { ...shadow, minHeight: 80, color: '#000' },
+      },
+      undefined,
+      facts,
+      true,
+    );
+
+    const cases = compileAccordionStructuralCases({
+      theme,
+      programme: prepared.programme,
+      context: facts,
+      direction: 'ltr',
+      parent,
+    });
+    expect(cases.map((value) => value.minHeight)).toEqual(Array(8).fill(48));
+  },
+);
+
+test.each([
+  ['0.25em 0.5em 0 #090', '4px 8px 0 #090'],
+  ['3px 4px 0.25em #090', '3px 4px 4px #090'],
+])(
+  'a font-relative shadow keeps the ordinary fallback under a live parent metric (%s)',
+  (base, first) => {
+    const parent = {
+      style: { fontSize: 16 },
+      direction: 'ltr',
+      lineHeight: undefined,
+      nativeText: false,
+    } as const;
+    retainNativeMetricBinding(parent, { owner: 'parent', key: 'changing-metrics', steps: [] });
+    const facts = { ...context, parentTextStyle: parent.style };
+    const prepared = componentRootStyle(
+      theme,
+      '',
+      {},
+      {
+        minHeight: 48,
+        textShadow: base,
+        '&:first-of-type': { minHeight: 80, textShadow: first },
+      },
+      undefined,
+      facts,
+      true,
+    );
+
+    const cases = compileAccordionStructuralCases({
+      theme,
+      programme: prepared.programme,
+      context: facts,
+      direction: 'ltr',
+      parent,
+    });
+    expect(cases.map((value) => value.minHeight)).toEqual(Array(8).fill(48));
+  },
+);

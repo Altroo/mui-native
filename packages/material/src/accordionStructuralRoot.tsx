@@ -56,6 +56,7 @@ import {
   nativeFontBinding,
   nativeFontState,
   prepareNativeRootStyleProjection,
+  sameNativeCssTextShadowOffset,
 } from '@altroo/mui-native-system/internal/prepared-style';
 
 const reportRuntimeError: Parameters<
@@ -105,11 +106,21 @@ function textFacet(style: NativeStyle, metrics: Record<string, unknown>) {
     direction: style.direction,
   };
 }
-function sameFacet(a: Record<string, unknown>, b: Record<string, unknown>): boolean {
+function sameFacet(
+  a: Record<string, unknown>,
+  b: Record<string, unknown>,
+  hasLiveFontSize = false,
+): boolean {
   const keys = Object.keys(a);
   return (
     keys.length === Object.keys(b).length &&
-    keys.every((key) => Object.hasOwn(b, key) && Object.is(a[key], b[key]))
+    keys.every(
+      (key) =>
+        Object.hasOwn(b, key) &&
+        (Object.is(a[key], b[key]) ||
+          (key === 'textShadowOffset' &&
+            sameNativeCssTextShadowOffset(a[key], b[key], hasLiveFontSize))),
+    )
   );
 }
 const colorBanks = new WeakMap<object, OwnedTextColorBank>();
@@ -308,10 +319,22 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
   };
   const ordinaryStyle = facet(ordinary.text.style);
   const ordinaryMetrics = facet(ordinary.text.metrics);
+  const parentColor = nativeTextColorBinding(input.parent);
+  const ownShadowColor = ordinaryStyle.textShadowColor;
+  const inheritsShadowColor =
+    ownShadowColor == null || ownShadowColor === 'inherit' || ownShadowColor === 'unset';
+  const shadowUsesForeground =
+    ownShadowColor === 'currentColor' ||
+    (inheritsShadowColor && input.parent?.style.textShadowColor === 'currentColor');
   const differentText = evaluated.some(
     ({ result }) =>
       ordinary.text.direction !== result.text.direction ||
-      !sameFacet(ordinaryStyle, facet(result.text.style)) ||
+      // A deferred shadow uses the ordinary foreground at the actual Text.
+      // The native foreground bank alone cannot repaint that shadow.
+      (shadowUsesForeground &&
+        (!Object.is(ordinary.color, result.color) ||
+          (parentColor && ordinary.colorBarrier !== result.colorBarrier))) ||
+      !sameFacet(ordinaryStyle, facet(result.text.style), parentMetrics !== undefined) ||
       !sameFacet(ordinaryMetrics, facet(result.text.metrics)),
   );
   if (differentText) {
@@ -331,7 +354,7 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
     cases.map((value) => value.color),
     ordinary.color,
     barriers,
-    nativeTextColorBinding(input.parent),
+    parentColor,
   );
   if (bank) colorBanks.set(views, bank);
   return views;
