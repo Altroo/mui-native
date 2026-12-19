@@ -116,7 +116,11 @@ export {
 export { nativeTextShadowPresentation } from '../../nativeText';
 export { sameNativeCssTextShadowOffset } from '../../shadows';
 
-export { nativeCssDecoration, nativeCssDecorationValues } from '../../textDecoration';
+export {
+  nativeCssDecoration,
+  nativeCssDecorationValues,
+  nativeCssDecorationPlan,
+} from '../../textDecoration';
 
 export {
   compileNativeLinearEasing,
@@ -130,3 +134,9 @@ export {
 } from '../../nativeCssTransitions';
 export type { NativeCssTransitions } from '../../nativeCssTransitions';
 export { flattenNativeStyleWithDeclarations } from '../../borders';
+
+export {
+  prepareStructuralDecorationCases,
+  retainStructuralDecorationCases,
+  type StructuralDecorationCases,
+} from '../../nativeDecorationSources';

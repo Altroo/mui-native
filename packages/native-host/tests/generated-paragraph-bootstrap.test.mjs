@@ -474,7 +474,9 @@ for (const shape of ['base', 'raw', 'origin', 'both']) {
         'supportsParentStructuralCases',
         'supportsPeerStyleIdentity',
         'supportsStructuralCases',
+        'supportsStructuralTextDecoration',
       ]);
+      assert.equal(boot.supportsStructuralTextDecoration(), false);
       if (shape === 'origin' || shape === 'both') {
         const contract = boot.requireGeneratedTextOrigin();
         assert.equal(contract.schema, 1);
@@ -908,6 +910,28 @@ test('distinct text paint requires the exact linked capability and stock marker 
           boot.supportsDistinctTextDecoration(),
           capability === 'stock-text-decoration-v1' && Boolean(color),
         );
+      }
+    }
+  }
+});
+
+test('structural decoration accepts only the exact case protocol with a native selector', () => {
+  for (const platform of ['ios', 'android']) {
+    for (const protocol of [undefined, 'stock-text-decoration-cases-v1', 'future-protocol']) {
+      for (const structural of [false, true]) {
+        const data = metadata();
+        data.ownedProgrammeProfile.platform = platform;
+        if (structural) data.structuralCases = 'first-last-of-type-v2';
+        else delete data.structuralCases;
+        data.parentStructuralCases = 'parent-structural-facts-v1';
+        data.inheritedTextColors = 'stock-text-color-v1';
+        data.structuralTextDecoration = protocol;
+        const boot = fresh()(() => native(data), { ...expected, platform });
+        const supported = structural && protocol === 'stock-text-decoration-cases-v1';
+        assert.equal(boot.supportsStructuralTextDecoration(), supported);
+        assert.equal(boot.supportsDistinctTextDecoration(), false);
+        data.structuralTextDecoration = 'changed-after-capture';
+        assert.equal(boot.supportsStructuralTextDecoration(), supported);
       }
     }
   }

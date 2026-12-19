@@ -17,6 +17,7 @@
 #endif
 #include <react/renderer/core/propsConversions.h>
 #include <string>
+#include <string_view>
 #include <type_traits>
 #include <vector>
 
@@ -162,6 +163,7 @@ struct PreparedData final {
   const std::uint16_t textColorBarriers;
   const std::shared_ptr<const altroo::text_metrics::Bank> textMetrics;
   const std::shared_ptr<const altroo::text_fonts::Bank> textFonts;
+  const std::string_view textDecoration;
 #ifdef RN_SERIALIZABLE_STATE
   const PhysicalPayloads physical;
 #if defined(__ANDROID__)
@@ -198,7 +200,9 @@ struct PreparedData final {
         textColors(std::move(colors)),
         textColorBarriers(unselected && unselected->ownedProgramme.isObject() && unselected->ownedProgramme.count("textColorBarriers")
           ? static_cast<std::uint16_t>(unselected->ownedProgramme.at("textColorBarriers").asDouble()) : 511),
-        textMetrics(std::move(metrics)), textFonts(std::move(fonts))
+        textMetrics(std::move(metrics)), textFonts(std::move(fonts)),
+        textDecoration(unselected && unselected->ownedProgramme.isObject() && unselected->ownedProgramme.count("textDecoration")
+          ? std::string_view(unselected->ownedProgramme.at("textDecoration").getString()) : std::string_view{})
 #ifdef RN_SERIALIZABLE_STATE
       , physical(checkedPhysical(unselected, candidates, previous))
 #if defined(__ANDROID__)

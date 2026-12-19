@@ -18,6 +18,7 @@ import {
   supportsInheritedTextFonts,
   supportsInheritedTextAlignment,
   supportsDistinctTextDecoration,
+  supportsStructuralTextDecoration,
   requireOwnedStyleProfile,
 } from './ownedStyleBootstrap';
 import { ownedStructuralCases } from './ownedStructuralCases';
@@ -56,6 +57,11 @@ export const supportsNativeDistinctTextDecoration =
   typeof supportsDistinctTextDecoration === 'function' &&
   supportsDistinctTextDecoration();
 
+export const supportsNativeStructuralTextDecoration =
+  !!runtime &&
+  typeof supportsStructuralTextDecoration === 'function' &&
+  supportsStructuralTextDecoration();
+
 type DecorationStroke = Readonly<{
   textDecorationColor: ColorValue;
   textDecorationStyle: NonNullable<TextStyle['textDecorationStyle']>;
@@ -84,6 +90,41 @@ function encodeDecoration(pair: NativeTextDecorationPair | undefined) {
   const strike = encodeDecorationStroke(pair['line-through']);
   return underline && strike ? { underline, 'line-through': strike } : false;
 }
+
+const decorationLines = ['none', 'underline', 'line-through', 'underline line-through'] as const;
+const decorationStyles = ['solid', 'double', 'dotted', 'dashed', 'wavy'] as const;
+
+export function encodeNativeTextDecorationPaint(
+  text: Pick<TextStyle, 'textDecorationLine' | 'textDecorationColor' | 'textDecorationStyle'>,
+  pair?: NativeTextDecorationPair,
+  ordinary = false,
+) {
+  const { textDecorationLine, textDecorationColor, textDecorationStyle } = text;
+  const line = textDecorationLine == null ? null : decorationLines.indexOf(textDecorationLine);
+  const style = textDecorationStyle == null ? null : decorationStyles.indexOf(textDecorationStyle);
+  if (line === -1 || style === -1) return;
+  const processed =
+    typeof textDecorationColor === 'string' || typeof textDecorationColor === 'number'
+      ? processColor(textDecorationColor)
+      : undefined;
+  const color =
+    textDecorationColor == null
+      ? null
+      : typeof processed === 'number' && Number.isInteger(processed)
+        ? processed
+        : 'native';
+  if (!ordinary && color === 'native') return;
+  const effect = encodeDecoration(pair);
+  if (!ordinary && pair && (!supportsNativeDistinctTextDecoration || effect === false)) return;
+  return [line, style, color, effect] as const;
+}
+
+export type NativeDecorationPaint = NonNullable<ReturnType<typeof encodeNativeTextDecorationPaint>>;
+export type NativeDecorationBinding = Readonly<{
+  owner: string;
+  key: string;
+  cases: readonly NativeDecorationPaint[];
+}>;
 
 export const nativeTextTransportKeys = supportsTextAlignment
   ? nativeFontAndAlignmentKeys
@@ -150,27 +191,49 @@ export function NativeTextColorMarker({
   metrics,
   fonts,
   decoration,
+  decorationBinding,
+  decorationStyle,
 }: {
   binding?: NativeTextColorBinding | undefined;
   color?: ColorValue | undefined;
   metrics?: NativeMetricPresentation | undefined;
   fonts?: NativeFontPresentation | undefined;
   decoration?: NativeTextDecorationPair | undefined;
+  decorationBinding?: NativeDecorationBinding | undefined;
+  decorationStyle?: TextStyle | undefined;
 }) {
   // A retained Text can leave its last source root while keeping COW props.
   // Keep its reset lease through unmount, including a later inactive binding.
   const hasOwnedColor = useRef(false);
-  if (binding || metrics?.binding || fonts?.binding) hasOwnedColor.current = true;
+  const hadDecorationBinding = useRef(false);
+  if (decorationBinding) hadDecorationBinding.current = true;
+  if (binding || metrics?.binding || fonts?.binding || decorationBinding)
+    hasOwnedColor.current = true;
   usePrelayoutActivation(hasOwnedColor.current ? runtime?.activation : undefined);
   if (!runtime) return null;
   const ordinary = scalar(color)
     ? (runtime.encodeStylePair(runtime.profile, { color }, {}).normal.color ?? null)
     : undefined;
+  const ordinaryDecoration =
+    supportsNativeStructuralTextDecoration && hadDecorationBinding.current && decorationStyle
+      ? encodeNativeTextDecorationPaint(decorationStyle, decoration, true)
+      : undefined;
   return (
     <runtime.Native
-      {...(supportsNativeDistinctTextDecoration
-        ? { decorationProgramme: encodeDecoration(decoration) }
-        : {})}
+      {...(ordinaryDecoration
+        ? {
+            decorationProgramme: {
+              schema: 2,
+              profile: runtime.profile,
+              owner: decorationBinding?.owner ?? '',
+              key: decorationBinding?.key ?? '',
+              ordinary: ordinaryDecoration,
+              cases: decorationBinding?.cases ?? [],
+            },
+          }
+        : supportsNativeDistinctTextDecoration
+          ? { decorationProgramme: encodeDecoration(decoration) }
+          : {})}
       {...(supportsNativeTextFonts
         ? {
             fontProgramme: fonts

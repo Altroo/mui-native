@@ -53,7 +53,10 @@ using SurfaceId = int;
 using ComponentHandle = const void *;
 using SharedColor = std::optional<unsigned>;
 enum class TextAlignment { Natural, Left, Center, Right, Justified, Start, End };
-struct TextAttributes { std::optional<TextAlignment> alignment; std::string fontFamily; std::optional<int> fontWeight,fontStyle,fontVariant; std::optional<std::string> fontVariationSettings; SharedColor foregroundColor; Float fontSize{std::numeric_limits<Float>::quiet_NaN()}, lineHeight{std::numeric_limits<Float>::quiet_NaN()}, letterSpacing{std::numeric_limits<Float>::quiet_NaN()}; };
+struct TextAttributes {
+ std::optional<int> textDecorationLineType,textDecorationStyle;
+ SharedColor textDecorationColor;
+ std::optional<TextAlignment> alignment; std::string fontFamily; std::optional<int> fontWeight,fontStyle,fontVariant; std::optional<std::string> fontVariationSettings; SharedColor foregroundColor; Float fontSize{std::numeric_limits<Float>::quiet_NaN()}, lineHeight{std::numeric_limits<Float>::quiet_NaN()}, letterSpacing{std::numeric_limits<Float>::quiet_NaN()}; };
 inline std::atomic<int> rawParses{0}, cloneCalls{0}, failCloneAt{0};
 inline bool rejectParsing = false;
 inline std::atomic<std::size_t> observedChildEntries{0};
@@ -268,7 +271,7 @@ struct Pair {
  std::uint8_t ordinaryIndex()const{return static_cast<std::uint8_t>(count());}
  const auto& at(std::uint8_t facts)const{return structural()?cases.at(facts):(facts&1?last:normal);}
 };
-struct Prepared {std::shared_ptr<const facebook::react::ViewProps> unselected;Pair candidates;bool parentSelector{};std::string owner;std::shared_ptr<const PeerIdentity> peer;std::optional<PeerObservation> observation;Programme programme{Programme::Numeric};std::shared_ptr<const altroo::text_color::ColorBank> textColors;std::uint16_t textColorBarriers{511};std::shared_ptr<const altroo::text_metrics::Bank> textMetrics;std::shared_ptr<const altroo::text_fonts::Bank> textFonts;};
+struct Prepared {std::shared_ptr<const facebook::react::ViewProps> unselected;Pair candidates;bool parentSelector{};std::string owner;std::shared_ptr<const PeerIdentity> peer;std::optional<PeerObservation> observation;Programme programme{Programme::Numeric};std::shared_ptr<const altroo::text_color::ColorBank> textColors;std::uint16_t textColorBarriers{511};std::shared_ptr<const altroo::text_metrics::Bank> textMetrics;std::shared_ptr<const altroo::text_fonts::Bank> textFonts;std::string textDecoration;};
 using PreparedData=Prepared;
 struct OwnedProps : facebook::react::ViewProps {
  double normalPaddingBottom{16},lastPaddingBottom{24};bool selectedLast{};std::uint8_t selectedCase{};
@@ -293,8 +296,35 @@ struct AltrooStructuralViewShadowNode final : ConcreteViewShadowNode<ownedName,a
 #pragma once
 #include "AltrooStructuralViewShadowNode.h"
 #include "StructuralComponentName.h"
+namespace folly { using dynamic = int; }
+namespace altroo::text_decoration {
+struct Paint {
+ std::optional<int> line,style;
+ facebook::react::SharedColor color;
+ bool ownsColor{true};
+ folly::dynamic effect{};
+ bool changes(const facebook::react::TextAttributes &current) const {
+  return line!=current.textDecorationLineType || style!=current.textDecorationStyle ||
+    (ownsColor && color!=current.textDecorationColor);
+ }
+ void apply(facebook::react::TextAttributes &current) const {
+  current.textDecorationLineType=line;
+  current.textDecorationStyle=style;
+  if(ownsColor)current.textDecorationColor=color;
+ }
+};
+struct Binding {std::string owner,key;Paint ordinary;std::optional<std::array<Paint,8>> cases;};
+}
 namespace altroo::text_color {
-struct MarkerProps : facebook::react::ViewProps {std::shared_ptr<const ColorBinding> prepared;std::shared_ptr<const altroo::text_metrics::Presentation> metrics;std::shared_ptr<const altroo::text_fonts::Presentation> fonts;};
+struct ColorMarkerProps : facebook::react::ViewProps {
+ std::shared_ptr<const ColorBinding> prepared;
+ std::shared_ptr<const altroo::text_metrics::Presentation> metrics;
+ std::shared_ptr<const altroo::text_fonts::Presentation> fonts;
+ std::shared_ptr<const altroo::text_decoration::Binding> decoration;
+ folly::dynamic effectProps{};
+ void applyDecorationEffect(const folly::dynamic &effect){effectProps=effect;}
+};
+using MarkerProps=ColorMarkerProps;
 struct ColorMarkerShadowNode : facebook::react::ConcreteViewShadowNode<facebook::react::AltrooTextColorMarkerName,MarkerProps> {
  using ConcreteViewShadowNode::ConcreteViewShadowNode;
  static facebook::react::ShadowNodeTraits BaseTraits(){return {};}
@@ -927,7 +957,7 @@ auto fontSource(std::vector<Node> children){
  for(unsigned index=0;index<8;++index)bank->cases[index]=(index&2)?selectedFont():bank->ordinary;
  data->textFonts=bank;return source;
 }
-int main(){try{
+int preservedFontAndEarlierControls(){try{
  if(preservedMetricControls()!=0)return 1;
  const int before=assertions;auto other=node<ViewShadowNode>(3,std::make_shared<ViewProps>());
  auto glyph=fontGlyph({raw(5),fontMarker()});auto source=fontSource({glyph});auto accepted=root({source,other});accepted->sealRecursive();
@@ -1001,6 +1031,101 @@ int main(){try{
  std::cout<<"{\"fontAssertions\":"<<assertions-before<<",\"nativeExecution\":false}\n";return 0;
 }catch(const std::exception&e){std::cerr<<"text font finite failure: "<<e.what()<<'\n';return 1;}}
 `,
+  'DecorationControls.cpp': String.raw`// Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
+#include "FontControls.cpp"
+using DecorationMarker=altroo::text_color::ColorMarkerShadowNode;
+using DecorationBinding=altroo::text_decoration::Binding;
+using DecorationPaint=altroo::text_decoration::Paint;
+
+auto decorationMarker(Tag tag, const std::shared_ptr<const DecorationBinding> &binding, int effect = 0) {
+ auto props=std::make_shared<altroo::text_color::ColorMarkerProps>();
+ props->decoration=binding;
+ props->effectProps=effect;
+ return node<DecorationMarker>(tag,props);
+}
+
+auto decorationRoot(const Node &glyph, std::string key) {
+ auto source=structuralTarget(2);
+ auto props=std::make_shared<Owned>(source->getConcreteProps());
+ auto own=std::make_shared<altroo::owned_transport_proof::Prepared>(*props->prepared);
+ own->owner="source";
+ own->textDecoration=std::move(key);
+ props->prepared=own;
+ source->props=props;
+ source->children=std::make_shared<const std::vector<Node>>(std::vector<Node>{glyph});
+ return source;
+}
+
+int main(){try{
+ if(preservedFontAndEarlierControls()!=0)return 1;
+ const auto before=assertions;
+ auto binding=std::make_shared<DecorationBinding>();
+ binding->owner="source";
+ binding->key="decoration";
+ binding->ordinary=DecorationPaint{2,0,0x0000ffu,true,0};
+ binding->cases.emplace().fill(binding->ordinary);
+ (*binding->cases)[2]={3,0,0x0000ffu,true,1};
+ auto marker=decorationMarker(6,binding);
+ auto glyph=painted(4,{raw(5),marker});
+ auto other=node<ViewShadowNode>(3,std::make_shared<ViewProps>());
+ auto input=root({decorationRoot(glyph,"decoration"),other});
+ input->sealRecursive();
+ auto selected=resolve(input);
+ const auto &text=paragraphIn(selected);
+ const auto &paint=text.getConcreteProps().textAttributes;
+ check(selected.decisions.front().bottom==102,"decoration and geometry share a native root case");
+ check(paint.textDecorationLineType==3&&paint.textDecorationStyle==0&&paint.textDecorationColor==0x0000ffu,
+       "selected native Text attributes carry combined strokes");
+ const auto &selectedMarker=static_cast<const DecorationMarker&>(*text.getChildren().back());
+ check(selectedMarker.getConcreteProps().effectProps==1,"distinct effect selected in the same COW revision");
+ check(selectedMarker.getFamilyShared()==marker->getFamilyShared()&&text.getFamilyShared()==glyph->getFamilyShared(),
+       "paint keeps the native marker and Text families");
+ check(resolve(selected.root).root==selected.root,"selected native decoration is idempotent");
+ auto reversed=resolve(root({other,selected.root->getChildren()[0]}));
+ const auto &ordinary=static_cast<const ParagraphShadowNode&>(*reversed.root->getChildren()[1]->getChildren()[0]);
+ const auto &ordinaryMarker=static_cast<const DecorationMarker&>(*ordinary.getChildren().back());
+ check(reversed.decisions.front().bottom==105&&ordinary.getConcreteProps().textAttributes.textDecorationLineType==2,
+       "reordering restores the ordinary stroke with the new root geometry");
+ check(ordinaryMarker.getConcreteProps().effectProps==0,"reordering removes the previous pair effect");
+ auto stale=resolve(root({decorationRoot(selected.root->getChildren()[0]->getChildren()[0],"new-key"),other}));
+ check(paragraphIn(stale).getConcreteProps().textAttributes.textDecorationLineType==2,
+       "a stale decoration programme cannot paint a new root revision");
+ check(static_cast<const DecorationMarker&>(*paragraphIn(stale).getChildren().back()).getConcreteProps().effectProps==0,
+       "a stale marker clears its earlier selected effect");
+ rejectWithoutClone([&]{resolve(root({decorationRoot(painted(4,{raw(5),marker,decorationMarker(7,binding)}),"decoration"),other}));},
+                  "duplicate decoration sources reject before COW");
+ auto opaque=std::make_shared<DecorationBinding>();
+ opaque->ordinary=DecorationPaint{0,std::nullopt,std::nullopt,false,0};
+ auto nativeColorGlyph=painted(4,{raw(5),decorationMarker(6,opaque,1)});
+ auto nativeColorProps=std::make_shared<ParagraphProps>(nativeColorGlyph->getConcreteProps());
+ nativeColorProps->textAttributes.textDecorationLineType=3;
+ nativeColorProps->textAttributes.textDecorationColor=0xaabbccu;
+ nativeColorGlyph->props=nativeColorProps;
+ const auto opaqueResult=resolve(root({decorationRoot(nativeColorGlyph,"decoration"),other}));
+ const auto &opaqueText=paragraphIn(opaqueResult);
+ check(opaqueText.getConcreteProps().textAttributes.textDecorationLineType==0&&
+       opaqueText.getConcreteProps().textAttributes.textDecorationColor==0xaabbccu,
+       "an ordinary clear restores the line without overwriting a native color");
+ check(static_cast<const DecorationMarker&>(*opaqueText.getChildren().back()).getConcreteProps().effectProps==0,
+       "ordinary native color clears the prior independent effect");
+ auto effectOnly=std::make_shared<DecorationBinding>();
+ effectOnly->ordinary=DecorationPaint{2,0,0x0000ffu,true,0};
+ auto staleEffect=painted(4,{raw(5),decorationMarker(6,effectOnly,1)});
+ auto matchingProps=std::make_shared<ParagraphProps>(staleEffect->getConcreteProps());
+ effectOnly->ordinary.apply(matchingProps->textAttributes);
+ staleEffect->props=matchingProps;
+ auto effectsInput=root({staleEffect});
+ auto effectsOutput=resolve(effectsInput);
+ const auto &effectText=static_cast<const ParagraphShadowNode&>(*effectsOutput.root->getChildren().front());
+ check(effectText.getProps()==matchingProps,"effect-only update leaves matching native Text attributes shared");
+ check(static_cast<const DecorationMarker&>(*effectText.getChildren().back()).getConcreteProps().effectProps==0,
+       "effect-only update clears a stale marker even when no root or stock Text prop changed");
+ check(resolve(effectsOutput.root).root==effectsOutput.root,"effect-only rewrite is idempotent");
+ check(rawParses==0,"decoration commit selection does not invoke raw conversion");
+ std::cout<<"{\"decorationAssertions\":"<<assertions-before<<",\"nativeExecution\":false}\n";
+ return 0;
+}catch(const std::exception &e){std::cerr<<"text decoration finite failure: "<<e.what()<<'\n';return 1;}}
+`,
 };
 for (const [profile, defines] of [
   ['android', ['-DANDROID']],
@@ -1046,7 +1171,7 @@ for (const [profile, defines] of [
             ...defines,
             '-I' + isolatedProduction,
             '-I' + path.join(temp, 'adapter'),
-            path.join(temp, 'FontControls.cpp'),
+            path.join(temp, 'DecorationControls.cpp'),
             '-o',
             output,
           ],
@@ -1063,7 +1188,7 @@ for (const [profile, defines] of [
           .trim()
           .split('\n')
           .map((row) => JSON.parse(row));
-        assert.equal(rows.length, 6);
+        assert.equal(rows.length, 7);
         assert.equal(rows[1].generatedAssertions, 105);
         assert.equal(rows[1].nativeExecution, false);
         assert.equal(rows[2].siblingAssertions, 780);
@@ -1074,6 +1199,8 @@ for (const [profile, defines] of [
         assert.equal(rows[4].nativeExecution, false);
         assert.ok(rows[5].fontAssertions >= 25);
         assert.equal(rows[5].nativeExecution, false);
+        assert.ok(rows[6].decorationAssertions >= 10);
+        assert.equal(rows[6].nativeExecution, false);
       } finally {
         await rm(temp, { recursive: true, force: true });
       }

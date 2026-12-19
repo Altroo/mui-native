@@ -4,6 +4,7 @@ import type { RefObject, Ref, RefCallback } from 'react';
 import type { NativeTextScopeValue } from './textScope';
 import { equalNativeTextColorBinding } from './nativeColorSources';
 import { equalNativeFontBindings } from './nativeFontSources';
+import { equalNativeDecorationBindings } from './nativeDecorationSources';
 import { equalNativeMetricBindings } from './nativeMetricSources';
 type Node = {
   readonly parentNode?: unknown;
@@ -50,7 +51,8 @@ export function equalNativeTextScopeValue(
     Object.getPrototypeOf(a) !== Object.getPrototypeOf(b) ||
     !equalNativeTextColorBinding(a, b) ||
     !equalNativeMetricBindings(a, b) ||
-    !equalNativeFontBindings(a, b)
+    !equalNativeFontBindings(a, b) ||
+    !equalNativeDecorationBindings(a, b)
   )
     return false;
   if (seen.has(a)) return seen.get(a) === b;

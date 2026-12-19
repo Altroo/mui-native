@@ -5,6 +5,7 @@ import {
   nativeAlignmentIsInherited,
   nativeFontStep,
   retainNativeFontScope,
+  retainStructuralDecorationCases,
 } from '@altroo/mui-native-system/internal/prepared-style';
 // Typography composition adapts MIT Material UI 9.5.0. See NOTICE and upstream/typography-contract.json.
 import {
@@ -259,10 +260,15 @@ export const Typography: NativeTypographyRootComponent = forwardRef<
     resolved as TextStyle,
     authoredMetrics,
   );
+  const localStyle = mergeNativeRootStyle(
+    textContext.parentDirection,
+    resolved,
+    adjustedNativeStyle,
+  );
   const finalStyle = applyNativeBorderStyle(
     nativeStyleBorderDeclarations([
       parent && !parent.nativeText ? nativeColorLayer(parent.style, 'inherited') : undefined,
-      mergeNativeRootStyle(textContext.parentDirection, resolved, adjustedNativeStyle),
+      localStyle,
     ]),
   );
   const ownDirection = nativeStyle?.direction ?? resolved.direction;
@@ -331,6 +337,7 @@ export const Typography: NativeTypographyRootComponent = forwardRef<
   );
   setNativeTextScopeParent(context, parent);
   inheritNativeTextColorBinding(context, parent, finalStyle);
+  retainStructuralDecorationCases(context, parent, localStyle, context.style.color);
   useNativeTextScopeRoot(root, context);
   const trackChildren = useNativeTextChildRoots();
   const presentation = nativeTextShadowPresentation(

@@ -25,9 +25,13 @@ import {
 } from './nativeTextRegistry';
 import type { Theme } from './theme';
 import {
+  decorateNativeText,
+  nativeTextDecorationBinding,
+  retainStructuralDecorationCases,
+  type ScopedDecoration,
+} from './nativeDecorationSources';
+import {
   NativeTextColorMarker,
-  supportsNativeDistinctTextDecoration,
-  type NativeTextDecorationPair,
   supportsNativeTextColors,
   supportsNativeTextMetrics,
   type NativeMetricBinding,
@@ -137,6 +141,7 @@ function resolveScope(
   style: StyleProp<NativeStyle>,
   kind: 'view' | 'text',
   owningParagraph?: 'ltr' | 'rtl',
+  structuralDecoration?: ScopedDecoration,
 ) {
   const flat = nativeStyleBorderDeclarations(style);
   const text = { ...inheritedTextStyle(flat) };
@@ -242,6 +247,7 @@ function resolveScope(
   );
   setNativeTextScopeParent(value, parent);
   inheritNativeTextColorBinding(value, parent, flat, true);
+  retainStructuralDecorationCases(value, parent, flat, inherited.color, structuralDecoration);
   const inheritable = inheritedTextStyle(flat);
   value.literalStyle = {
     ...value.style,
@@ -302,6 +308,8 @@ export interface NativeTextScopeProps {
   fontBinding?:
     | import('@altroo/mui-native-host/internal/structural-root').NativeFontBinding
     | undefined;
+  /** Finite decoration source selected with the owning native root. */
+  structuralDecoration?: ScopedDecoration | undefined;
   /** Native root owned by this scope; used for physical Portal inheritance. */
   rootRef?: React.RefObject<object | null>;
   content?: React.ReactNode;
@@ -320,6 +328,7 @@ export function NativeTextScope({
   colorBinding,
   metricBinding,
   fontBinding,
+  structuralDecoration,
   rootRef,
   content,
   children,
@@ -332,8 +341,18 @@ export function NativeTextScope({
       ? nativeTextParagraphDirection(undefined, parent?.paragraphDirection, true)
       : undefined;
   const resolved = useMemo(
-    () => resolveScope(theme, parent, style, kind, owningParagraph),
-    [theme, parent, style, kind, owningParagraph, colorBinding, metricBinding, fontBinding],
+    () => resolveScope(theme, parent, style, kind, owningParagraph, structuralDecoration),
+    [
+      theme,
+      parent,
+      style,
+      kind,
+      owningParagraph,
+      colorBinding,
+      metricBinding,
+      fontBinding,
+      structuralDecoration,
+    ],
   );
   if (colorBinding) retainNativeTextColorBinding(resolved.value, colorBinding);
   if (metricBinding) retainNativeMetricBinding(resolved.value, metricBinding);
@@ -451,16 +470,6 @@ function originalChildInput(props: object) {
 // Only library-created literal runs use this wrapper. Explicit consumer Text
 // keeps its own nativeID/id, refs and props. The namespace identifies origin;
 // it does not authenticate callers or add another native host.
-function decorateText(
-  decoration: NativeCssDecoration | undefined,
-): NativeTextDecorationPair | undefined {
-  if (!supportsNativeDistinctTextDecoration || !decoration?.additionalStroke) return;
-  const { stroke, additionalStroke } = decoration;
-  return stroke.textDecorationLine === 'underline'
-    ? { underline: stroke, 'line-through': additionalStroke }
-    : { underline: additionalStroke, 'line-through': stroke };
-}
-
 export function nativeTextColorChildren(
   content: React.ReactNode,
   scope: NativeTextScopeValue,
@@ -476,7 +485,9 @@ export function nativeTextColorChildren(
         color={style.color}
         fonts={nativeFontPresentation(scope, style)}
         metrics={nativeMetricPresentation(scope, style)}
-        decoration={decorateText(scope.decoration)}
+        decoration={decorateNativeText(scope.decoration)}
+        decorationBinding={nativeTextDecorationBinding(scope)}
+        decorationStyle={style}
       />
     </>
   ) : (
@@ -508,7 +519,9 @@ function GeneratedParagraph(props: { children: string; style: StyleProp<TextStyl
           <NativeTextColorMarker
             binding={original && scope ? nativeTextColorBinding(scope) : undefined}
             color={(nativeStyle as TextStyle).color}
-            decoration={original ? decorateText(scope?.decoration) : undefined}
+            decoration={original ? decorateNativeText(scope?.decoration) : undefined}
+            decorationBinding={original ? nativeTextDecorationBinding(scope) : undefined}
+            decorationStyle={nativeStyle as TextStyle}
             fonts={nativeFontPresentation(original ? scope : undefined, nativeStyle as TextStyle)}
             metrics={nativeMetricPresentation(
               original ? scope : undefined,

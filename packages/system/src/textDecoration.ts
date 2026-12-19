@@ -127,6 +127,7 @@ export interface NativeCssDecorationPlan {
   readonly ancestor: NativeCssDecoration | undefined;
   readonly values: NativeCssDecorationValues;
   readonly declarations: Partial<NativeCssDecorationValues>;
+  readonly inheritedDeclarations: readonly (keyof NativeCssDecorationValues)[];
   readonly foreground: ColorValue;
 }
 const initialDecoration: NativeCssDecorationValues = {
@@ -187,9 +188,13 @@ export function nativeCssDecorationValues(style: object): NativeCssDecorationVal
 
 function sameDecorationColor(first: ColorValue, second: ColorValue): boolean {
   if (first === second) return true;
-  if (typeof first !== 'string' || typeof second !== 'string') return false;
+  if (
+    (typeof first !== 'string' && typeof first !== 'number') ||
+    (typeof second !== 'string' && typeof second !== 'number')
+  )
+    return false;
   const color = processColor(first);
-  return color != null && color === processColor(second);
+  return typeof color === 'number' && color === processColor(second);
 }
 
 function combineDecoration(
@@ -218,6 +223,7 @@ function makeDecorationPlan(
   declarations: Partial<NativeCssDecorationValues>,
   ancestor: NativeCssDecoration | undefined,
   foreground: ColorValue,
+  inheritedDeclarations: readonly (keyof NativeCssDecorationValues)[] = [],
 ): NativeCssDecorationPlan {
   const values = { ...initialDecoration, ...declarations };
   const { textDecorationLine, textDecorationColor, textDecorationStyle } = values;
@@ -233,7 +239,7 @@ function makeDecorationPlan(
           },
           ancestor,
         );
-  return { decoration, ancestor, values, declarations, foreground };
+  return { decoration, ancestor, values, declarations, foreground, inheritedDeclarations };
 }
 
 /** Composed native style arrays retain earlier declarations for omitted longhands. */
@@ -247,6 +253,10 @@ export function mergeNativeCssDecorationPlans(
     { ...previous.declarations, ...layer.declarations },
     layer.ancestor ?? previous.ancestor,
     hasForeground ? layer.foreground : previous.foreground,
+    [
+      ...previous.inheritedDeclarations.filter((key) => !Object.hasOwn(layer.declarations, key)),
+      ...layer.inheritedDeclarations,
+    ],
   );
 }
 
@@ -263,7 +273,16 @@ export function overrideNativeCssDecorationPaint(
     ...(hasColor ? { textDecorationColor: style.textDecorationColor ?? 'currentColor' } : {}),
     ...(hasPattern ? { textDecorationStyle: style.textDecorationStyle ?? 'solid' } : {}),
   } satisfies Partial<NativeCssDecorationValues>;
-  return makeDecorationPlan(declarations, plan.ancestor, plan.foreground);
+  return makeDecorationPlan(
+    declarations,
+    plan.ancestor,
+    plan.foreground,
+    plan.inheritedDeclarations.filter(
+      (key) =>
+        (key !== 'textDecorationColor' || !hasColor) &&
+        (key !== 'textDecorationStyle' || !hasPattern),
+    ),
+  );
 }
 
 export function finalizeNativeCssDecoration(
@@ -276,7 +295,12 @@ export function finalizeNativeCssDecoration(
     plan.foreground === style.color
   )
     return plan;
-  return makeDecorationPlan(plan.declarations, plan.ancestor, style.color);
+  return makeDecorationPlan(
+    plan.declarations,
+    plan.ancestor,
+    style.color,
+    plan.inheritedDeclarations,
+  );
 }
 
 // Explicit inherit reads the parent's computed values. A propagated stroke
@@ -285,10 +309,14 @@ export function applyCssDecoration(
   style: Record<string, unknown>,
   parent: NativeCssDecoration | undefined,
   foreground: ColorValue,
+  source: Record<string, unknown>,
 ): NativeCssDecorationPlan | undefined {
   const declarations = decorationDeclarations(style);
   if (!declarations && !parent) return;
-  const plan = makeDecorationPlan(declarations ?? {}, parent, foreground);
+  const inheritedDeclarations = (
+    Object.keys(initialDecoration) as (keyof NativeCssDecorationValues)[]
+  ).filter((key) => source[key] === 'inherit');
+  const plan = makeDecorationPlan(declarations ?? {}, parent, foreground, inheritedDeclarations);
   if (plan.decoration && plan.values.textDecorationLine === 'none') {
     Object.assign(style, plan.decoration.stroke);
   } else {
@@ -296,4 +324,17 @@ export function applyCssDecoration(
     if (style.textDecorationColor === 'currentColor') style.textDecorationColor = foreground;
   }
   return plan;
+}
+
+/** Rebase the retained declaration winners against the selected parent case. */
+export function rebaseNativeCssDecorationPlan(
+  plan: NativeCssDecorationPlan,
+  ancestor: NativeCssDecoration | undefined,
+  parentValues: NativeCssDecorationValues | undefined,
+  foreground: ColorValue,
+): NativeCssDecorationPlan {
+  const declarations = { ...plan.declarations };
+  const values = parentValues ?? initialDecoration;
+  for (const key of plan.inheritedDeclarations) Object.assign(declarations, { [key]: values[key] });
+  return makeDecorationPlan(declarations, ancestor, foreground, plan.inheritedDeclarations);
 }

@@ -6,6 +6,8 @@ export {
   NativeTextColorMarker,
   supportsNativeTextColors,
   supportsNativeDistinctTextDecoration,
+  supportsNativeStructuralTextDecoration,
+  encodeNativeTextDecorationPaint,
   supportsNativeTextMetrics,
   supportsNativeTextFonts,
   nativeTextTransportKeys,
@@ -16,6 +18,8 @@ export type {
   NativeTextColorBinding,
   OwnedTextColorBank,
   NativeTextDecorationPair,
+  NativeDecorationPaint,
+  NativeDecorationBinding,
 } from '../../nativeTextColorMarker';
 
 export type {

@@ -35,6 +35,7 @@ jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => {
   return {
     supportsInheritedTextColors: () => true,
     supportsDistinctTextDecoration: () => true,
+    supportsStructuralTextDecoration: () => true,
     supportsPeerStyleIdentity: () => false,
     supportsStructuralCases: () => true,
     supportsParentStructuralCases: () => true,
@@ -53,6 +54,7 @@ jest.mock('../packages/native-host/src/ownedStructuralCases', () => ({
 import { forwardRef, cloneElement, isValidElement, Children } from 'react';
 import {
   Platform,
+  PlatformColor,
   Text,
   View,
   processColor,
@@ -492,3 +494,165 @@ test.each([
     expect(getByTestId('distinct-paint')).toHaveStyle({ textDecorationLine: 'none' });
   },
 );
+
+test.each([undefined, Box, Opaque])(
+  'decoration and geometry share the selected native root cases for %s',
+  (Root) => {
+    const view = (conditional: boolean, clear: boolean) => (
+      <ThemeProvider theme={theme}>
+        <Accordion
+          component={Root}
+          testID="panel"
+          sx={{
+            minHeight: 70,
+            ...(conditional
+              ? { '&:first-of-type': { minHeight: 88, textDecoration: 'underline solid #ff00ff' } }
+              : {}),
+          }}
+        >
+          <AccordionSummary>
+            <Typography variant="inherit" testID="inherited-underline">
+              Inherited
+            </Typography>
+            <Box>
+              <Typography
+                variant="inherit"
+                testID="separate-strike"
+                sx={{ textDecoration: 'line-through dotted #0000ff' }}
+                style={clear ? { textDecorationLine: 'none' } : undefined}
+              >
+                Separate
+              </Typography>
+            </Box>
+          </AccordionSummary>
+        </Accordion>
+      </ThemeProvider>
+    );
+    const tree = render(view(true, false));
+    const nativeDecoration = (id: string) =>
+      tree.getByTestId(id).findByType('ColorMarker' as never).props.decorationProgramme;
+    const programme = tree.getByTestId('panel').props.ownedProgramme;
+    const inherited = nativeDecoration('inherited-underline');
+    const strike = nativeDecoration('separate-strike');
+    expect(programme.cases.map((style: { minHeight: number }) => style.minHeight)).toEqual([
+      70, 70, 88, 88, 70, 70, 88, 88,
+    ]);
+    expect(inherited).toMatchObject({
+      schema: 2,
+      owner: programme.owner,
+      key: programme.textDecoration,
+    });
+    expect(strike).toMatchObject({
+      schema: 2,
+      owner: programme.owner,
+      key: programme.textDecoration,
+    });
+    expect(inherited.cases[0]).toEqual([0, null, null, false]);
+    expect(inherited.cases[2]).toEqual([1, 0, processColor('#ff00ff'), false]);
+    expect(strike.cases[0]).toEqual([2, 2, processColor('#0000ff'), false]);
+    const underlineColor = processColor('#ff00ff');
+    const strikeColor = processColor('#0000ff');
+    if (typeof underlineColor !== 'number' || typeof strikeColor !== 'number')
+      throw new Error('Fixture colors must resolve to scalar native values');
+    expect(strike.cases[2][3]).toEqual({
+      underline: { color: underlineColor >>> 0, style: 'solid' },
+      'line-through': { color: strikeColor >>> 0, style: 'dotted' },
+    });
+
+    const glyph = tree.getByTestId('separate-strike');
+    tree.rerender(view(true, true));
+    expect(tree.getByTestId('separate-strike')).toBe(glyph);
+    expect(nativeDecoration('separate-strike')).toMatchObject({
+      owner: '',
+      key: '',
+      ordinary: [0, expect.anything(), expect.anything(), false],
+      cases: [],
+    });
+    tree.rerender(view(false, true));
+    expect(tree.getByTestId('panel').props.ownedProgramme).not.toHaveProperty('textDecoration');
+    expect(nativeDecoration('inherited-underline')).toMatchObject({
+      owner: '',
+      key: '',
+      cases: [],
+    });
+  },
+);
+
+test('a retained native longhand keeps its authority when a projected underline is active', () => {
+  jest.replaceProperty(Platform, 'OS', 'ios');
+  function scene(paint: TextStyle | undefined) {
+    return (
+      <ThemeProvider theme={theme}>
+        <Accordion sx={{ '&:first-of-type': { textDecoration: 'underline solid #ff00ff' } }}>
+          <AccordionSummary>
+            <Typography variant="inherit" testID="glyph" style={paint}>
+              Native longhand
+            </Typography>
+          </AccordionSummary>
+        </Accordion>
+      </ThemeProvider>
+    );
+  }
+  const tree = render(scene(undefined));
+  const glyph = tree.getByTestId('glyph');
+  const programme = () => glyph.findByType('ColorMarker' as never).props.decorationProgramme;
+  expect(programme().cases[2][2]).toBe(processColor('#ff00ff'));
+
+  tree.rerender(scene({ textDecorationColor: PlatformColor('labelColor') }));
+  expect(tree.getByTestId('glyph')).toBe(glyph);
+  expect(programme()).toMatchObject({ owner: '', key: '', cases: [] });
+  expect(programme().ordinary[2]).toBe('native');
+
+  tree.rerender(scene({ textDecorationStyle: 'dotted' }));
+  expect(programme()).toMatchObject({ owner: '', key: '', cases: [] });
+  expect(programme().ordinary[1]).toBe(2);
+});
+
+test('decoration identities canonicalize multi-byte whitespace in valid color functions', () => {
+  const color = 'rgb(' + '\u2000'.repeat(190) + '255,0,0)';
+  expect(processColor(color)).toBe(processColor('red'));
+  const tree = render(
+    <ThemeProvider theme={theme}>
+      <Accordion
+        testID="panel"
+        sx={{ '&:first-of-type': { textDecorationLine: 'underline', textDecorationColor: color } }}
+      >
+        <AccordionSummary>
+          <Typography testID="glyph">Glyph</Typography>
+        </AccordionSummary>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  const root = tree.getByTestId('panel').props.ownedProgramme;
+  const marker = tree.getByTestId('glyph').findByType('ColorMarker' as never)
+    .props.decorationProgramme;
+  expect(root.textDecoration).toEqual(expect.any(String));
+  expect(marker.key).toBe(root.textDecoration);
+  expect(marker.key).toMatch(/^[\x20-\x7e]{1,4096}$/);
+  expect(marker.cases[2][2]).toBe(processColor('red'));
+});
+
+test('CSS color strings and equivalent native numeric colors share one stock stroke', () => {
+  const tree = render(
+    <ThemeProvider theme={theme}>
+      <Accordion
+        testID="panel"
+        sx={{ '&:first-of-type': { textDecoration: 'underline solid red' } }}
+      >
+        <AccordionSummary>
+          <Typography
+            testID="same-paint"
+            sx={{ textDecoration: 'line-through solid', textDecorationColor: 0xff0000ff }}
+          >
+            Same paint
+          </Typography>
+        </AccordionSummary>
+      </Accordion>
+    </ThemeProvider>,
+  );
+  const value = tree.getByTestId('same-paint').findByType('ColorMarker' as never)
+    .props.decorationProgramme;
+  expect(value.key).toBe(tree.getByTestId('panel').props.ownedProgramme.textDecoration);
+  expect(value.cases[0]).toEqual([2, 0, processColor('red'), false]);
+  expect(value.cases[2]).toEqual([3, 0, processColor('red'), false]);
+});

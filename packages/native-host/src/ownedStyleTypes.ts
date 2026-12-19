@@ -17,6 +17,7 @@ export interface OwnedStructuralProgramme {
   readonly profile: OwnedStyleProfile;
   readonly cases: readonly Record<string, unknown>[];
   readonly peer?: CSSPeerIdentity | null;
+  readonly textDecoration?: string;
   readonly textColors?: OwnedTextColorBank;
   readonly textColorBarriers?: number;
   readonly textMetrics?: OwnedMetricBank;

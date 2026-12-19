@@ -5,6 +5,7 @@
 #include "NativeTextColors.h"
 #include "NativeTextMetrics.h"
 #include "NativeTextFonts.h"
+#include "NativeTextDecoration.h"
 #include <react/renderer/components/AltrooMuiNativeHostSpec/ShadowNodes.h>
 #include <react/renderer/components/text/TextEffectShadowNode.h>
 #include <react/renderer/components/view/conversions.h>
@@ -20,17 +21,6 @@
 #include "StructuralComponentName.h"
 namespace altroo::text_color {
 using namespace facebook::react;
-inline bool validDecorationStroke(const folly::dynamic *stroke) {
-  if (!stroke || !stroke->isObject() || stroke->size() != 2) return false;
-  const auto *color = stroke->get_ptr("color");
-  const auto *style = stroke->get_ptr("style");
-  if (!color || !color->isNumber() || !style || !style->isString()) return false;
-  const auto rgba = color->asDouble();
-  const auto &pattern = style->getString();
-  return std::isfinite(rgba) && rgba >= 0 && rgba <= UINT32_MAX && std::floor(rgba) == rgba &&
-      (pattern == "solid" || pattern == "double" || pattern == "dotted" ||
-       pattern == "dashed" || pattern == "wavy");
-}
 class ColorMarkerProps final : public TextEffectProps {
  public:
   ColorMarkerProps() = default;
@@ -50,12 +40,12 @@ class ColorMarkerProps final : public TextEffectProps {
     // This empty marker cannot adopt an effect name from ordinary TextEffect props.
     effectName.clear();
     effectProps = nullptr;
-    const bool clear = decorationProgramme.isBool() && !decorationProgramme.getBool();
-    if (clear || (decorationProgramme.isObject() && decorationProgramme.size() == 2 &&
-                  validDecorationStroke(decorationProgramme.get_ptr("underline")) &&
-                  validDecorationStroke(decorationProgramme.get_ptr("line-through")))) {
-      effectName = "AltrooMUIDistinctDecorationMarkerV1";
-      effectProps = decorationProgramme;
+    if (decorationProgramme.isObject() && decorationProgramme.count("schema")) {
+      decoration = decorationProgramme == source.decorationProgramme
+          ? source.decoration : text_decoration::prepareBinding(context, decorationProgramme);
+      applyDecorationEffect(decoration->ordinary.effect);
+    } else if (text_decoration::validEffect(decorationProgramme)) {
+      applyDecorationEffect(decorationProgramme);
     }
   }
   folly::dynamic colorProgramme{nullptr};
@@ -65,6 +55,11 @@ class ColorMarkerProps final : public TextEffectProps {
   folly::dynamic fontProgramme{nullptr};
   std::shared_ptr<const altroo::text_fonts::Presentation> fonts;
   folly::dynamic decorationProgramme{nullptr};
+  std::shared_ptr<const text_decoration::Binding> decoration;
+  void applyDecorationEffect(const folly::dynamic &effect) {
+    effectName = text_decoration::markerName;
+    effectProps = effect;
+  }
 #ifdef RN_SERIALIZABLE_STATE
   ComponentName getDiffPropsImplementationTarget() const override {
     return "AltrooMUITextColorMarker";

@@ -17,6 +17,7 @@ inline std::string structuralStyleMetadata(bool distinctTextDecoration) {
       ("structuralCases", "first-last-of-type-v2")
       ("parentStructuralCases", "parent-structural-facts-v1")
       ("inheritedTextColors", "stock-text-color-v1")
+      ("structuralTextDecoration", "stock-text-decoration-cases-v1")
       ("inheritedTextMetrics", "stock-text-metrics-v4-alignment")
       ("generatedTextOrigin", folly::dynamic::object("schema", 1.0)
           ("nativeIDPrefix", std::string(generated_text_origin::nativeIDPrefix)));

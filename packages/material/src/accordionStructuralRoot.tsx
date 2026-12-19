@@ -27,6 +27,7 @@ import {
   ownedStructuralCases,
   prepareNativeTextColorBank,
   supportsNativeTextColors,
+  supportsNativeStructuralTextDecoration,
   supportsNativeTextMetrics,
   supportsNativeTextFonts,
   nativeTextTransportKeys,
@@ -45,6 +46,7 @@ import { snapshotNativeStyleProgramme } from './cardContentCandidates';
 import {
   NativeCssPeerView,
   nativeColorSource,
+  nativeCssDecorationPlan,
   nativeTextColorBinding,
   retainNativeRootPreparation,
   nativeMetricViewPlan,
@@ -57,6 +59,8 @@ import {
   nativeFontState,
   prepareNativeRootStyleProjection,
   sameNativeCssTextShadowOffset,
+  prepareStructuralDecorationCases,
+  type StructuralDecorationCases,
 } from '@altroo/mui-native-system/internal/prepared-style';
 
 const reportRuntimeError: Parameters<
@@ -126,6 +130,12 @@ function sameFacet(
 const colorBanks = new WeakMap<object, OwnedTextColorBank>();
 const metricBanks = new WeakMap<object, OwnedMetricBank>();
 const fontBanks = new WeakMap<object, NativeFontBank>();
+const decorationBanks = new WeakMap<object, StructuralDecorationCases>();
+const decorationKeys = new Set([
+  'textDecorationLine',
+  'textDecorationColor',
+  'textDecorationStyle',
+]);
 const unknownFontBase: NativeFontState = Object.freeze({
   values: Object.freeze(nativeTextTransportKeys.map(() => null)) as NativeFontState['values'],
   blocked: (1 << nativeTextTransportKeys.length) - 1,
@@ -309,17 +319,36 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
       );
     }
   }
+  const parentColor = nativeTextColorBinding(input.parent);
+  // A live parent foreground cannot be sampled to resolve currentColor.
+  const needsDecorationSource =
+    supportsNativeStructuralTextDecoration &&
+    !parentColor &&
+    evaluated.some(({ result }) => {
+      const plan = nativeCssDecorationPlan(result.metricInput.presentation);
+      return !!plan && Object.keys(plan.declarations).length > 0;
+    });
+  const decorationData = needsDecorationSource
+    ? prepareStructuralDecorationCases(
+        cases.map(({ metricInput, color }) => ({ style: metricInput.presentation, color })),
+        { style: ordinary.metricInput.presentation, color: ordinary.color },
+        input.parent,
+      )
+    : undefined;
   // Compare each distinct result to ordinary and omit fields already carried
   // by native. When there is no bank, the original owned maps can be compared.
   const facet = (value: Record<string, unknown>) => {
     const metricFacet = metricsBank ? withoutMetrics(value) : value;
-    return fontFields?.size
-      ? Object.fromEntries(Object.entries(metricFacet).filter(([key]) => !fontFields?.has(key)))
+    return fontFields?.size || decorationData
+      ? Object.fromEntries(
+          Object.entries(metricFacet).filter(
+            ([key]) => !fontFields?.has(key) && !(decorationData && decorationKeys.has(key)),
+          ),
+        )
       : metricFacet;
   };
   const ordinaryStyle = facet(ordinary.text.style);
   const ordinaryMetrics = facet(ordinary.text.metrics);
-  const parentColor = nativeTextColorBinding(input.parent);
   const ownShadowColor = ordinaryStyle.textShadowColor;
   const inheritsShadowColor =
     ownShadowColor == null || ownShadowColor === 'inherit' || ownShadowColor === 'unset';
@@ -345,6 +374,7 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
   const views = cases.map((value) => value.view);
   if (metricsBank) metricBanks.set(views, metricsBank);
   if (fontBank) fontBanks.set(views, fontBank);
+  if (decorationData) decorationBanks.set(views, decorationData);
   const barriers = [...cases, ordinary].reduce(
     (mask, value, index) => mask | (value.colorBarrier ? 1 << index : 0),
     0,
@@ -383,6 +413,7 @@ export function AccordionRootTextScope({
   const bank = cases ? colorBanks.get(cases) : undefined;
   const metrics = cases ? metricBanks.get(cases) : undefined;
   const fonts = cases ? fontBanks.get(cases) : undefined;
+  const decoration = cases ? decorationBanks.get(cases) : undefined;
   const source = owner ?? marker;
   return (
     <NativeTextScope
@@ -390,6 +421,9 @@ export function AccordionRootTextScope({
       colorBinding={source && bank ? { owner: source, key: bank.key } : undefined}
       metricBinding={source && metrics ? { owner: source, key: metrics.key, steps: [] } : undefined}
       fontBinding={source && fonts ? { owner: source, key: fonts.key, steps: [] } : undefined}
+      structuralDecoration={
+        source && decoration ? { owner: source, source: decoration } : undefined
+      }
     />
   );
 }
@@ -457,6 +491,9 @@ export function AccordionStructuralView({
               : {}),
             ...(!basis && owner && cases && fontBanks.has(cases)
               ? { textFonts: encodeNativeFontBank(fontBanks.get(cases)!) }
+              : {}),
+            ...(!basis && owner && cases && decorationBanks.has(cases)
+              ? { textDecoration: decorationBanks.get(cases)!.key }
               : {}),
             ...(!basis && owner && cases && colorBanks.has(cases)
               ? { textColors: colorBanks.get(cases)! }

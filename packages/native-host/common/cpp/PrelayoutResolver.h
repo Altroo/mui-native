@@ -94,11 +94,18 @@ struct FontSource {
   std::shared_ptr<const altroo::text_fonts::Bank> bank;
   altroo::text_fonts::State selected;
 };
+struct DecorationSource {
+  std::string_view owner;
+  std::string_view key;
+  std::uint8_t facts;
+  const DecorationSource *parent;
+};
 struct TextChange {
   bool hasColor{};
   SharedColor color{};
   std::uint8_t fontMask{};
   TextAttributes fonts;
+  const altroo::text_decoration::Paint *decoration{};
   bool hasMetrics{};
   std::array<altroo::text_metrics::Number, 3> metrics{};
 };
@@ -111,6 +118,7 @@ struct Plan {
   SurfaceId surface;
   std::vector<Decision> decisions;
   std::unordered_map<const ShadowNode *, TextChange> textChanges;
+  std::unordered_map<const ShadowNode *, const folly::dynamic *> decorationEffects;
 };
 inline bool controlledView(const ShadowNode &node) {
   // Core RTTI may be duplicated across Android DSOs. The registry's canonical
@@ -235,7 +243,8 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
                  const ShadowNode *grandparent, std::size_t depth, Plan &plan,
                  const ColorSource *inheritedColor = nullptr,
                  const MetricSource *inheritedMetrics = nullptr,
-                 const FontSource *inheritedFonts = nullptr) {
+                 const FontSource *inheritedFonts = nullptr,
+                 const DecorationSource *inheritedDecoration = nullptr) {
   if (!node)
     throw std::invalid_argument("Null candidate child");
   if (depth > maxDepth || ++plan.counts.scanned > maxNodes)
@@ -251,6 +260,8 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
   const MetricSource *metrics = inheritedMetrics;
   std::optional<FontSource> ownFonts;
   const FontSource *fonts = inheritedFonts;
+  std::optional<DecorationSource> ownDecoration;
+  const DecorationSource *decoration = inheritedDecoration;
   if (const auto *target =
           dynamic_cast<const AltrooStructuralViewShadowNode *>(node.get())) {
     if (target->getConcreteProps().prepared &&
@@ -292,6 +303,11 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
         if (expanded) facts |= 8;
       }
       if (!structural) facts &= 1;
+      if (!props.prepared->textDecoration.empty()) {
+        ownDecoration.emplace(DecorationSource{props.prepared->owner, props.prepared->textDecoration,
+            facts, inheritedDecoration});
+        decoration = &*ownDecoration;
+      }
       if (!projected && !props.prepared->owner.empty()) {
         // Only an authored color blocks outer authority. Explicit inherit on
         // a nested root keeps the finite source chain, with the same facts.
@@ -366,11 +382,16 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
     const altroo::text_color::ColorBinding *binding = nullptr;
     const altroo::text_metrics::Presentation *metricBinding = nullptr;
     const altroo::text_fonts::Presentation *fontBinding = nullptr;
+    const altroo::text_color::ColorMarkerShadowNode *decorationMarker = nullptr;
     for (const auto &child : children) {
       const auto *marker = dynamic_cast<const altroo::text_color::ColorMarkerShadowNode *>(child.get());
       if (!marker) continue;
       if (!marker->getChildren().empty()) throw std::invalid_argument("Text presentation marker must be empty");
       const auto &props = marker->getConcreteProps();
+      if (props.decoration) {
+        if (decorationMarker) throw std::invalid_argument("Duplicate native decoration binding");
+        decorationMarker = marker;
+      }
       if (props.prepared) {
         if (binding) throw std::invalid_argument("Duplicate native text color binding");
         binding = props.prepared.get();
@@ -431,10 +452,27 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
         change.fonts = std::move(selected.attributes);
       }
     }
-    if (change.hasColor || change.hasMetrics || change.fontMask) plan.textChanges.emplace(node.get(), std::move(change));
+    if (decorationMarker) {
+      const auto &props = decorationMarker->getConcreteProps();
+      const auto &binding = *props.decoration;
+      const auto *paint = &binding.ordinary;
+      if (binding.cases) {
+        for (auto source = decoration; source; source = source->parent) {
+          if (source->owner == binding.owner && source->key == binding.key) {
+            if (source->facts < binding.cases->size()) paint = &binding.cases->at(source->facts);
+            break;
+          }
+        }
+      }
+      if (paint->changes(current)) change.decoration = paint;
+      if (props.effectProps != paint->effect)
+        plan.decorationEffects.emplace(decorationMarker, &paint->effect);
+    }
+    if (change.hasColor || change.hasMetrics || change.fontMask || change.decoration)
+      plan.textChanges.emplace(node.get(), std::move(change));
   }
   for (std::size_t index = 0; index < children.size(); ++index)
-    scan(children[index], node.get(), parent, depth + 1, plan, color, metrics, fonts);
+    scan(children[index], node.get(), parent, depth + 1, plan, color, metrics, fonts, decoration);
 }
 struct Rewritten {
   SharedNode node;
@@ -468,6 +506,7 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
       auto props = std::make_shared<ParagraphProps>(paragraph->getConcreteProps());
       const auto &change = textChoice->second;
       if (change.hasColor) props->textAttributes.foregroundColor = change.color;
+      if (change.decoration) change.decoration->apply(props->textAttributes);
       if (change.fontMask) altroo::text_fonts::copyFields(props->textAttributes, change.fonts, change.fontMask);
       if (change.hasMetrics) {
         props->textAttributes.fontSize = altroo::text_metrics::attribute(change.metrics[0]);
@@ -480,6 +519,7 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
       auto props = std::make_shared<TextProps>(text->getConcreteProps());
       const auto &change = textChoice->second;
       if (change.hasColor) props->textAttributes.foregroundColor = change.color;
+      if (change.decoration) change.decoration->apply(props->textAttributes);
       if (change.fontMask) altroo::text_fonts::copyFields(props->textAttributes, change.fonts, change.fontMask);
       if (change.hasMetrics) {
         props->textAttributes.fontSize = altroo::text_metrics::attribute(change.metrics[0]);
@@ -489,6 +529,13 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
       props->seal();
       newProps = std::move(props);
     } else throw std::logic_error("Text color target changed type");
+  }
+  if (const auto effect = plan.decorationEffects.find(node.get()); effect != plan.decorationEffects.end()) {
+    const auto &marker = static_cast<const altroo::text_color::ColorMarkerShadowNode &>(*node);
+    auto props = std::make_shared<altroo::text_color::ColorMarkerProps>(marker.getConcreteProps());
+    props->applyDecorationEffect(*effect->second);
+    props->seal();
+    newProps = std::move(props);
   }
   if (!newProps && !newChildren)
     return {node, nullptr};
@@ -514,9 +561,9 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
 inline Result resolve(const RootShadowNode::Unshared &candidate) {
   if (!candidate)
     throw std::invalid_argument("Candidate root is required");
-  detail::Plan plan{{}, {}, {}, {}, {}, candidate->getSurfaceId(), {}, {}};
+  detail::Plan plan{{}, {}, {}, {}, {}, candidate->getSurfaceId(), {}, {}, {}};
   detail::scan(candidate, nullptr, nullptr, 0, plan);
-  if (plan.changed.empty() && plan.textChanges.empty())
+  if (plan.changed.empty() && plan.textChanges.empty() && plan.decorationEffects.empty())
     return {candidate, plan.counts, std::move(plan.decisions)};
   auto rewritten = detail::rewrite(candidate, plan);
   auto root = std::dynamic_pointer_cast<RootShadowNode>(rewritten.mutableClone);

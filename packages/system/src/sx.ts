@@ -1183,6 +1183,7 @@ function finishRules(
     normalized,
     context.parentTextDecoration,
     borderPaint as NonNullable<TextStyle['color']>,
+    result,
   );
   const finished = retainNativeCssDecoration(
     finishCssBorderStyle(normalized as NativeStyle),
