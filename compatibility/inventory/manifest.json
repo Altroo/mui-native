@@ -10796,7 +10796,7 @@
       "packages/material/src/boxTypes.ts": "4ffb2bee2d585946670bbacfcb84979c09754b5b6d78cc7bc1953c79ba94ed5e",
       "packages/material/src/Button/buttonClasses/index.ts": "600115bf53966825856519d0a0c77142cf4abf08f239485770709670c1413270",
       "packages/material/src/Button/index.ts": "8a2c0cab0e6cdb8fe4cac45c2e2dbed7840497e62d2965f19c7eb9e0ea63eeff",
-      "packages/material/src/buttonBase.tsx": "c947e1d040455f310d790fa952ba14df41156dcf464075d840738d623c743c20",
+      "packages/material/src/buttonBase.tsx": "509d0ce00f83787ec4cc3134149b99d804aec3672ba9f1356e055af4cb434b20",
       "packages/material/src/ButtonBase/index.ts": "cfaf4326e3c92e22a8d771dd0f6505ec13885301ed677371205f4fd23cc6c5a3",
       "packages/material/src/buttonBaseClasses.ts": "48730de5b7bbb4c7a12b3f2052a2ff443a33b3c8842a5854dcc7589313136a7a",
       "packages/material/src/buttonClasses.ts": "1baee169b6df93ab1b8796587a9872f112e8f9d9b7973498cfcbb1031230743f",
@@ -10934,7 +10934,7 @@
       "packages/material/src/nativeBox.tsx": "1a537d0e6ab0c33d6e4571bebfc2e743fd7dc5572662b7772b3a4c462e5fff03",
       "packages/material/src/nativeButtonActivationKeys.ts": "2ea5f2f0a23ce9a13bae446fbb8f96497e3981b64d4a5da3ea0d98ac9a912323",
       "packages/material/src/nativeButtonCss.ts": "71bc0a1c8fe191c7be4862d939b7969c9069f666b0a090e8e085358b64c34288",
-      "packages/material/src/nativeButtonEvents.ts": "ff6f022a27aa67809bf13b16b0e4898d2febc2d72997563f5b135982d17e7eca",
+      "packages/material/src/nativeButtonEvents.ts": "b2ad4c244ab467e1ea9960e1d33d6a83ba50461c953769d665f7df98f0130f62",
       "packages/material/src/nativeButtonModality.ts": "235f228122f72c283f7394c6c7459c54f04bed80dc36099049402d5b3105ece0",
       "packages/material/src/nativeCompositeKeys.ts": "585425c440a6e09deacae968dba4d3d751cabf8dab44a24c2d8fcab69229a91a",
       "packages/material/src/nativeControlStyles.ts": "1c9d19680bc1912bced80a6e37c459d59c0c04e21eb64ca6975cd47ec8c6fe96",
@@ -11238,7 +11238,7 @@
       "apiSnapshotSha256": "fa15edda870dcc80b940fa720270e8055811a7c7b2a46e845e02d99b6ec9db45",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "52cc54e0ebd230b5b6aa225ff69b7e8cd6292e6951e0358c26602b1f0a6afb53",
+      "nativeSourceSha256": "2e6167e3fda2fdcd80981dc22040b668a59d287a8d05a7c7cb625957bddc970c",
       "declarationFiles": 1288,
       "publishedImportPaths": 155,
       "resolvedRootExports": 1492,
@@ -11250,7 +11250,7 @@
       "syntaxReviewItems": 48,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/material.json",
-      "sha256": "2470588be200496ac93c932ec644514217da87f19984db1eebd18f33770c0bb6"
+      "sha256": "d7d5e28d9c3963203f3356845e41b48f89eb7724ea73dbbe67066fdf33c338c6"
     },
     {
       "package": "@mui/system",

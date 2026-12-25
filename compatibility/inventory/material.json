@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "52cc54e0ebd230b5b6aa225ff69b7e8cd6292e6951e0358c26602b1f0a6afb53",
+  "nativeSourceSha256": "2e6167e3fda2fdcd80981dc22040b668a59d287a8d05a7c7cb625957bddc970c",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -35317,7 +35317,7 @@
           "module": "@altroo/mui-native:src/nativeButtonEvents.ts",
           "name": "ButtonBaseActivationEvent",
           "kind": "type",
-          "line": 8
+          "line": 11
         }
       ]
     },
@@ -35328,7 +35328,7 @@
           "module": "@altroo/mui-native:src/nativeButtonEvents.ts",
           "name": "ButtonBaseKeyEvent",
           "kind": "type",
-          "line": 5
+          "line": 6
         }
       ]
     },
@@ -205247,7 +205247,7 @@
     {
       "name": "NativeKeyEvent",
       "file": "src/nativeButtonEvents.ts",
-      "line": 3,
+      "line": 4,
       "kind": "type",
       "members": [],
       "references": [
@@ -205261,7 +205261,7 @@
     {
       "name": "KeyDetails",
       "file": "src/nativeButtonEvents.ts",
-      "line": 4,
+      "line": 5,
       "kind": "type",
       "members": [],
       "references": [
@@ -205274,7 +205274,7 @@
     {
       "name": "ButtonBaseKeyEvent",
       "file": "src/nativeButtonEvents.ts",
-      "line": 5,
+      "line": 6,
       "kind": "type",
       "members": [
         {
@@ -205284,9 +205284,20 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "nativeEvent: KeyDetails;",
-          "line": 6,
+          "line": 7,
           "kind": "property",
           "type": "KeyDetails"
+        },
+        {
+          "name": "defaultMuiPrevented",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "defaultMuiPrevented?: boolean | undefined;",
+          "line": 9,
+          "kind": "property",
+          "type": "boolean | undefined"
         }
       ],
       "references": [
@@ -205300,7 +205311,7 @@
     {
       "name": "ButtonBaseActivationEvent",
       "file": "src/nativeButtonEvents.ts",
-      "line": 8,
+      "line": 11,
       "kind": "type",
       "members": [],
       "references": [

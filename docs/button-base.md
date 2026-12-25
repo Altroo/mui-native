@@ -32,6 +32,8 @@ Expo Go does not contain this native component. A development or production nati
 
 The pinned non-button host contract activates Enter on key down and Space on key up. Nested target events do not activate the parent. Canceled Space up suppresses activation; canceling Enter down still dispatches activation, matching the source. Default prevention on the key event is separate from default prevention on the resulting activation. Native canceled/composing keys never activate. Platform hosts currently report hardware keys only; these are not TextInput IME/composition events.
 
+To handle a key yourself, set `event.defaultMuiPrevented = true` in `onKeyDown` for Enter or `onKeyUp` for Space. This also works in AccordionSummary. The flag applies to one event. Setting it on Space down skips ButtonBase’s call to `preventDefault()` for that event. Space up still activates unless the app cancels it separately.
+
 The default host opens `href` with React Native Linking after the callback unless activation is prevented. A custom `LinkComponent` owns navigation. `to` requires an application-owned native link component. `component={Pressable}` and `LinkComponent={Pressable}` select the library's native host; arbitrary custom roots must forward native styles, refs, focus/keyboard handlers and press behavior. A custom root wrapping stock Pressable alone cannot guarantee native imperative focus or keyboard delivery.
 
 ## Disabled state, focus and styling
