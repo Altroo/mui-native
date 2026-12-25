@@ -3,6 +3,7 @@ import { Suspense, createRef, Children, type ReactElement, type ElementType } fr
 import { cleanup, render, act } from '@testing-library/react-native';
 import { View, Text, StyleSheet, processColor, type ViewProps, type StyleProp } from 'react-native';
 import {
+  AccordionSummary,
   Button,
   Box,
   styled,
@@ -138,51 +139,69 @@ test.each(scenarios)('a styled cache bridge matches original $name', (spec) => {
     expect(nativeCss).toEqual(originalCss);
   }
 
-  expect(
-    diagnostics.every(
-      (value) => value.code === 'style' && value.message === 'Unsupported native style transition',
-    ),
-  ).toBe(true);
+  expect(diagnostics).toEqual([]);
 });
 
-test('resetting an unmounted foreign emitter removes its class while the receiving root remains mounted', () => {
-  const a = cache('reset-source'),
-    b = cache('reset-target'),
-    theme = createTheme();
-  const Warm = styled(View)({ padding: 1 });
-  const warm = render(
-    <NativeStyleCacheProvider value={b}>
-      <Warm />
-    </NativeStyleCacheProvider>,
-  );
-  warm.unmount();
-  let captured: StyleProp<NativeStyle> = undefined;
-  const Capture = ({ style }: { style?: StyleProp<NativeStyle> }) => {
-    captured = style;
-    return null;
-  };
-  const Producer = styled(Capture)({ color: 'red' });
-  const producer = render(
-    <NativeStyleCacheProvider value={a}>
-      <Producer />
-    </NativeStyleCacheProvider>,
-  );
-  producer.unmount();
-  const tree = render(
-    <NativeStyleCacheProvider value={b}>
-      <ThemeProvider theme={theme}>
-        <Button style={captured} sx={{ color: 'blue' }}>
-          Receiver
-        </Button>
-      </ThemeProvider>
-    </NativeStyleCacheProvider>,
-  );
-  const color = () =>
-    processColor(StyleSheet.flatten(tree.getByText('Receiver').props.style)?.color);
-  expect(color()).toBe(processColor('red'));
-  act(() => a.reset());
-  expect(color()).toBe(processColor('blue'));
-});
+test.each(['button', 'summary'] as const)(
+  'resetting a foreign emitter refreshes an idle %s root',
+  (receiver) => {
+    const a = cache('reset-source'),
+      b = cache('reset-target'),
+      theme = createTheme({ motion: { reducedMotion: 'always' } });
+    const Warm = styled(View)({ padding: 1 });
+    const warm = render(
+      <NativeStyleCacheProvider value={b}>
+        <Warm />
+      </NativeStyleCacheProvider>,
+    );
+    warm.unmount();
+    let captured: StyleProp<NativeStyle> = undefined;
+    const Capture = ({ style }: { style?: StyleProp<NativeStyle> }) => {
+      captured = style;
+      return null;
+    };
+    const property = receiver === 'button' ? 'color' : 'backgroundColor';
+    const Producer = styled(Capture)({ [property]: 'red' });
+    const producer = render(
+      <NativeStyleCacheProvider value={a}>
+        <Producer />
+      </NativeStyleCacheProvider>,
+    );
+    producer.unmount();
+    const tree = render(
+      <NativeStyleCacheProvider value={b}>
+        <ThemeProvider theme={theme}>
+          {receiver === 'button' ? (
+            <Button style={captured} sx={{ color: 'blue' }}>
+              Receiver
+            </Button>
+          ) : (
+            <AccordionSummary
+              as="div"
+              testID="summary-receiver"
+              style={captured}
+              sx={{ backgroundColor: 'blue' }}
+            >
+              Receiver
+            </AccordionSummary>
+          )}
+        </ThemeProvider>
+      </NativeStyleCacheProvider>,
+    );
+    const color = () =>
+      processColor(
+        StyleSheet.flatten(
+          (receiver === 'button'
+            ? tree.getByText('Receiver')
+            : tree.getByTestId('summary-receiver')
+          ).props.style,
+        )?.[property],
+      );
+    expect(color()).toBe(processColor('red'));
+    act(() => a.reset());
+    expect(color()).toBe(processColor('blue'));
+  },
+);
 
 test.each(['reset', 'duplicate'] as const)(
   'an idle styled Text refreshes foreign CSS after %s without rerunning its source callback',

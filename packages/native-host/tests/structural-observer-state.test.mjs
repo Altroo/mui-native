@@ -25,5 +25,5 @@ test('production structural state retains its lease, ordering and teardown invar
   assert.equal(compile.status, 0, compile.error?.message ?? compile.stderr);
   const run = spawnSync(output, [], { encoding: 'utf8', timeout: 10000 });
   assert.equal(run.status, 0, run.error?.message ?? run.stderr);
-  assert.match(run.stdout, /^33 structural state checks passed\n$/);
+  assert.match(run.stdout, /^37 structural state checks passed\n$/);
 });

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import React from 'react';
 import { View, Text, type ViewInstance } from 'react-native';
 import { Collapse, type CollapseProps, type CollapseOwnerState } from '@altroo/mui-native';
@@ -14,6 +15,10 @@ const callbacks: CollapseProps = {
     void appearing;
   },
   timeout: 'auto',
+  style: [
+    { color: 'navy' },
+    { transitionDelay: '40ms', transitionDuration: 0, transitionTimingFunction: 'linear' },
+  ],
   orientation: 'horizontal',
   collapsedSize: '12px',
 };

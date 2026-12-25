@@ -1,11 +1,23 @@
+// Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import React, { forwardRef, useImperativeHandle, useRef, StrictMode } from 'react';
-import { Animated, StyleSheet, View, Text, type ViewInstance } from 'react-native';
+import {
+  Animated,
+  I18nManager,
+  Platform,
+  StyleSheet,
+  View,
+  Text,
+  TextInput,
+  type ViewInstance,
+} from 'react-native';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import {
+  Box,
   Collapse,
   collapseClasses,
   getCollapseUtilityClass,
   ThemeProvider,
+  Typography,
   createTheme,
   configureDiagnostics,
   type CollapseProps,
@@ -75,6 +87,233 @@ test('Collapse publishes the pinned utility vocabulary and auto marker', () => {
   expect(Collapse.muiSupportAuto).toBe(reference.muiSupportAuto);
   expect(collapseClasses).toEqual(reference.classes);
   expect(getCollapseUtilityClass('disabled')).toBe(reference.globalDisabled);
+});
+
+test.each(['ltr', 'rtl'] as const)(
+  'native logical borders replace conflicting CSS paint on the animated root in %s',
+  (direction) => {
+    const selected = direction === 'ltr' ? 'Left' : 'Right';
+    const opposite = direction === 'ltr' ? 'Right' : 'Left';
+    const theme = createTheme({ direction });
+    render(
+      <ThemeProvider theme={theme}>
+        <Collapse
+          in
+          orientation="horizontal"
+          sx={{
+            borderLeftWidth: 4,
+            borderLeftColor: 'red',
+            borderRightWidth: 5,
+            borderRightColor: 'blue',
+          }}
+          style={{ borderStartWidth: 6, borderStartColor: 'green', width: 120 }}
+          slotProps={{
+            root: { testID: 'surface', style: { borderStartWidth: 9, borderStartColor: 'purple' } },
+          }}
+        >
+          <View />
+        </Collapse>
+      </ThemeProvider>,
+    );
+    const flat = StyleSheet.flatten(surface().props.style);
+    expect(flat).toMatchObject({
+      borderStartColor: 'purple',
+      borderStartWidth: 9,
+      [`border${opposite}Width`]: direction === 'ltr' ? 5 : 4,
+      width: 'auto',
+    });
+    expect(flat).not.toHaveProperty(`border${selected}Color`);
+    expect(flat).not.toHaveProperty(`border${selected}Width`);
+  },
+);
+
+test.each(['ltr', 'rtl'] as const)(
+  'the named Collapse wrappers keep native border and inset precedence in %s',
+  (direction) => {
+    const selected = direction === 'ltr' ? 'Left' : 'Right';
+    const opposite = direction === 'ltr' ? 'Right' : 'Left';
+    const sx = {
+      borderLeftWidth: 4,
+      borderLeftColor: 'red',
+      borderRightWidth: 5,
+      borderRightColor: 'blue',
+      paddingLeft: '3px',
+      paddingRight: '6px',
+    };
+    const style = [{ borderStartWidth: 9, borderStartColor: 'purple' }, { paddingStart: 8 }];
+    render(
+      <ThemeProvider theme={createTheme({ direction })}>
+        <Collapse
+          in
+          slotProps={{
+            wrapper: { testID: 'wrapper', sx, style },
+            wrapperInner: {
+              testID: 'inner',
+              sx: { ...sx, lineHeight: 1.5 },
+              style: [style, { fontSize: 20 }],
+            },
+          }}
+        >
+          Inherited text
+        </Collapse>
+      </ThemeProvider>,
+    );
+    for (const id of ['wrapper', 'inner']) {
+      const flat = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(flat).toMatchObject({
+        borderStartColor: 'purple',
+        borderStartWidth: 9,
+        paddingStart: 8,
+        [`border${opposite}Width`]: direction === 'ltr' ? 5 : 4,
+        [`padding${opposite}`]: direction === 'ltr' ? 6 : 3,
+      });
+      expect(flat).not.toHaveProperty(`border${selected}Color`);
+      expect(flat).not.toHaveProperty(`border${selected}Width`);
+      expect(flat).not.toHaveProperty(`padding${selected}`);
+    }
+    expect(screen.getByText('Inherited text')).toHaveStyle({ fontSize: 20, lineHeight: 30 });
+  },
+);
+
+describe('stock Android Collapse wrapper direction', () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.replaceProperty(I18nManager, 'isRTL', false);
+    jest.replaceProperty(I18nManager, 'doLeftAndRightSwapInRTL', true);
+  });
+
+  const RtlBox = forwardRef<ViewInstance, NativeCollapseSlotProps>(function RtlBox(
+    { ownerState: _owner, component: _component, as: _as, style, ...props },
+    ref,
+  ) {
+    return (
+      <Box
+        {...props}
+        ref={ref}
+        className="receiver"
+        style={[{ borderEndColor: 'orange' }, style]}
+        sx={{ direction: 'rtl', '&.receiver': { backgroundColor: 'red' } }}
+      />
+    );
+  });
+
+  test('projects wrapper edges at the native or forwarding host', () => {
+    const sx = {
+      borderLeftWidth: 4,
+      borderLeftColor: 'red',
+      borderRightWidth: 5,
+      borderRightColor: 'blue',
+      paddingStart: '12px',
+      paddingEnd: '5px',
+      backgroundColor: 'blue',
+    };
+    const style = { borderStartWidth: 9, borderStartColor: 'purple' };
+    const scene = (direction: 'ltr' | 'rtl') => (
+      <ThemeProvider theme={createTheme({ direction })}>
+        <Collapse
+          in
+          slotProps={{
+            wrapper: { sx, style, testID: 'wrapper' },
+            wrapperInner: { sx, style, component: RtlBox, testID: 'inner' },
+          }}
+        >
+          <Text>Retained</Text>
+        </Collapse>
+      </ThemeProvider>
+    );
+    const styles = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+    const tree = render(scene('ltr'));
+    expect(styles('wrapper')).toMatchObject({
+      borderStartWidth: 9,
+      borderStartColor: 'purple',
+      borderEndWidth: 5,
+      borderEndColor: 'blue',
+      paddingLeft: 12,
+      paddingRight: 5,
+    });
+    expect(styles('inner')).toMatchObject({
+      direction: 'rtl',
+      borderStartWidth: 9,
+      borderStartColor: 'purple',
+      borderEndWidth: 4,
+      borderEndColor: 'red',
+      paddingLeft: 5,
+      paddingRight: 12,
+      backgroundColor: 'blue',
+    });
+    tree.rerender(scene('rtl'));
+    expect(styles('wrapper')).toMatchObject({
+      borderStartWidth: 9,
+      borderStartColor: 'purple',
+      borderEndWidth: 4,
+      borderEndColor: 'red',
+      paddingLeft: 5,
+      paddingRight: 12,
+    });
+  });
+
+  test('resolves native suffix direction and keeps the suffix physical border override', () => {
+    const Forwarded = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Forwarded(
+      { ownerState: _owner, component: _component, as: _as, style, ...props },
+      ref,
+    ) {
+      return (
+        <Box
+          {...props}
+          ref={ref}
+          style={[style, { direction: 'ltr', borderLeftWidth: 11, borderLeftColor: 'purple' }]}
+        />
+      );
+    });
+    const tree = render(
+      <Collapse
+        in
+        slotProps={{
+          wrapperInner: {
+            component: Forwarded,
+            testID: 'receiver',
+            sx: {
+              borderLeftWidth: 4,
+              borderLeftColor: 'red',
+              borderRightWidth: 5,
+              borderRightColor: 'blue',
+            },
+            style: { direction: 'rtl' },
+          },
+        }}
+      >
+        <Text>Retained</Text>
+      </Collapse>,
+    );
+    const style = StyleSheet.flatten(tree.getByTestId('receiver').props.style);
+    expect(style).toMatchObject({
+      direction: 'ltr',
+      borderLeftWidth: 11,
+      borderStartWidth: 11,
+      borderStartColor: 'purple',
+      borderEndWidth: 5,
+      borderEndColor: 'blue',
+    });
+  });
+
+  test('keeps the resolved relative font inside the original Collapse scope', () => {
+    render(
+      <Box sx={{ fontSize: '10px' }}>
+        <Collapse
+          in
+          slotProps={{
+            wrapperInner: {
+              component: RtlBox,
+              sx: { fontSize: '2em', borderLeftWidth: 4 },
+            },
+          }}
+        >
+          <Typography variant="inherit">Body font</Typography>
+        </Collapse>
+      </Box>,
+    );
+    expect(screen.getByText('Body font')).toHaveStyle({ fontSize: 20 });
+  });
 });
 
 test.each(reference.fixtures)(
@@ -250,6 +489,55 @@ test('collapsed content retains one subtree, blocks hidden accessibility/hits an
   expect(surface().props.accessibilityElementsHidden).not.toBe(true);
 });
 
+test.each(['contained', 'outside', 'partial'] as const)(
+  'releases native editor focus only after a complete collapse: %s',
+  (mode) => {
+    const editor = { blur: jest.fn() } as unknown as ViewInstance;
+    const external = { blur: jest.fn() } as unknown as ViewInstance;
+    const focus = jest
+      .spyOn(TextInput.State, 'currentlyFocusedInput')
+      .mockReturnValue(mode === 'outside' ? external : editor);
+    const contains = jest.fn((target: ViewInstance) => target === editor);
+    const Root = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Root(
+      { ownerState: _ownerState, ...props },
+      ref,
+    ) {
+      const host = useRef<ViewInstance | null>(null);
+      useImperativeHandle(ref, () => Object.assign(host.current!, { contains }), []);
+      return <View {...props} ref={host} />;
+    });
+    const field = (open: boolean) => (
+      <Collapse
+        in={open}
+        timeout={100}
+        collapsedSize={mode === 'partial' ? 24 : 0}
+        slots={{ root: Root }}
+        slotProps={{ root: { testID: 'surface' }, wrapper: { testID: 'wrapper' } }}
+      >
+        <Text>Retained editor</Text>
+      </Collapse>
+    );
+    const { rerender } = render(field(true));
+
+    layout();
+    rerender(field(false));
+    tick(90);
+    expect(editor.blur).not.toHaveBeenCalled();
+    expect(external.blur).not.toHaveBeenCalled();
+    tick(20);
+    if (mode !== 'partial') expect(surface().props.pointerEvents).toBe('none');
+
+    expect(focus).toHaveBeenCalledTimes(mode === 'partial' ? 0 : 1);
+    expect(editor.blur).toHaveBeenCalledTimes(mode === 'contained' ? 1 : 0);
+    expect(external.blur).not.toHaveBeenCalled();
+    expect(contains).toHaveBeenCalledTimes(mode === 'partial' ? 0 : 1);
+    focus.mockReturnValue(external);
+    rerender(field(true));
+    tick(100);
+    expect(external.blur).not.toHaveBeenCalled();
+  },
+);
+
 test('horizontal content measures outside the zero-width root and reserves the measured cross axis', () => {
   const { rerender } = render(
     <Collapse
@@ -318,6 +606,62 @@ test('interruptions retain progress, reject old listener completion and stop wor
   expect(animations.at(-1)!.stop).toHaveBeenCalled();
 });
 
+test.each(['always', 'never'] as const)(
+  'immediate sizes avoid per-panel animated writes with reduced motion set to %s',
+  (reducedMotion) => {
+    const interpolate = jest.spyOn(Animated.Value.prototype, 'interpolate');
+    const theme = createTheme({ motion: { reducedMotion } });
+    const field = (open: boolean) => (
+      <ThemeProvider theme={theme}>
+        <Collapse
+          in={open}
+          collapsedSize={6}
+          timeout={reducedMotion === 'always' ? 100 : 0}
+          slotProps={{ root: { testID: 'surface' }, wrapper: { testID: 'wrapper' } }}
+        >
+          <Text>Content</Text>
+        </Collapse>
+      </ThemeProvider>
+    );
+    const tree = render(field(false));
+    layout();
+    expect(surface()).toHaveStyle({ height: 6 });
+    tree.rerender(field(true));
+    expect(surface()).toHaveStyle({ height: 36 });
+    tick(0);
+    expect(surface()).toHaveStyle({ height: 'auto' });
+    tree.rerender(field(false));
+    expect(surface()).toHaveStyle({ height: 6 });
+    tick(0);
+    expect(interpolate).not.toHaveBeenCalled();
+  },
+);
+
+test('zero duration with a delay holds the horizontal start size until the animation runs', () => {
+  const field = (open: boolean) => (
+    <Collapse
+      in={open}
+      orientation="horizontal"
+      timeout={100}
+      collapsedSize={8}
+      style={{ transitionDuration: '0ms', transitionDelay: '40ms' }}
+      slotProps={{ root: { testID: 'surface' }, wrapper: { testID: 'wrapper' } }}
+    >
+      <Text>Content</Text>
+    </Collapse>
+  );
+  const tree = render(field(false));
+  layout();
+  tree.rerender(field(true));
+  const animation = animations.at(-1)!;
+  expect(animation.config).toMatchObject({ duration: 0, delay: 40 });
+  expect(surface()).toHaveStyle({ width: 8 });
+  act(() => animation.value.setValue(1));
+  expect(surface()).toHaveStyle({ width: 120 });
+  tick(100);
+  expect(surface()).toHaveStyle({ width: 'auto' });
+});
+
 test('reduced motion changes stop an active layout animation without duplicate completion', () => {
   const entered = jest.fn();
   const field = (reduced: 'always' | 'never', open: boolean) => (
@@ -343,6 +687,27 @@ test('reduced motion changes stop an active layout animation without duplicate c
   expect(surface()).toHaveStyle({ height: 'auto' });
   tick(200);
   expect(entered).toHaveBeenCalledTimes(1);
+});
+
+test('uses the nearest direction while preserving the theme fallback and explicit style', () => {
+  render(
+    <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
+      <Collapse in testID="theme-direction">
+        <Text>Theme direction</Text>
+      </Collapse>
+      <Box sx={{ direction: 'ltr' }}>
+        <Collapse in testID="parent-direction">
+          <Text>Parent direction</Text>
+        </Collapse>
+        <Collapse in testID="inline-direction" style={{ direction: 'rtl' }}>
+          <Text>Inline direction</Text>
+        </Collapse>
+      </Box>
+    </ThemeProvider>,
+  );
+  expect(screen.getByTestId('theme-direction')).toHaveStyle({ direction: 'rtl' });
+  expect(screen.getByTestId('parent-direction')).toHaveStyle({ direction: 'ltr' });
+  expect(screen.getByTestId('inline-direction')).toHaveStyle({ direction: 'rtl' });
 });
 
 test('theme root/named styles, sx replacement and native styles preserve clear precedence', () => {
@@ -410,6 +775,83 @@ test('normal expanded content and hidden retained children respect overlay measu
   rerender(field(true));
   expect(enter).toHaveBeenCalledTimes(1);
 });
+
+test.each([undefined, View])(
+  'a retained default Collapse reuses its measurement for an equivalent as override (%p)',
+  (as) => {
+    const { slots } = measuredSlots();
+    const nativeSlots = { wrapper: slots.wrapper };
+    const onEntered = jest.fn();
+    const ref = React.createRef<ViewInstance>();
+    const tree = (open: boolean, props: Partial<CollapseProps> = {}) => (
+      <Collapse
+        {...props}
+        in={open}
+        slots={nativeSlots}
+        testID="surface"
+        ref={ref}
+        timeout={100}
+        onEntered={onEntered}
+      >
+        <Text>Retained body</Text>
+      </Collapse>
+    );
+    const { rerender } = render(tree(false));
+    layout();
+    const host = ref.current;
+    expect(host).not.toBeNull();
+    rerender(tree(true, { as }));
+    tick(100);
+    expect(ref.current).toBe(host);
+    expect(onEntered).toHaveBeenCalledTimes(1);
+    expect(onEntered).toHaveBeenCalledWith(host, false);
+  },
+);
+
+test.each([false, true])(
+  'a custom root receives an explicit undefined as and can keep or change its geometry (%p)',
+  (changesLayout) => {
+    const { slots, size } = measuredSlots();
+    const theme = createTheme({ motion: { reducedMotion: 'never' } });
+    const autoDuration = jest.fn(() => 100);
+    theme.transitions.getAutoHeightDuration = autoDuration;
+    let forwarded = false;
+    const Root = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Root(props, ref) {
+      const { as: _as, ownerState: _owner, ...native } = props;
+      forwarded = Object.hasOwn(props, 'as');
+      size.height = forwarded && changesLayout ? 65 : 36;
+      return <View {...native} ref={ref} />;
+    });
+    const nativeSlots = { root: Root, wrapper: slots.wrapper };
+    const ref = React.createRef<ViewInstance>();
+    const onEntered = jest.fn();
+    const tree = (open: boolean, props: Partial<CollapseProps> = {}) => (
+      <ThemeProvider theme={theme}>
+        <Collapse
+          {...props}
+          in={open}
+          slots={nativeSlots}
+          ref={ref}
+          timeout="auto"
+          onEntered={onEntered}
+        >
+          <Text>Retained body</Text>
+        </Collapse>
+      </ThemeProvider>
+    );
+    const { rerender } = render(tree(false));
+    expect(forwarded).toBe(false);
+    layout();
+    const host = ref.current;
+    expect(host).not.toBeNull();
+    rerender(tree(true, { as: undefined }));
+    expect(forwarded).toBe(true);
+    expect(autoDuration).toHaveBeenLastCalledWith(changesLayout ? 65 : 36);
+    tick(100);
+    expect(ref.current).toBe(host);
+    expect(onEntered).toHaveBeenCalledWith(host, false);
+  },
+);
 
 test('StrictMode replay leaves no stale animation completion after unmount', () => {
   const exited = jest.fn();
@@ -856,7 +1298,7 @@ test('an orientation change preserves the mounted child state', () => {
   expect(mounts).toBe(1);
 });
 
-test.each(['enter', 'exit'] as const)(
+test.each(['enter', 'exit', 'focused exit'] as const)(
   'a %s completion batched with an internal native leaf replacement retains progress',
   (direction) => {
     let replace: () => void = () => {};
@@ -871,11 +1313,27 @@ test.each(['enter', 'exit'] as const)(
     const done: Array<() => void> = [],
       complete = jest.fn();
     const opening = direction === 'enter';
+    const focused = direction === 'focused exit';
+    const editor = { blur: jest.fn() } as unknown as ViewInstance;
+    const focus = jest.spyOn(TextInput.State, 'currentlyFocusedInput').mockReturnValue(undefined);
+    const Root = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Root(
+      { ownerState: _ownerState, ...props },
+      ref,
+    ) {
+      const host = useRef<ViewInstance | null>(null);
+      useImperativeHandle(
+        ref,
+        () =>
+          Object.assign(host.current!, { contains: (target: ViewInstance) => target === editor }),
+        [],
+      );
+      return <View {...props} ref={host} />;
+    });
     const field = (open: boolean) => (
       <Collapse
         in={open}
         timeout={100}
-        slots={{ wrapper: Wrapper }}
+        slots={{ root: focused ? Root : undefined, wrapper: Wrapper }}
         onEntered={opening ? complete : undefined}
         onExited={opening ? undefined : complete}
         addEndListener={(_node, finish) => done.push(finish)}
@@ -886,6 +1344,7 @@ test.each(['enter', 'exit'] as const)(
     );
     const { rerender } = render(field(!opening));
     layout();
+    if (focused) focus.mockReturnValue(editor);
     rerender(field(opening));
     const value = animations.at(-1)!.value;
     act(() => value.setValue(0.4));
@@ -894,6 +1353,7 @@ test.each(['enter', 'exit'] as const)(
       replace();
     });
     expect(complete).not.toHaveBeenCalled();
+    expect(editor.blur).not.toHaveBeenCalled();
     expect(surface()).toHaveStyle({ height: 14.4 });
     tick(200);
     expect(complete).not.toHaveBeenCalled();
@@ -902,6 +1362,7 @@ test.each(['enter', 'exit'] as const)(
     expect(surface()).toHaveStyle({ height: 24 });
     tick(100);
     expect(complete).toHaveBeenCalledTimes(1);
+    expect(editor.blur).toHaveBeenCalledTimes(focused ? 1 : 0);
   },
 );
 

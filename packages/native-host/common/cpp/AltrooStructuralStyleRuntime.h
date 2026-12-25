@@ -18,6 +18,9 @@ namespace facebook::react {
 // No constructor probes, retained trees or JSI in hooks.
 class AltrooStructuralStyleRuntime final : private UIManagerCommitHook {
 public:
+  explicit AltrooStructuralStyleRuntime(bool separateLineMeasurements = false)
+      : lineManagers_(separateLineMeasurements
+            ? std::make_unique<altroo::prelayout::DirectionalLineManagers>() : nullptr) {}
   ~AltrooStructuralStyleRuntime() override { stop(); }
   void enable(jsi::Runtime &runtime, const std::string &ownerText,
               const std::string &generationText, AsyncCallback<> notify) {
@@ -138,6 +141,7 @@ public:
   }
 
 private:
+  const std::unique_ptr<altroo::prelayout::DirectionalLineManagers> lineManagers_;
   mutable std::mutex control_, stateMutex_;
   altroo::style_runtime::Status state_;
   std::shared_ptr<UIManagerBinding> binding_;
@@ -198,7 +202,7 @@ private:
           ticket, observedAttempt};
     if (passive) passive->runtimeInput(candidate, ticket, observedAttempt);
     try {
-      auto result = altroo::prelayout::resolve(candidate);
+      auto result = altroo::prelayout::resolve(candidate, lineManagers_.get());
       if (!result.root)
         throw std::logic_error("Structural resolver returned a null root");
       std::lock_guard state(stateMutex_);

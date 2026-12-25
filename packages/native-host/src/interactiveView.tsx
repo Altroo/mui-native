@@ -30,6 +30,12 @@ export interface InteractiveViewProps extends ViewProps {
   rippleRadius?: number;
   rippleBorderless?: boolean;
   rippleForeground?: boolean;
+  /** @internal Physical owner of this resolved direction fallback. */
+  muiDirectionOwner?: string;
+  /** @internal Ordinary direction when the owner is absent. */
+  muiDirectionFallbackRtl?: boolean;
+  /** @internal Prepared native style inputs for the two physical directions. */
+  muiDirectionStyles?: NativeProps['muiDirectionStyles'];
 }
 export function setInteractivePressed(node: ViewInstance | null, pressed: boolean) {
   if (node) nativeImplementation().Commands.setPressed(node as any, pressed);

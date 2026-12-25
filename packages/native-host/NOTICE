@@ -128,13 +128,30 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Native structural observation
 -----------------------------
 
-Internal structural observation uses React Native 0.88.1 Fabric UIManager,
+Internal structural observation uses React Native 0.88.2 Fabric UIManager,
 ShadowNodeFamily and runtime-aware callback interfaces. The family-ancestry
 lookup follows the MIT-licensed React Native mutation observer implementation.
 Copyright (c) Meta Platforms, Inc. and affiliates. The React Native MIT license
 above applies. Exact ABI source hashes are retained in
-packages/native-host/structural-observation-baseline.json. No React Native
-feature flags or source files are modified.
+packages/native-host/structural-observation-baseline.json. The observer uses stock React Native
+feature flags and sources. Owned View mounting traits also
+adapt ViewShadowNode.cpp initialization from the same MIT-licensed version,
+retaining stock prop-derived view and stacking boundaries on creation/cloning. The
+owned JS host also adapts View.js alias normalization and its text-ancestry
+boundary. The same pinned source and MIT notice apply.
+
+The optional React Native 0.88.2 text renderer patch adapts MIT-licensed
+BaseTextShadowNode, TextMeasureCache, the iOS and Android text layout managers,
+and View.js for the Collapse handoff.
+Copyright (c) Meta Platforms, Inc. and affiliates. Upstream source headers and
+the React Native license listed above apply to the adapted portions.
+
+The optional React Native 0.88.2 measurement-cache patch adapts
+ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h.
+It also adapts the iOS and Android text layout managers.
+Copyright (c) Meta Platforms, Inc. and affiliates. The React Native MIT
+license above applies. The exact stock and patched source hashes are in
+structural-observation-baseline.json.
 
 Native style cache compatibility
 --------------------------------

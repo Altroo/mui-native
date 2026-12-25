@@ -73,7 +73,7 @@ function checkedProfile(value: unknown): Readonly<OwnedProfile> {
   );
   if (
     profile.schema !== 1 ||
-    profile.rn !== '0.88.1' ||
+    profile.rn !== '0.88.2' ||
     !['ios', 'android'].includes(profile.platform as string) ||
     typeof profile.styleKeys !== 'string' ||
     !/^[a-f0-9]{64}$/.test(profile.styleKeys) ||

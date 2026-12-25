@@ -19,6 +19,7 @@ import {
   type NativeStyle,
   type SxProps,
 } from '../packages/system/src';
+import { nativeCssClassIdentities } from '../packages/system/src/nativeCssPeerIdentity';
 const State = createContext({ error: false, align: false });
 interface RootProps {
   row?: boolean;
@@ -544,4 +545,78 @@ test('distinct retained declarations and properties keep their independent diagn
   } finally {
     restore();
   }
+});
+
+test('repeating a nested state selector repeats the whole parent specificity', () => {
+  const theme = createTheme();
+  const sx = {
+    opacity: 0.1,
+    '&.Mui-expanded': { '@media (min-width:650px)': { '&&': { opacity: 0.7 } } },
+    '&.Mui-expanded.Mui-expanded': { opacity: 0.2 },
+  };
+  expect(resolveSx(sx, theme, { states: ['expanded'], width: 800 })).toMatchObject({
+    opacity: 0.7,
+  });
+  expect(resolveSx(sx, theme, { states: ['expanded'], width: 600 })).toMatchObject({
+    opacity: 0.2,
+  });
+  expect(resolveSx(sx, theme, { width: 800 })).toMatchObject({ opacity: 0.1 });
+});
+
+test('a repeated descendant prefix needs the matching source class on its joining host', () => {
+  const theme = createTheme();
+  const sx = {
+    '& .child, & .child.other': { '&&': { opacity: 0.7 } },
+    '& .child': { opacity: 0.2 },
+  };
+  const { prepared } = componentRootStyle(theme, 'MuiAccordion', {}, sx, undefined, {}, true);
+  const sourceClasses = nativeCssClassIdentities(prepared);
+  const resolve = (sharesSource: boolean, expandedLeaf = false) =>
+    componentRootStyle(theme, '', {}, undefined, undefined, {
+      ancestors: [
+        {
+          theme,
+          name: 'MuiAccordion',
+          props: {},
+          prepared,
+          context: {
+            descendantOnly: true,
+            descendantPath: [
+              { classes: ['child', 'other'], sourceClasses: sharesSource ? sourceClasses : [] },
+              { classes: expandedLeaf ? ['child', 'other'] : ['child'] },
+            ],
+          },
+        },
+      ],
+    }).computed;
+  expect(resolve(false)).toMatchObject({ opacity: 0.2 });
+  // The more specific list branch fails on the final child. Its matching
+  // sibling branch must remain available for the repeated nested selector.
+  expect(resolve(true)).toMatchObject({ opacity: 0.7 });
+  expect(resolve(true, true)).toMatchObject({ opacity: 0.7 });
+});
+
+test('an independent repetition does not multiply ordinary selector-list matching', () => {
+  const theme = createTheme();
+  let nested: SxProps = { opacity: 0.8 };
+  for (let depth = 0; depth < 8; depth++) nested = { '&.a, &.a.a': nested };
+  const ordinary = { '& .leaf': nested };
+  const evaluate = (sx: SxProps) => {
+    let classReads = 0;
+    const style = resolveSx(sx, theme, {
+      descendantOnly: true,
+      descendantPath: [
+        {
+          get classes() {
+            classReads++;
+            return ['leaf', 'a'];
+          },
+        },
+      ],
+    });
+    return { style, classReads };
+  };
+  const ordinaryResult = evaluate(ordinary);
+  expect(ordinaryResult.style).toMatchObject({ opacity: 0.8 });
+  expect(evaluate({ ...ordinary, '&&': { opacity: 0.2 } })).toEqual(ordinaryResult);
 });

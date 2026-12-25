@@ -10,7 +10,7 @@ A subscription watches an existing native tag with a bounded lease identifier. T
 
 The client registers hooks on demand and releases its private connection when its last subscription ends. Diagnostics describe this observer's owned hooks, subscriptions and pending records. They do not count every hook registered with React Native. Registration, stale callbacks, surface generations, callback errors and cleanup have separate regression coverage. The normal test command runs those tests and compiles the production state policy with a host C++20 compiler.
 
-The adapter uses private React Native 0.88.1 Fabric interfaces. The [source baseline](../packages/native-host/structural-observation-baseline.json), existing native-input baseline and build-time checks require the reviewed peer sources. A new React Native version needs a reviewed adapter upgrade and rebuild. Do not bypass the checks or downgrade the runtime. The React Native attribution is retained in [NOTICE](../NOTICE).
+The adapter uses private React Native 0.88.2 Fabric interfaces. The [source baseline](../packages/native-host/structural-observation-baseline.json), existing native-input baseline and build-time checks require the reviewed peer sources. A new React Native version needs a reviewed adapter upgrade and rebuild. Do not bypass the checks or downgrade the runtime. The React Native attribution is retained in [NOTICE](../NOTICE).
 
 ## Passive candidate witness
 

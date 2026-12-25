@@ -1,5 +1,10 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import { I18nManager, Platform, StyleSheet, type StyleProp } from 'react-native';
+import {
+  mergeNativeRootStyle,
+  retainInlineDirections,
+  stabilizeAndroidBorderPaint,
+} from '../packages/material/src/nativeControlStyles';
 import type { NativeStyle } from '../packages/system/src';
 import {
   nativeInlineBorderBase,
@@ -198,5 +203,56 @@ test('absent and false authored layers still return an owned computed clone', ()
     const base = nativeInlineBorderBase(computed, authored);
     expect(base).toEqual(computed);
     expect(base).not.toBe(computed);
+  }
+});
+
+test('a getter-bearing suffix remains on the ordinary inline path without a second read', () => {
+  const direction = jest.fn<'rtl' | 'ltr', []>().mockReturnValueOnce('rtl').mockReturnValue('ltr');
+  const inline = retainInlineDirections(
+    { backgroundColor: 'blue' },
+    {
+      ltr: { borderStartWidth: 4 },
+      rtl: { borderEndWidth: 4 },
+      resolve: () => {
+        throw Error('Do not prepare styles from a direction getter');
+      },
+    },
+    'ltr',
+  );
+  const suffix = {
+    get direction() {
+      return direction();
+    },
+  };
+  expect(mergeNativeRootStyle('ltr', {}, [inline, suffix])).toMatchObject({
+    backgroundColor: 'blue',
+    borderStartWidth: 4,
+    direction: 'rtl',
+  });
+  expect(direction).toHaveBeenCalledTimes(1);
+});
+
+test('stable Android paint respects a native reset and keeps RTL widths physical', () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'android');
+  const swap = jest.replaceProperty(I18nManager, 'doLeftAndRightSwapInRTL', true);
+  try {
+    const cleared = {
+      borderLeftColor: 'red',
+      borderLeftWidth: 11,
+      borderStartColor: undefined,
+      borderStartWidth: null,
+    };
+    expect(stabilizeAndroidBorderPaint(cleared as unknown as NativeStyle, 'ltr')).toBe(cleared);
+    const physical = { borderLeftWidth: 11, borderLeftColor: 'red' };
+    expect(stabilizeAndroidBorderPaint(physical, 'ltr')).toMatchObject({
+      borderStartWidth: 11,
+      borderStartColor: 'red',
+    });
+    const rtl = stabilizeAndroidBorderPaint(physical, 'rtl');
+    expect(rtl).toMatchObject({ borderLeftWidth: 11, borderStartColor: 'red' });
+    expect(rtl).not.toHaveProperty('borderStartWidth');
+  } finally {
+    swap.restore();
+    platform.restore();
   }
 });

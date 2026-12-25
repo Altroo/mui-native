@@ -48,7 +48,7 @@ pnpm check
 pnpm pack:all
 ```
 
-Install the generated system, material and native-host archives together in the consumer. Add the compatibility archive if retaining original imports, and only the X/icon archives you need. X archives depend on the material and system packages, so pass all local archives together to the package manager. Install React 19.3.0 / React Native 0.88.1 peers. Version `0.0.8-prealpha.0` requires `react-native-svg` 15.16.0 for Material SvgIcon as well as charts/icons. Install it directly in the consumer; use `npx expo install react-native-svg` in a matched Expo app. The grid archive carries FlashList, and the date archive carries Day.js.
+Install the generated system, material and native-host archives together in the consumer. Add the compatibility archive if retaining original imports, and only the X/icon archives you need. X archives depend on the material and system packages, so pass all local archives together to the package manager. For archives built from the current source, install the matched React 19.3.0 and React Native 0.88.2 peers. Use Expo 58.1.4 for Expo consumers and rebuild the app. The published 0.0.8 preview still uses React Native 0.88.1. Version `0.0.8-prealpha.0` requires `react-native-svg` 15.16.0 for Material SvgIcon as well as charts/icons. Install it directly in the consumer; use `npx expo install react-native-svg` in a matched Expo app. The grid archive carries FlashList, and the date archive carries Day.js.
 
 ```sh
 npm install /absolute/path/artifacts/packages/altroo-mui-native-system-0.0.8-prealpha.0.tgz \
@@ -92,3 +92,13 @@ Checkbox and Radio also use the native ButtonBase host. Rebuild apps that previo
 Switch now requires the same native interaction host and native build. See [Switch](switch.md) for five-slot composition, event migration and native refs.
 
 [Native Popper](popper.md) requires the matching published native-host package and a native application rebuild for its containing-frame, arrow and explicit-boundary observation protocol. JavaScript refreshes cannot upgrade an older host. Its root/deep imports use the same compatibility resolver as the other Material components.
+
+## Forwarding a Collapse slot to View
+
+In a development build from this checkout, enable this option if an Accordion custom transition or wrapper forwards its style to a plain React Native `View` and needs directional borders to change on the first frame. Built-in slots, Box and Paper already handle this case.
+
+```js
+module.exports = withMuiNative(getDefaultConfig(__dirname), { forwardedView: true });
+```
+
+Use matching compatibility and native-host archives, rebuild the host and restart Metro. Workspace contributors should run `pnpm build` before starting the catalog. This option changes the native app’s shared View module, so it defaults to off. The resolver checks both source files against the reviewed React Native 0.88.2 fingerprints. A missing build, a different or already patched View, custom redirects and web keep their original resolution. No installed files are edited. See the [native handoff](native-host.md#retained-paragraph-measurement) for style and ref requirements.

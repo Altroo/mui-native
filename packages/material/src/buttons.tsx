@@ -42,6 +42,7 @@ import {
   type Theme,
 } from '@altroo/mui-native-system';
 import { useTheme } from './themeProvider';
+import { activeNativeStyleRules } from './nativeStyleScope';
 import {
   ButtonBase,
   mergeNativeButtonStyle,
@@ -589,16 +590,17 @@ export const Button = forwardRef<ViewInstance, ButtonOwnProps>(function Button(i
     hovered = false,
   ) => {
     const groupTokens = frameClasses(state, hovered);
+    const ancestry = activeNativeStyleRules(groupRules, groupTokens);
     return componentStyle(theme, 'MuiButton', owner, undefined, {
       preparedRoot: sheet?.sourcePrepared ?? source.prepared,
-      nativeLayout: groupRules.length
+      nativeLayout: ancestry.length
         ? { flexShrink: 1 }
         : { alignSelf: fullWidth ? 'stretch' : 'flex-start' },
       styleCache,
       classes: groupTokens,
       ancestors: [
         ...(sheet && !sheet.sourcePrepared ? [sheet] : []),
-        ...groupRules.map((rule) => rule.cascade(groupTokens)),
+        ...ancestry.map((rule) => rule.cascade(groupTokens)),
       ],
       ...nativeTextStyleContext(parent, authored, theme),
       width,

@@ -14,10 +14,18 @@
 #include <react/renderer/uimanager/UIManager.h>
 #include <react/renderer/uimanager/UIManagerBinding.h>
 #include <stdexcept>
+#include <unordered_map>
+
+#if defined(__ANDROID__)
+extern "C" int altrooMuiNativeAndroidStockMarkerDecorationVersion() __attribute__((weak));
+extern "C" int altrooMuiNativeAndroidTextMeasureCacheVersion() __attribute__((weak));
+#endif
 
 namespace facebook::react {
 namespace {
 using Signature = altroo::structural::Signature;
+using altroo::structural::ChildFamilies;
+using altroo::structural::ChildrenSnapshot;
 enum class Mode { Siblings, Children };
 struct Watch {
   SurfaceId surface;
@@ -49,32 +57,38 @@ RootShadowNode::Shared acceptedRoot(const ShadowTree &tree) {
       .value_or(tree.getCurrentRevision())
       .rootShadowNode;
 }
-Signature signature(const RootShadowNode::Shared &root, const Watch &watch) {
-  Signature result;
-  const ShadowNode *target = nullptr;
-  const ShadowNode *parent = nullptr;
+ChildrenSnapshot snapshotChildren(const ShadowNode &container) {
+  const auto &children = container.getChildren();
+  if (children.empty())
+    return {};
+  auto families = std::make_shared<ChildFamilies>();
+  families->reserve(children.size());
+  for (const auto &child : children)
+    families->push_back(child->getFamilyShared());
+  return families;
+}
+template <typename ReadChildren>
+Signature signature(const RootShadowNode::Shared &root, const Watch &watch,
+                    const ReadChildren &childrenAt) {
+  const ShadowNode *container = nullptr;
   if (root->getFamilyShared() == watch.family) {
-    target = root.get();
+    // The root is its own sibling set and the watch already retains its family.
+    if (watch.mode == Mode::Siblings)
+      return {true, {}, {}};
+    container = root.get();
   } else {
-    // Family ancestry identifies the actual committed target without a frame,
-    // native-view traversal or React.Children approximation.
+    // Resolve the exact family in this accepted revision before sharing any
+    // sibling data. A previously watched parent may have moved or disappeared.
     const auto ancestors = watch.family->getAncestors(*root);
     if (ancestors.empty())
-      return result;
+      return {};
     const auto &last = ancestors.back();
-    parent = &last.first.get();
-    target = parent->getChildren().at(last.second).get();
+    const auto &parent = last.first.get();
+    container = watch.mode == Mode::Siblings
+                    ? &parent
+                    : parent.getChildren().at(last.second).get();
   }
-  result.present = true;
-  const auto *container = watch.mode == Mode::Children ? target : parent;
-  if (container == nullptr) {
-    result.children.push_back(watch.family);
-    return result;
-  }
-  result.parent = container->getFamilyShared();
-  for (const auto &child : container->getChildren())
-    result.children.push_back(child->getFamilyShared());
-  return result;
+  return {true, container->getFamilyShared(), childrenAt(*container)};
 }
 } // namespace
 
@@ -85,9 +99,29 @@ struct AltrooStructuralObserver::Shared {
   std::optional<AsyncCallback<>> notify;
 };
 
+bool AltrooStructuralObserver::linkedRendererSupportsDistinctDecoration() {
+#if defined(__ANDROID__)
+  return altrooMuiNativeAndroidStockMarkerDecorationVersion != nullptr &&
+         altrooMuiNativeAndroidStockMarkerDecorationVersion() == 1;
+#else
+  return false;
+#endif
+}
+
+bool AltrooStructuralObserver::linkedRendererSupportsTextMeasureCache() {
+#if defined(__ANDROID__)
+  return altrooMuiNativeAndroidTextMeasureCacheVersion != nullptr &&
+      altrooMuiNativeAndroidTextMeasureCacheVersion() == 1;
+#else
+  return false;
+#endif
+}
+
 AltrooStructuralObserver::AltrooStructuralObserver(
-    std::shared_ptr<CallInvoker> jsInvoker)
+    std::shared_ptr<CallInvoker> jsInvoker, bool distinctTextDecoration, bool textMeasureCache)
     : NativeAltrooStructuralObserverCxxSpec(std::move(jsInvoker)),
+      distinctTextDecoration_(distinctTextDecoration),
+      textMeasureCache_(textMeasureCache),
       shared_(std::make_shared<Shared>()) {}
 
 AltrooStructuralObserver::~AltrooStructuralObserver() { stop(); }
@@ -130,7 +164,7 @@ std::string AltrooStructuralObserver::getFirstOwnedCandidateWitness(jsi::Runtime
 
 AltrooStructuralStyleRuntime &AltrooStructuralObserver::styleRuntime() {
   if (!styleRuntime_)
-    styleRuntime_ = std::make_unique<AltrooStructuralStyleRuntime>();
+    styleRuntime_ = std::make_unique<AltrooStructuralStyleRuntime>(!textMeasureCache_);
   return *styleRuntime_;
 }
 void AltrooStructuralObserver::enableStructuralStyleRuntime(
@@ -148,8 +182,17 @@ AltrooStructuralObserver::getStructuralStyleRuntimeStatus(jsi::Runtime &) {
 }
 
 std::string
-AltrooStructuralObserver::getStructuralStyleMetadata(jsi::Runtime &) {
-  return altroo::owned_channel::structuralStyleMetadata();
+AltrooStructuralObserver::getStructuralStyleMetadata(jsi::Runtime &, std::optional<double> version,
+                                                     std::optional<bool> currentColorShadow,
+                                                     std::optional<bool> directionCases,
+                                                     std::optional<bool> directionDescendants,
+                                                     std::optional<bool> interactiveDirectionStyles,
+                                                     std::optional<bool> synchronizedDirectionCases) {
+  return altroo::owned_channel::structuralStyleMetadata(
+      distinctTextDecoration_, version == 2, currentColorShadow.value_or(false),
+      directionCases.value_or(false), directionDescendants.value_or(false),
+      interactiveDirectionStyles.value_or(false),
+      synchronizedDirectionCases.value_or(false));
 }
 
 void AltrooStructuralObserver::connect(jsi::Runtime &runtime,
@@ -230,7 +273,7 @@ double AltrooStructuralObserver::observe(jsi::Runtime &, double rawTag,
     std::lock_guard lock(shared_->mutex);
     auto current = acceptedRoot(tree);
     Watch watch{surface, family, current->getFamilyShared(), parsedMode};
-    auto initial = signature(current, watch);
+    auto initial = signature(current, watch, snapshotChildren);
     if (!initial.present)
       return;
     id = shared_->state.subscribe(lease, std::move(initial));
@@ -301,10 +344,19 @@ void AltrooStructuralObserver::shadowTreeDidCommit(
     if (!shared_->state.active())
       return;
     const auto current = acceptedRoot(tree);
+    // Node pointers identify containers only within this accepted revision.
+    // Stored signatures retain family identities, never ShadowNodes or roots.
+    std::unordered_map<const ShadowNode *, ChildrenSnapshot> snapshots;
+    const auto childrenAt = [&](const ShadowNode &container) {
+      const auto [entry, inserted] = snapshots.try_emplace(&container);
+      if (inserted)
+        entry->second = snapshotChildren(container);
+      return entry->second;
+    };
     for (const auto &[id, watch] : shared_->watches)
       if (watch.surface == tree.getSurfaceId() &&
           watch.surfaceFamily == current->getFamilyShared())
-        shared_->state.update(id, signature(current, watch));
+        shared_->state.update(id, signature(current, watch, childrenAt));
   }
   scheduleNotification();
 }

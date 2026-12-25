@@ -1,0 +1,806 @@
+diff --git a/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp b/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp
+--- a/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp
++++ b/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp
+@@ -7,6 +7,12 @@
+ 
+ #include "BaseTextShadowNode.h"
+ 
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <limits>
++#include <optional>
++
+ #include <react/renderer/components/text/RawTextProps.h>
+ #include <react/renderer/components/text/RawTextShadowNode.h>
+ #include <react/renderer/components/text/TextEffectShadowNode.h>
+@@ -25,13 +31,73 @@
+   return shadowView;
+ }
+ 
++// Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
++// Only the library's trailing, empty metadata marker can replace its paint.
++// Ordinary TextEffect wrappers and other glyph attributes retain RN semantics.
+ void BaseTextShadowNode::buildAttributedString(
+-    const TextAttributes& baseTextAttributes,
++    const TextAttributes& inheritedTextAttributes,
+     const ShadowNode& parentNode,
+     AttributedString& outAttributedString,
+     Attachments& outAttachments) {
++  constexpr auto markerName = "AltrooMUIDistinctDecorationMarkerV1";
++  constexpr auto stockMarkerName = "AltrooMUITextPresentationV1";
++  constexpr auto effectName = "AltrooMUIDistinctDecorationV1";
++  const auto& children = parentNode.getChildren();
++  const auto* marker = children.empty()
++      ? nullptr
++      : dynamic_cast<const TextEffectShadowNode*>(children.back().get());
++  const auto isOwnPaint = [](const TextEffectInfo& effect) {
++    return effect.name == effectName;
++  };
++  std::optional<TextAttributes> decorated;
++  const folly::dynamic* paint = nullptr;
++  if (marker && marker->getChildren().empty()) {
++    const auto& props = marker->getConcreteProps();
++    if (props.effectName == markerName) {
++      paint = &props.effectProps;
++    } else if (props.effectName == stockMarkerName && props.effectProps.isObject()) {
++      const auto* candidate = props.effectProps.get_ptr("paint");
++      const auto validStroke = [](const folly::dynamic* stroke) {
++        if (!stroke || !stroke->isObject() || stroke->size() != 2) return false;
++        const auto* color = stroke->get_ptr("color");
++        const auto* style = stroke->get_ptr("style");
++        if (!color || !color->isNumber() || !style || !style->isString()) return false;
++        const auto value = color->asDouble();
++        const auto& pattern = style->getString();
++        return std::isfinite(value) && value >= 0 &&
++            value <= std::numeric_limits<uint32_t>::max() && std::floor(value) == value &&
++            (pattern == "solid" || pattern == "double" || pattern == "dotted" ||
++             pattern == "dashed" || pattern == "wavy");
++      };
++      if (candidate && ((candidate->isBool() && !candidate->getBool()) ||
++          (candidate->isObject() && candidate->size() == 2 &&
++           validStroke(candidate->get_ptr("underline")) &&
++           validStroke(candidate->get_ptr("line-through"))))) {
++        paint = candidate;
++      }
++    }
++  }
++  if (paint) {
++    const bool setsPaint = paint->isObject();
++    const bool clearsPaint = paint->isBool() && !paint->getBool();
++    if (setsPaint || clearsPaint) {
++      const auto& inherited = inheritedTextAttributes.textEffects;
++      if (setsPaint || std::any_of(inherited.begin(), inherited.end(), isOwnPaint)) {
++        decorated = inheritedTextAttributes;
++        auto& effects = decorated->textEffects;
++        std::erase_if(effects, isOwnPaint);
++        if (setsPaint) effects.push_back({effectName, *paint});
++      }
++    } else {
++      marker = nullptr;
++    }
++  } else {
++    marker = nullptr;
++  }
++  const auto& baseTextAttributes = decorated ? *decorated : inheritedTextAttributes;
+   bool lastFragmentWasRawText = false;
+-  for (const auto& childNode : parentNode.getChildren()) {
++  for (const auto& childNode : children) {
++    if (childNode.get() == marker) continue;
+     // RawShadowNode
+     auto rawTextShadowNode =
+         dynamic_cast<const RawTextShadowNode*>(childNode.get());
+@@ -61,8 +127,14 @@
+     auto textShadowNode = dynamic_cast<const TextShadowNode*>(childNode.get());
+     if (textShadowNode != nullptr) {
+       auto localTextAttributes = baseTextAttributes;
+-      localTextAttributes.apply(
+-          textShadowNode->getConcreteProps().textAttributes);
++      const auto& childTextAttributes = textShadowNode->getConcreteProps().textAttributes;
++      localTextAttributes.apply(childTextAttributes);
++      // An ordinary Text can own decoration behind an opaque React component.
++      // Let its native paint win. A first-party marker can add a new pair below.
++      if (childTextAttributes.textDecorationLineType || childTextAttributes.textDecorationStyle ||
++          childTextAttributes.textDecorationColor) {
++        std::erase_if(localTextAttributes.textEffects, isOwnPaint);
++      }
+       buildAttributedString(
+           localTextAttributes,
+           *textShadowNode,
+diff --git a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTAttributedTextUtils.mm b/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTAttributedTextUtils.mm
+--- a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTAttributedTextUtils.mm
++++ b/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTAttributedTextUtils.mm
+@@ -15,6 +15,8 @@
+ #include <react/renderer/textlayoutmanager/RCTTextPrimitivesConversions.h>
+ #include <react/utils/ManagedObjectWrapper.h>
+ #include <array>
++#include <cmath>
++#include <cstdint>
+ 
+ using namespace facebook::react;
+ 
+@@ -187,6 +189,82 @@
+   return effectiveBackgroundColor ?: [UIColor clearColor];
+ }
+ 
++// Altroo distinct-decoration prototype for React Native 0.88.1.
++// The host transports decoration paints on an existing virtual TextEffect node.
++static NSDictionary *AltrooDecorationStroke(const folly::dynamic &props, const char *line)
++{
++  const auto *stroke = props.get_ptr(line);
++  if (!stroke || !stroke->isObject() || stroke->size() != 2) {
++    return nil;
++  }
++  const auto *colorValue = stroke->get_ptr("color");
++  const auto *styleValue = stroke->get_ptr("style");
++  if (!colorValue || !colorValue->isNumber() || !styleValue || !styleValue->isString()) {
++    return nil;
++  }
++  const double raw = colorValue->asDouble();
++  if (!std::isfinite(raw) || raw < 0 || raw > UINT32_MAX || std::floor(raw) != raw) {
++    return nil;
++  }
++  const auto style = styleValue->asString();
++  NSString *pattern = nil;
++  if (style == "solid") {
++    pattern = @"solid";
++  } else if (style == "double") {
++    pattern = @"double";
++  } else if (style == "dotted") {
++    pattern = @"dotted";
++  } else if (style == "dashed") {
++    pattern = @"dashed";
++  } else if (style == "wavy") {
++    pattern = @"wavy";
++  } else {
++    return nil;
++  }
++  const auto argb = static_cast<uint32_t>(raw);
++  UIColor *color = [UIColor colorWithRed:((argb >> 16) & 255) / 255.0
++                                  green:((argb >> 8) & 255) / 255.0
++                                   blue:(argb & 255) / 255.0
++                                  alpha:((argb >> 24) & 255) / 255.0];
++  return @{@"lines" : @[[NSString stringWithUTF8String:line]], @"style" : pattern, @"color" : color};
++}
++
++static bool AltrooApplyDistinctDecoration(
++    const TextAttributes &textAttributes,
++    NSMutableDictionary<NSAttributedStringKey, id> *attributes)
++{
++  for (auto effect = textAttributes.textEffects.rbegin(); effect != textAttributes.textEffects.rend(); ++effect) {
++    if (effect->name != "AltrooMUIDistinctDecorationV1") {
++      continue;
++    }
++    if (!effect->props.isObject() || effect->props.size() != 2) {
++      return false;
++    }
++    NSDictionary *underline = AltrooDecorationStroke(effect->props, "underline");
++    NSDictionary *strike = AltrooDecorationStroke(effect->props, "line-through");
++    if (!underline || !strike) {
++      return false;
++    }
++    NSMutableArray<NSDictionary *> *custom = [NSMutableArray new];
++    for (NSDictionary *stroke in @[ underline, strike ]) {
++      NSString *style = stroke[@"style"];
++      if (![style isEqualToString:@"solid"] && ![style isEqualToString:@"double"]) {
++        [custom addObject:stroke];
++        continue;
++      }
++      NSUnderlineStyle pattern = [style isEqualToString:@"double"] ? NSUnderlineStyleDouble : NSUnderlineStyleSingle;
++      bool underlines = [stroke[@"lines"] containsObject:@"underline"];
++      attributes[underlines ? NSUnderlineStyleAttributeName : NSStrikethroughStyleAttributeName] = @(pattern);
++      attributes[underlines ? NSUnderlineColorAttributeName : NSStrikethroughColorAttributeName] = stroke[@"color"];
++    }
++    if (custom.count > 0) {
++      attributes[RCTCustomDecorationAttributeName] = @{@"altrooStrokes" : custom};
++    }
++    return true;
++  }
++  return false;
++}
++
+ NSMutableDictionary<NSAttributedStringKey, id> *RCTNSTextAttributesFromTextAttributes(
+     const TextAttributes &textAttributes)
+ {
+@@ -256,7 +334,8 @@
+   }
+ 
+   // Decoration
+-  if (textAttributes.textDecorationLineType.value_or(TextDecorationLineType::None) != TextDecorationLineType::None) {
++  if (!AltrooApplyDistinctDecoration(textAttributes, attributes) &&
++      textAttributes.textDecorationLineType.value_or(TextDecorationLineType::None) != TextDecorationLineType::None) {
+     auto textDecorationLineType = textAttributes.textDecorationLineType.value();
+     auto textDecorationStyleValue = textAttributes.textDecorationStyle.value_or(TextDecorationStyle::Solid);
+     UIColor *textDecorationColor = RCTUIColorFromSharedColor(textAttributes.textDecorationColor);
+diff --git a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm b/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm
+--- a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm
++++ b/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm
+@@ -36,6 +36,18 @@
+     case EllipsizeMode::Middle:
+       return NSLineBreakByTruncatingMiddle;
+   }
++}
++
++// The native host reads this selector from the linked renderer's class.
+++ (NSUInteger)altrooMuiNativeDistinctDecorationVersion
++{
++  return 1;
++}
++
++// The native host reads this version from the renderer linked into the app.
+++ (NSUInteger)altrooMuiNativeTextMeasureCacheVersion
++{
++  return 1;
+ }
+ 
+ - (TextMeasurement)measureNSAttributedString:(NSAttributedString *)attributedString
+@@ -171,118 +183,121 @@
+                     if (attrs == nil) {
+                       return;
+                     }
+-                    NSArray<NSString *> *lines = attrs[@"lines"];
+-                    UIColor *strokeColor = attrs[@"color"];
+-                    NSString *style = attrs[@"style"];
+-                    UIFont *font = [textStorage attribute:NSFontAttributeName
+-                                                  atIndex:attrRange.location
+-                                           effectiveRange:nullptr];
+-                    if (font == nil || strokeColor == nil || style == nil) {
+-                      return;
++                    NSArray<NSDictionary *> *strokes = attrs[@"altrooStrokes"] ?: @[attrs];
++                    for (NSDictionary *stroke in strokes) {
++                      NSArray<NSString *> *lines = stroke[@"lines"];
++                      UIColor *strokeColor = stroke[@"color"];
++                      NSString *style = stroke[@"style"];
++                      UIFont *font = [textStorage attribute:NSFontAttributeName
++                                                    atIndex:attrRange.location
++                                             effectiveRange:nullptr];
++                      if (font == nil || strokeColor == nil || style == nil) {
++                        continue;
++                      }
++
++                      CGFloat fontSize = font.pointSize;
++                      // Thickness scales with the type size so the decoration
++                      // remains visible at small sizes and proportionate at
++                      // large ones. ~`fontSize / 12` plus a 1.5pt floor.
++                      CGFloat thickness = MAX(fontSize / 12.0f, 1.5f);
++                      CGFloat wavyWavelength = 1.0f + 2.0f * round(2.0f * thickness + 0.5f);
++                      CGFloat wavyCpDistance = 0.5f + round(3.0f * thickness + 0.5f);
++
++                      NSRange targetGlyphRange = [layoutManager glyphRangeForCharacterRange:attrRange
++                                                                       actualCharacterRange:nullptr];
++
++                      CGContextSaveGState(ctx);
++                      CGContextSetStrokeColorWithColor(ctx, strokeColor.CGColor);
++                      CGContextSetLineWidth(ctx, thickness);
++                      CGContextSetShouldAntialias(ctx, YES);
++
++                      if ([style isEqualToString:@"dotted"]) {
++                        const std::array<CGFloat, 2> dotIntervals = {0.0f, thickness * 2.0f};
++                        CGContextSetLineDash(ctx, 0, dotIntervals.data(), dotIntervals.size());
++                        CGContextSetLineCap(ctx, kCGLineCapRound);
++                      } else if ([style isEqualToString:@"dashed"]) {
++                        const std::array<CGFloat, 2> dashIntervals = {thickness * 2.0f, thickness};
++                        CGContextSetLineDash(ctx, 0, dashIntervals.data(), dashIntervals.size());
++                        CGContextSetLineCap(ctx, kCGLineCapButt);
++                      } else {
++                        CGContextSetLineCap(ctx, kCGLineCapRound);
++                      }
++
++                      [layoutManager
++                          enumerateLineFragmentsForGlyphRange:targetGlyphRange
++                                                   usingBlock:^(
++                                                       CGRect lineRect,
++                                                       __unused CGRect usedRect,
++                                                       NSTextContainer *_Nonnull container,
++                                                       NSRange lineGlyphRange,
++                                                       __unused BOOL *_Nonnull innerStop) {
++                                                     NSRange intersection =
++                                                         NSIntersectionRange(targetGlyphRange, lineGlyphRange);
++                                                     if (intersection.length == 0) {
++                                                       return;
++                                                     }
++                                                     CGRect firstGlyphRect = [layoutManager
++                                                         boundingRectForGlyphRange:NSMakeRange(intersection.location, 1)
++                                                                   inTextContainer:container];
++                                                     CGRect lastGlyphRect = [layoutManager
++                                                         boundingRectForGlyphRange:NSMakeRange(
++                                                                                       NSMaxRange(intersection) - 1, 1)
++                                                                   inTextContainer:container];
++                                                     CGFloat x1 = firstGlyphRect.origin.x + frame.origin.x;
++                                                     CGFloat x2 = CGRectGetMaxX(lastGlyphRect) + frame.origin.x;
++                                                     CGFloat baseline =
++                                                         lineRect.origin.y + font.ascender + frame.origin.y;
++
++                                                     // NOLINTNEXTLINE(cppcoreguidelines-init-variables)
++                                                     for (NSString *line in lines) {
++                                                       CGFloat y = 0.0f;
++                                                       if ([line isEqualToString:@"underline"]) {
++                                                         if ([style isEqualToString:@"wavy"]) {
++                                                           y = baseline + 1.0f;
++                                                         } else {
++                                                           y = baseline + thickness + 1.0f;
++                                                         }
++                                                       } else {
++                                                         y = baseline - (font.ascender + font.descender) / 2.0f + 1.0f;
++                                                       }
++                                                       if ([style isEqualToString:@"wavy"]) {
++                                                         CGContextSaveGState(ctx);
++                                                         CGContextClipToRect(
++                                                             ctx,
++                                                             CGRectMake(
++                                                                 x1,
++                                                                 y - wavyCpDistance - thickness,
++                                                                 x2 - x1,
++                                                                 2 * wavyCpDistance + 2 * thickness));
++                                                         CGContextBeginPath(ctx);
++                                                         CGContextMoveToPoint(ctx, x1, y);
++                                                         CGFloat step = wavyWavelength / 2.0f;
++                                                         CGFloat wx = x1;
++                                                         while (wx < x2) {
++                                                           CGFloat midX = wx + step;
++                                                           CGContextAddCurveToPoint(
++                                                               ctx,
++                                                               midX,
++                                                               y + wavyCpDistance,
++                                                               midX,
++                                                               y - wavyCpDistance,
++                                                               wx + wavyWavelength,
++                                                               y);
++                                                           wx += wavyWavelength;
++                                                         }
++                                                         CGContextStrokePath(ctx);
++                                                         CGContextRestoreGState(ctx);
++                                                       } else {
++                                                         CGContextBeginPath(ctx);
++                                                         CGContextMoveToPoint(ctx, x1, y);
++                                                         CGContextAddLineToPoint(ctx, x2, y);
++                                                         CGContextStrokePath(ctx);
++                                                       }
++                                                     }
++                                                   }];
++
++                      CGContextRestoreGState(ctx);
+                     }
+-
+-                    CGFloat fontSize = font.pointSize;
+-                    // Thickness scales with the type size so the decoration
+-                    // remains visible at small sizes and proportionate at
+-                    // large ones. ~`fontSize / 12` plus a 1.5pt floor.
+-                    CGFloat thickness = MAX(fontSize / 12.0f, 1.5f);
+-                    CGFloat wavyWavelength = 1.0f + 2.0f * round(2.0f * thickness + 0.5f);
+-                    CGFloat wavyCpDistance = 0.5f + round(3.0f * thickness + 0.5f);
+-
+-                    NSRange targetGlyphRange = [layoutManager glyphRangeForCharacterRange:attrRange
+-                                                                     actualCharacterRange:nullptr];
+-
+-                    CGContextSaveGState(ctx);
+-                    CGContextSetStrokeColorWithColor(ctx, strokeColor.CGColor);
+-                    CGContextSetLineWidth(ctx, thickness);
+-                    CGContextSetShouldAntialias(ctx, YES);
+-
+-                    if ([style isEqualToString:@"dotted"]) {
+-                      const std::array<CGFloat, 2> dotIntervals = {0.0f, thickness * 2.0f};
+-                      CGContextSetLineDash(ctx, 0, dotIntervals.data(), dotIntervals.size());
+-                      CGContextSetLineCap(ctx, kCGLineCapRound);
+-                    } else if ([style isEqualToString:@"dashed"]) {
+-                      const std::array<CGFloat, 2> dashIntervals = {thickness * 2.0f, thickness};
+-                      CGContextSetLineDash(ctx, 0, dashIntervals.data(), dashIntervals.size());
+-                      CGContextSetLineCap(ctx, kCGLineCapButt);
+-                    } else {
+-                      CGContextSetLineCap(ctx, kCGLineCapRound);
+-                    }
+-
+-                    [layoutManager
+-                        enumerateLineFragmentsForGlyphRange:targetGlyphRange
+-                                                 usingBlock:^(
+-                                                     CGRect lineRect,
+-                                                     __unused CGRect usedRect,
+-                                                     NSTextContainer *_Nonnull container,
+-                                                     NSRange lineGlyphRange,
+-                                                     __unused BOOL *_Nonnull innerStop) {
+-                                                   NSRange intersection =
+-                                                       NSIntersectionRange(targetGlyphRange, lineGlyphRange);
+-                                                   if (intersection.length == 0) {
+-                                                     return;
+-                                                   }
+-                                                   CGRect firstGlyphRect = [layoutManager
+-                                                       boundingRectForGlyphRange:NSMakeRange(intersection.location, 1)
+-                                                                 inTextContainer:container];
+-                                                   CGRect lastGlyphRect = [layoutManager
+-                                                       boundingRectForGlyphRange:NSMakeRange(
+-                                                                                     NSMaxRange(intersection) - 1, 1)
+-                                                                 inTextContainer:container];
+-                                                   CGFloat x1 = firstGlyphRect.origin.x + frame.origin.x;
+-                                                   CGFloat x2 = CGRectGetMaxX(lastGlyphRect) + frame.origin.x;
+-                                                   CGFloat baseline =
+-                                                       lineRect.origin.y + font.ascender + frame.origin.y;
+-
+-                                                   // NOLINTNEXTLINE(cppcoreguidelines-init-variables)
+-                                                   for (NSString *line in lines) {
+-                                                     CGFloat y = 0.0f;
+-                                                     if ([line isEqualToString:@"underline"]) {
+-                                                       if ([style isEqualToString:@"wavy"]) {
+-                                                         y = baseline + 1.0f;
+-                                                       } else {
+-                                                         y = baseline + thickness + 1.0f;
+-                                                       }
+-                                                     } else {
+-                                                       y = baseline - (font.ascender + font.descender) / 2.0f + 1.0f;
+-                                                     }
+-                                                     if ([style isEqualToString:@"wavy"]) {
+-                                                       CGContextSaveGState(ctx);
+-                                                       CGContextClipToRect(
+-                                                           ctx,
+-                                                           CGRectMake(
+-                                                               x1,
+-                                                               y - wavyCpDistance - thickness,
+-                                                               x2 - x1,
+-                                                               2 * wavyCpDistance + 2 * thickness));
+-                                                       CGContextBeginPath(ctx);
+-                                                       CGContextMoveToPoint(ctx, x1, y);
+-                                                       CGFloat step = wavyWavelength / 2.0f;
+-                                                       CGFloat wx = x1;
+-                                                       while (wx < x2) {
+-                                                         CGFloat midX = wx + step;
+-                                                         CGContextAddCurveToPoint(
+-                                                             ctx,
+-                                                             midX,
+-                                                             y + wavyCpDistance,
+-                                                             midX,
+-                                                             y - wavyCpDistance,
+-                                                             wx + wavyWavelength,
+-                                                             y);
+-                                                         wx += wavyWavelength;
+-                                                       }
+-                                                       CGContextStrokePath(ctx);
+-                                                       CGContextRestoreGState(ctx);
+-                                                     } else {
+-                                                       CGContextBeginPath(ctx);
+-                                                       CGContextMoveToPoint(ctx, x1, y);
+-                                                       CGContextAddLineToPoint(ctx, x2, y);
+-                                                       CGContextStrokePath(ctx);
+-                                                     }
+-                                                   }
+-                                                 }];
+-
+-                    CGContextRestoreGState(ctx);
+                   }];
+     }
+   }
+diff --git a/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt b/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt
+--- a/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt
++++ b/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt
+@@ -41,6 +41,7 @@
+ import com.facebook.react.uimanager.PixelUtil.dpToPx
+ import com.facebook.react.uimanager.PixelUtil.pxToDp
+ import com.facebook.react.uimanager.ReactAccessibilityDelegate
++import com.facebook.react.views.text.internal.span.CanvasEffectSpan
+ import com.facebook.react.views.text.internal.span.CustomLetterSpacingSpan
+ import com.facebook.react.views.text.internal.span.CustomLineHeightSpan
+ import com.facebook.react.views.text.internal.span.CustomStyleSpan
+@@ -66,6 +67,7 @@
+ import kotlin.math.max
+ import kotlin.math.min
+ import org.json.JSONArray
++import org.json.JSONException
+ import org.json.JSONObject
+ 
+ /** Class responsible of creating [Spanned] object for the JS representation of Text */
+@@ -334,29 +336,8 @@
+               ),
+           )
+         }
+-        if (textAttributes.isUnderlineTextDecorationSet) {
+-          ops.add(
+-              SetSpanOperation(
+-                  start,
+-                  end,
+-                  ReactUnderlineSpan(
+-                      textAttributes.textDecorationColor,
+-                      textAttributes.textDecorationStyle,
+-                  ),
+-              ),
+-          )
+-        }
+-        if (textAttributes.isLineThroughTextDecorationSet) {
+-          ops.add(
+-              SetSpanOperation(
+-                  start,
+-                  end,
+-                  ReactStrikethroughSpan(
+-                      textAttributes.textDecorationColor,
+-                      textAttributes.textDecorationStyle,
+-                  ),
+-              ),
+-          )
++        addTextDecorationSpans(textAttributes) { span ->
++          ops.add(SetSpanOperation(start, end, span))
+         }
+         if (
+             (textAttributes.textShadowOffsetDx != 0f ||
+@@ -392,7 +373,8 @@
+       }
+ 
+       // Coalesce consecutive fragments with the same text effects into single spans.
+-      val effects = textAttributes.textEffects
++      val effects =
++          if (textEffectRegistry == null) emptyList() else registryTextEffects(textAttributes)
+       if (effects != pendingEffects) {
+         // Flush the previous pending effects
+         if (pendingEffects.isNotEmpty() && textEffectRegistry != null) {
+@@ -570,28 +552,8 @@
+           )
+         }
+ 
+-        if (fragment.props.isUnderlineTextDecorationSet) {
+-          spannable.setSpan(
+-              ReactUnderlineSpan(
+-                  fragment.props.textDecorationColor,
+-                  fragment.props.textDecorationStyle,
+-              ),
+-              start,
+-              end,
+-              spanFlags,
+-          )
+-        }
+-
+-        if (fragment.props.isLineThroughTextDecorationSet) {
+-          spannable.setSpan(
+-              ReactStrikethroughSpan(
+-                  fragment.props.textDecorationColor,
+-                  fragment.props.textDecorationStyle,
+-              ),
+-              start,
+-              end,
+-              spanFlags,
+-          )
++        addTextDecorationSpans(fragment.props) { span ->
++          spannable.setSpan(span, start, end, spanFlags)
+         }
+ 
+         if (
+@@ -628,7 +590,8 @@
+       }
+ 
+       // Coalesce consecutive fragments with the same text effects into single spans.
+-      val effects = fragment.props.textEffects
++      val effects =
++          if (textEffectRegistry == null) emptyList() else registryTextEffects(fragment.props)
+       if (effects != pendingEffects) {
+         if (pendingEffects.isNotEmpty() && textEffectRegistry != null) {
+           for (effect in pendingEffects) {
+@@ -1661,6 +1624,75 @@
+     var height: Float = 0f
+   }
+ 
++  // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
++  private const val DISTINCT_DECORATION_EFFECT = "AltrooMUIDistinctDecorationV1"
++
++  private fun registryTextEffects(
++      props: TextAttributeProps
++  ): List<TextAttributeProps.TextEffectEntry> {
++    val effects = props.textEffects
++    // Separate paint changes never break a registry effect's contiguous text range.
++    return if (effects.any { it.name == DISTINCT_DECORATION_EFFECT }) {
++      effects.filterNot { it.name == DISTINCT_DECORATION_EFFECT }
++    } else {
++      effects
++    }
++  }
++
++  private data class DecorationStroke(val color: Int, val style: TextDecorationStyle)
++
++  private fun decodeDecorationStroke(effect: JSONObject, line: String): DecorationStroke? {
++    val stroke = effect.optJSONObject(line) ?: return null
++    if (stroke.length() != 2) return null
++    val color = (stroke.opt("color") as? Number)?.toDouble() ?: return null
++    if (!color.isFinite() || color < 0 || color > 4294967295.0 || floor(color) != color) return null
++    val style =
++        when (stroke.opt("style")) {
++          "solid" -> TextDecorationStyle.SOLID
++          "double" -> TextDecorationStyle.DOUBLE
++          "dotted" -> TextDecorationStyle.DOTTED
++          "dashed" -> TextDecorationStyle.DASHED
++          "wavy" -> TextDecorationStyle.WAVY
++          else -> return null
++        }
++    return DecorationStroke(color.toLong().toInt(), style)
++  }
++
++  private inline fun addTextDecorationSpans(
++      props: TextAttributeProps,
++      add: (CanvasEffectSpan) -> Unit,
++  ) {
++    val raw = props.textEffects.lastOrNull { it.name == DISTINCT_DECORATION_EFFECT }?.props
++    if (raw != null) {
++      val parsed =
++          try {
++            JSONObject(raw)
++          } catch (_: JSONException) {
++            null
++          }
++      if (parsed?.length() == 2) {
++        val underline = decodeDecorationStroke(parsed, "underline")
++        val strike = decodeDecorationStroke(parsed, "line-through")
++        if (underline != null && strike != null) {
++          // Stock spans interpret zero as the glyph foreground. Keep a transparent stroke invisible.
++          if (Color.alpha(underline.color) != 0) {
++            add(ReactUnderlineSpan(underline.color, underline.style))
++          }
++          if (Color.alpha(strike.color) != 0) {
++            add(ReactStrikethroughSpan(strike.color, strike.style))
++          }
++          return
++        }
++      }
++    }
++    if (props.isUnderlineTextDecorationSet) {
++      add(ReactUnderlineSpan(props.textDecorationColor, props.textDecorationStyle))
++    }
++    if (props.isLineThroughTextDecorationSet) {
++      add(ReactStrikethroughSpan(props.textDecorationColor, props.textDecorationStyle))
++    }
++  }
++
+   private fun jsonStringToReadableMap(json: String?): ReadableMap? {
+     if (json == null) return null
+     return try {
+diff --git a/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp b/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp
+--- a/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp
++++ b/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp
+@@ -20,6 +20,25 @@
+ #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+ #include <react/renderer/textlayoutmanager/TextLayoutManagerExtended.h>
+ 
++// Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
++// The Android host can detect a source-built renderer across shared-library boundaries.
++extern "C" __attribute__((visibility("default"))) int
++altrooMuiNativeAndroidDistinctDecorationVersion() {
++  return 1;
++}
++
++// The stock TextEffect envelope needs corresponding BaseText renderer support.
++extern "C" __attribute__((visibility("default"))) int
++altrooMuiNativeAndroidStockMarkerDecorationVersion() {
++  return 1;
++}
++
++// The native host checks the renderer across Android shared libraries.
++extern "C" __attribute__((visibility("default"))) int
++altrooMuiNativeAndroidTextMeasureCacheVersion() {
++  return 1;
++}
++
+ namespace facebook::react {
+ 
+ static_assert(TextLayoutManagerExtended::supportsLineMeasurement());
+diff --git a/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h b/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
+--- a/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
++++ b/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
+@@ -123,21 +123,27 @@
+   return std::tie(
+              lhs.fontFamily,
+              lhs.fontWeight,
+              lhs.fontStyle,
+              lhs.fontVariant,
+              lhs.fontVariationSettings,
++             lhs.textTransform,
++             lhs.layoutDirection,
++             lhs.baseWritingDirection,
+              lhs.allowFontScaling,
+              lhs.dynamicTypeRamp,
+              lhs.alignment) ==
+       std::tie(
+              rhs.fontFamily,
+              rhs.fontWeight,
+              rhs.fontStyle,
+              rhs.fontVariant,
+              rhs.fontVariationSettings,
++             rhs.textTransform,
++             rhs.layoutDirection,
++             rhs.baseWritingDirection,
+              rhs.allowFontScaling,
+              rhs.dynamicTypeRamp,
+              rhs.alignment) &&
+       floatEquality(lhs.fontSize, rhs.fontSize) && floatEquality(lhs.fontSizeMultiplier, rhs.fontSizeMultiplier) &&
+       floatEquality(lhs.letterSpacing, rhs.letterSpacing) && floatEquality(lhs.lineHeight, rhs.lineHeight) &&
+       floatEquality(lhs.maxFontSizeMultiplier, rhs.maxFontSizeMultiplier);
+@@ -162,11 +168,14 @@
+   facebook::react::hash_combine_optionals(
+       seed,
+       textAttributes.fontWeight,
+       textAttributes.fontStyle,
+       textAttributes.fontVariant,
+       textAttributes.fontVariationSettings,
++      textAttributes.textTransform,
++      textAttributes.layoutDirection,
++      textAttributes.baseWritingDirection,
+       textAttributes.allowFontScaling,
+       textAttributes.dynamicTypeRamp,
+       textAttributes.alignment);
+   return seed;
+ }
+diff --git a/Libraries/Components/View/View.js b/Libraries/Components/View/View.js
+--- a/Libraries/Components/View/View.js
++++ b/Libraries/Components/View/View.js
+@@ -14,9 +14,18 @@
+ import TextAncestorContext from '../../Text/TextAncestorContext';
+ import ViewNativeComponent from './ViewNativeComponent';
+ import * as React from 'react';
+-import {use} from 'react';
++import {use, useRef} from 'react';
+ 
+ export type ViewInstance = HostInstance;
++
++// Exact handed-off objects use the direct path. An opted-in ref can also
++// resolve the same registered layer inside a native style composition.
++const altrooForwardedView = Symbol.for('altroo.mui-native.forwarded-view.v1');
++const altrooViewHosts: WeakMap<Object, React.ComponentType<any>> = new WeakMap();
++const altrooViewComposers: WeakMap<
++  Object,
++  {compose: (mixed, (Object) => boolean) => any, styles: WeakSet<Object>},
++> = new WeakMap();
+ 
+ /**
+  * The most fundamental component for building a UI. `View` is a container that
+@@ -115,8 +124,35 @@
+     };
+   }
+ 
++  // Keep the initially selected native leaf, even when a custom wrapper
++  // withdraws the registered style or replaces it with ordinary declarations.
++  const mountedView = useRef<any>(null);
++  const style = resolvedProps.style;
++  const registered =
++    mountedView.current !== ViewNativeComponent && ref != null && Array.isArray(style)
++      ? altrooViewComposers.get(ref)
++      : undefined;
++  const composition = registered?.compose(style, value => registered.styles.has(value));
++  const inline = composition?.inline ?? style;
++  const forwardedHost =
++    mountedView.current !== ViewNativeComponent &&
++    inline !== null &&
++    typeof inline === 'object'
++      ? altrooViewHosts.get(inline)
++      : undefined;
++  if (mountedView.current == null) {
++    mountedView.current = forwardedHost ?? ViewNativeComponent;
++  }
++  const Host = mountedView.current;
+   const actualView =
+-    ref == null ? (
++    Host !== ViewNativeComponent ? (
++      <Host
++        {...resolvedProps}
++        ref={ref}
++        altrooForwardedStyle={forwardedHost === Host ? inline : undefined}
++        altrooForwardedComposition={forwardedHost === Host ? composition : undefined}
++      />
++    ) : ref == null ? (
+       <ViewNativeComponent {...resolvedProps} />
+     ) : (
+       <ViewNativeComponent {...resolvedProps} ref={ref} />
+@@ -131,5 +167,23 @@
+ }
+ 
+ View.displayName = 'View';
++Object.defineProperty(View, altrooForwardedView, {
++  value: (
++    style: Object,
++    host: React.ComponentType<any>,
++    ref?: React.RefSetter<ViewInstance>,
++    compose?: (mixed, (Object) => boolean) => any,
++  ) => {
++    altrooViewHosts.set(style, host);
++    if (ref != null && compose != null) {
++      const registered = altrooViewComposers.get(ref);
++      if (registered) {
++        registered.styles.add(style);
++      } else {
++        altrooViewComposers.set(ref, {compose, styles: new WeakSet([style])});
++      }
++    }
++  },
++});
+ 
+ export default View;

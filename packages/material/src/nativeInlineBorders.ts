@@ -2,6 +2,35 @@
 import { I18nManager, Platform, StyleSheet, type StyleProp } from 'react-native';
 import { nativeStyleBorderDeclarations, type NativeStyle } from '@altroo/mui-native-system';
 
+// Fields the protected horizontal geometry and native inline merge can move
+// or clear when the physical parent direction changes.
+export const directionStyleKeys = [
+  'direction',
+  'left',
+  'right',
+  'start',
+  'end',
+  ...(['margin', 'padding'] as const).flatMap((kind) =>
+    (['Left', 'Right', 'Start', 'End', 'InlineStart', 'InlineEnd'] as const).map(
+      (side) => `${kind}${side}` as const,
+    ),
+  ),
+  ...(['Left', 'Right', 'Start', 'End'] as const).flatMap(
+    (side) => [`border${side}Color`, `border${side}Width`] as const,
+  ),
+  'borderTopLeftRadius',
+  'borderTopRightRadius',
+  'borderBottomLeftRadius',
+  'borderBottomRightRadius',
+  'borderTopStartRadius',
+  'borderTopEndRadius',
+  'borderBottomStartRadius',
+  'borderBottomEndRadius',
+  'borderStartStartRadius',
+  'borderStartEndRadius',
+  'borderEndStartRadius',
+  'borderEndEndRadius',
+] as const satisfies readonly (keyof NativeStyle)[];
 type NativeSide = 'Left' | 'Right' | 'Start' | 'End';
 /** @internal Map authored aliases using RN layout or border-paint semantics. */
 export function nativeInlineSideMapper(

@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import React from 'react';
 import { Pressable, type ViewInstance } from 'react-native';
 import { NativePressable } from '@altroo/mui-native-host';
@@ -16,7 +17,9 @@ const ref = React.createRef<ViewInstance>(),
 const own: ButtonBaseOwnProps = {
   disabled: false,
   disableRipple: true,
-  onKeyDown: (event) => event.key,
+  onKeyDown: (event) => {
+    if (event.key === 'Enter') event.defaultMuiPrevented = true;
+  },
 };
 const props: ButtonBaseProps = {
   ...own,

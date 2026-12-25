@@ -12,7 +12,7 @@ beforeEach(() => {
   jest.replaceProperty(Platform.constants, 'reactNativeVersion', {
     major: 0,
     minor: 88,
-    patch: 1,
+    patch: 2,
     prerelease: undefined,
   });
 });

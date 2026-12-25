@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reactNativeVersion": "0.88.1",
+  "reactNativeVersion": "0.88.2",
   "files": {
     "Libraries/Components/TextInput/TextInput.js": "7019827ab332d4f8357efd37849acf306fd3524c500eaec0113e3a8e089204d8",
     "Libraries/Components/TextInput/TextInputState.js": "7ce17fbf5d084868b42f08db3912a42affc932460bc6639ee74859e727586367",

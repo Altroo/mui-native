@@ -15,7 +15,6 @@ import android.view.MotionEvent;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.accessibility.AccessibilityNodeInfo;
-import android.widget.HorizontalScrollView;
 import android.widget.TextView;
 import com.facebook.react.views.view.ReactViewGroup;
 import java.io.File;
@@ -48,9 +47,29 @@ public final class CollapseScenario {
       require(launch != null, "Catalog must be installed"); launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK | Intent.FLAG_ACTIVITY_CLEAR_TASK);
       activity = driver.startActivitySync(launch);
       tagId = driver.getTargetContext().getResources().getIdentifier("react_test_id", "id", "dev.altroo.muinative.catalog");
-      await(() -> ui(() -> find("catalog-tabs") instanceof HorizontalScrollView && view("catalog-tabs").getWidth() > 0 && ((HorizontalScrollView)view("catalog-tabs")).getChildCount() > 0 && ((HorizontalScrollView)view("catalog-tabs")).getChildAt(0).getWidth() > 0), "Catalog tabs did not finish layout");
-      ui(() -> { HorizontalScrollView tabs = (HorizontalScrollView)view("catalog-tabs"); tabs.scrollTo(tabs.getChildAt(0).getWidth(), 0); return null; });
-      await(() -> ui(() -> { View tab=view("catalog-tab-Transitions"); Rect visible=new Rect(); return tab.getGlobalVisibleRect(visible) && visible.width()==tab.getWidth(); }), "Transitions tab must be fully visible after scrolling");
+      // The header can restore the selected tab during startup. Wait for the
+      // target itself to stay in view, regardless of which tabs follow it.
+      Rect previous = new Rect();
+      long[] visibleSince = {0};
+      await(() -> ui(() -> {
+        View tab = find("catalog-tab-Transitions");
+        Rect visible = new Rect();
+        if (tab == null || tab.getWidth() == 0 || tab.getHeight() == 0) {
+          previous.setEmpty();
+          return false;
+        }
+        if (!tab.getGlobalVisibleRect(visible) ||
+            visible.width() != tab.getWidth() || visible.height() != tab.getHeight()) {
+          tab.requestRectangleOnScreen(new Rect(0, 0, tab.getWidth(), tab.getHeight()), true);
+          previous.setEmpty();
+          return false;
+        }
+        if (!visible.equals(previous)) {
+          previous.set(visible);
+          visibleSince[0] = SystemClock.uptimeMillis();
+        }
+        return SystemClock.uptimeMillis() - visibleSince[0] >= 150;
+      }), "Transitions tab must be fully visible after scrolling");
       driver.waitForIdleSync();
       tap("catalog-tab-Transitions");
       await(() -> ui(() -> find("collapse-vertical-root") != null && find("collapse-horizontal-root") != null), "Transitions scene did not replace its predecessor");

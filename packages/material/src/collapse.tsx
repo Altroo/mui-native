@@ -1,9 +1,9 @@
 /* Collapse contracts and slot structure adapt MIT-licensed Material UI 9.5.0.
  * Copyright (c) MUI contributors. See NOTICE and upstream/collapse.json.
- * Native measurement and animation: Copyright (c) 2026 Altroo and contributors. */
+ * Native measurement and animation: Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT */
 import React, {
+  createContext,
   forwardRef,
-  useCallback,
   useContext,
   useInsertionEffect,
   useLayoutEffect,
@@ -13,8 +13,12 @@ import React, {
 } from 'react';
 import {
   Animated,
+  I18nManager,
+  Platform,
   StyleSheet,
+  TextInput,
   View,
+  useWindowDimensions,
   type ViewInstance,
   type ViewProps,
   type LayoutChangeEvent,
@@ -23,16 +27,39 @@ import {
 import {
   diagnostic,
   NativeTextScope,
+  componentRootStyle,
+  applyNativeTextMetrics,
+  nativeStyleTextMetrics,
   useNativeTextRootRef,
   nativeTextStyleContext,
   resolveSlotProps,
   useDefaultProps,
   useNativeTextContext,
+  type NativePreparedStyle,
   type NativeStyle,
   type SlotProps,
   type SxProps,
+  type StyleContext,
+  type Theme,
 } from '@altroo/mui-native-system';
-import { useTheme, useSx, useComponentStyle } from './themeProvider';
+import {
+  NativeDirectionOwnerContext,
+  ownedStructuralCases,
+} from '@altroo/mui-native-host/internal/structural-root';
+import { useTheme, useSx } from './themeProvider';
+import {
+  AccordionStructuralView,
+  prepareAccordionSlotDirection,
+  snapshotAccordionSlotInline,
+  retainAccordionInlineDirection,
+} from './accordionStructuralRoot';
+import {
+  directionOf,
+  mergeNativeRootStyle,
+  prepareInlineDirections,
+  retainInlineDirections,
+} from './nativeControlStyles';
+import { directionStyleKeys } from './nativeInlineBorders';
 import { useForkRef } from './utils';
 import NativeTransition from './NativeTransition';
 import { NativeTransitionReadiness } from './transitionReadiness';
@@ -44,7 +71,7 @@ import {
   stripTiming,
   type NativeOpacityTiming,
 } from './nativeTransitionTiming';
-import type { TransitionProps, TransitionStatus } from './transitions/types';
+import type { NativeTransitionStyle, TransitionProps, TransitionStatus } from './transitions/types';
 import type { CollapseClasses } from './collapseClasses';
 export * from './collapseClasses';
 
@@ -86,11 +113,12 @@ export interface CollapseProps
   children?: React.ReactNode;
   collapsedSize?: string | number;
   component?: React.ComponentType<any>;
+  as?: React.ComponentType<any> | undefined;
   classes?: Partial<CollapseClasses>;
   className?: string;
   id?: string;
   orientation?: 'horizontal' | 'vertical';
-  style?: StyleProp<NativeStyle>;
+  style?: StyleProp<NativeStyle & NativeTransitionStyle>;
   sx?: SxProps;
   timeout?: TransitionProps['timeout'] | 'auto';
 }
@@ -123,6 +151,100 @@ function liveGeometry(
 }
 
 /** Named slot styles and text inheritance stay inside the actual native subtree. */
+// React retains an effect's cleanup until teardown. Keep that cleanup outside
+// the render scope that also owns slot props and children.
+function mountFrame(alive: React.RefObject<boolean>) {
+  alive.current = true;
+  return () => {
+    alive.current = false;
+  };
+}
+function mountSurface(
+  alive: React.RefObject<boolean>,
+  animation: React.RefObject<Animated.CompositeAnimation | undefined>,
+  value: Animated.Value,
+) {
+  alive.current = true;
+  return () => {
+    alive.current = false;
+    animation.current?.stop();
+    value.stopAnimation();
+  };
+}
+function collapseSlotStyle({
+  theme,
+  owner,
+  sx,
+  authored,
+  context,
+  directionOwner,
+  physicalHost,
+  protectOrdinary = false,
+}: {
+  theme: Theme;
+  owner: CollapseOwnerState;
+  sx: SxProps | undefined;
+  authored: StyleProp<NativeStyle>;
+  context: StyleContext & { parentDirection: 'ltr' | 'rtl' };
+  directionOwner: string | null | undefined;
+  physicalHost: boolean;
+  protectOrdinary?: boolean;
+}) {
+  const source = componentRootStyle(
+    theme,
+    'MuiCollapse',
+    { ...owner },
+    sx,
+    authored,
+    context,
+    !!directionOwner || protectOrdinary,
+  );
+  const hasEdges =
+    (directionOwner || protectOrdinary) &&
+    directionStyleKeys.some((key) => key !== 'direction' && Object.hasOwn(source.computed, key));
+  const edgeOwner = hasEdges ? directionOwner || undefined : undefined;
+  // The custom component can run before the protected projection. Both lanes
+  // use these already-read native declarations, including metric provenance.
+  const needsSnapshot = edgeOwner || (protectOrdinary && hasEdges);
+  const snapshot = needsSnapshot ? snapshotAccordionSlotInline(source.authored) : undefined;
+  const inline = needsSnapshot ? snapshot : source.authored;
+  const project = edgeOwner
+    ? (protectPhysicalGeometry: boolean, overrides?: NativeStyle) =>
+        prepareAccordionSlotDirection(
+          edgeOwner,
+          theme,
+          source.programme,
+          { ...context, protectPhysicalGeometry },
+          overrides ? snapshotAccordionSlotInline([snapshot, overrides]) : snapshot,
+        )
+    : undefined;
+  // The opaque wrapper initially sees Yoga inputs. A participating terminal
+  // can project protected edges once it knows the final native layer order.
+  const directional = project?.(physicalHost);
+  const computed = directional?.computed ?? source.computed;
+  const merged =
+    directional?.style ?? mergeNativeRootStyle(context.parentDirection, computed, inline);
+  const style =
+    applyNativeTextMetrics(merged, computed, nativeStyleTextMetrics([computed, inline])) ?? merged;
+  const ordinaryDirections =
+    protectOrdinary && hasEdges
+      ? prepareInlineDirections(theme, source.programme, snapshot, context)
+      : undefined;
+  return {
+    style,
+    ordinaryDirections,
+    prepared: source.prepared,
+    direction: directional?.presentation,
+    forwardedView: physicalHost
+      ? undefined
+      : {
+          owner: edgeOwner,
+          prepared: source.prepared,
+          project: project ? (overrides?: NativeStyle) => project(true, overrides) : undefined,
+        },
+  };
+}
+
 const Frame = forwardRef<
   ViewInstance,
   {
@@ -132,57 +254,145 @@ const Frame = forwardRef<
     resolved: NativeCollapseSlotProps;
     base: SxProps;
     identity: symbol;
+    supportsDirection: boolean;
     children?: React.ReactNode;
   }
->(function Frame({ slot, Component, owner, resolved, base, identity, children }, ref) {
+>(function Frame(
+  { slot, Component, owner, resolved, base, identity, supportsDirection, children },
+  ref,
+) {
   const { root: scopeRoot, ref: scopeRef } = useNativeTextRootRef(ref);
   const theme = useTheme(),
     parent = useNativeTextContext();
+  const inheritedOwner = useContext(NativeDirectionOwnerContext);
+  const { width } = useWindowDimensions();
   const { sx, style, ownerState: _ownerState, ref: _ref, component, as, id, ...native } = resolved;
   const Leaf = component ?? as;
   const Element = Component === View ? (Leaf ?? View) : Component;
+  const parentDirection = parent?.direction ?? theme.direction;
   const committed = useRef(identity);
   useInsertionEffect(() => {
     committed.current = identity;
   });
   const alive = useRef(true);
-  useLayoutEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-    };
-  }, []);
-  const computed = useComponentStyle('MuiCollapse', { ...owner }, sx, {
-    ...nativeTextStyleContext(parent, style, theme),
-    slot,
-    rootSlot: slot,
-    skipVariants: true,
-    baseStyle: base,
-    nativeStyle: StyleSheet.flatten(style) ?? undefined,
+  useLayoutEffect(() => mountFrame(alive), []);
+  const frame = collapseSlotStyle({
+    theme,
+    owner,
+    sx,
+    authored: style,
+    context: {
+      ...nativeTextStyleContext(parent, style, theme),
+      width,
+      parentDirection,
+      slot,
+      rootSlot: slot,
+      skipVariants: true,
+      baseStyle: base,
+    },
+    directionOwner: supportsDirection ? inheritedOwner : null,
+    physicalHost: Element === View,
+    protectOrdinary:
+      !supportsDirection && Platform.OS === 'android' && I18nManager.doLeftAndRightSwapInRTL,
   });
+  const hostProps = {
+    ...native,
+    nativeID: native.nativeID ?? id,
+    onLayout(event: LayoutChangeEvent) {
+      if (alive.current && committed.current === identity) native.onLayout?.(event);
+    },
+  };
   return (
-    <NativeTextScope rootRef={scopeRoot} theme={theme} style={[computed, style]} content={children}>
-      {(viewStyle, content) => (
-        <Element
-          {...native}
-          {...(Component !== View && Leaf ? { as: Leaf } : {})}
-          nativeID={native.nativeID ?? id}
-          onLayout={(event: LayoutChangeEvent) => {
-            if (alive.current && committed.current === identity) native.onLayout?.(event);
-          }}
-          ref={scopeRef}
-          {...(Element === View ? {} : { ownerState: owner })}
-          style={viewStyle}
-        >
-          {content}
-        </Element>
-      )}
+    <NativeTextScope rootRef={scopeRoot} theme={theme} style={frame.style} content={children}>
+      {(viewStyle, content) =>
+        supportsDirection && Element === View ? (
+          <AccordionStructuralView
+            {...hostProps}
+            nativeRef={scopeRef}
+            prepared={frame.prepared}
+            inheritedDirection={frame.direction}
+            style={viewStyle}
+          >
+            {content}
+          </AccordionStructuralView>
+        ) : (
+          <Element
+            {...hostProps}
+            {...(Component !== View && Leaf ? { as: Leaf } : {})}
+            ref={scopeRef}
+            {...(Element === View ? {} : { ownerState: owner })}
+            style={
+              frame.ordinaryDirections
+                ? retainInlineDirections(
+                    viewStyle,
+                    frame.ordinaryDirections,
+                    directionOf(frame.style.direction, parentDirection),
+                  )
+                : retainAccordionInlineDirection(
+                    viewStyle,
+                    frame.direction,
+                    supportsDirection ? frame.forwardedView : undefined,
+                    scopeRef,
+                  )
+            }
+          >
+            {content}
+          </Element>
+        )
+      }
     </NativeTextScope>
   );
 });
 
+function collapseRootTerminal(props: CollapseProps, root: NativeCollapseSlotProps) {
+  // A transition-level as arrives after the root slot props, even when undefined.
+  return Object.hasOwn(props, 'as') ? props.as : (root.component ?? props.component ?? root.as);
+}
+
+const CollapseRootPresentation = createContext<{
+  prepared: NativePreparedStyle;
+  direction?: React.ComponentProps<typeof AccordionStructuralView>['inheritedDirection'];
+  forwardedView: ReturnType<typeof collapseSlotStyle>['forwardedView'];
+} | null>(null);
+
+function createCollapseAnimatedRoot(Root: React.ComponentType<NativeCollapseSlotProps>) {
+  const Terminal = forwardRef<ViewInstance, NativeCollapseSlotProps>(function CollapseTerminal(
+    { style, children, ...props },
+    ref,
+  ) {
+    const root = useContext(CollapseRootPresentation);
+    // Annotate only the resolved native style, after Animated has flattened it.
+    // A custom root still receives the Collapse style as its native inline layer.
+    if (Root === View && root)
+      return (
+        <AccordionStructuralView
+          {...props}
+          nativeRef={ref}
+          style={style}
+          prepared={root.prepared}
+          inheritedDirection={root.direction}
+        >
+          {children}
+        </AccordionStructuralView>
+      );
+    const inline = retainAccordionInlineDirection(
+      style,
+      root?.direction,
+      ownedStructuralCases?.peerSelectors ? root?.forwardedView : undefined,
+      ref,
+    );
+    return (
+      <Root {...props} ref={ref} style={inline}>
+        {children}
+      </Root>
+    );
+  });
+  return Animated.createAnimatedComponent(Terminal);
+}
+
 interface SurfaceProps {
   props: CollapseProps;
+  inheritAccordionDirection: boolean;
   status: Exclude<TransitionStatus, 'unmounted'>;
   phase: number;
   identity: symbol;
@@ -205,6 +415,7 @@ interface SurfaceProps {
 }
 function Surface({
   props,
+  inheritAccordionDirection,
   status,
   phase,
   identity,
@@ -228,7 +439,7 @@ function Surface({
     collapsedSize = '0px',
     in: open = false,
     children,
-    component,
+    component: _component,
     slots = {},
     slotProps: _slotProps,
     sx,
@@ -252,6 +463,7 @@ function Surface({
     onExiting: _onExiting,
     onExited: _onExited,
     ownerState: _incomingOwnerState,
+    as: _as,
     ...native
   } = props as CollapseProps & { ownerState?: unknown };
   if (classes || className)
@@ -264,14 +476,21 @@ function Surface({
   const owner: CollapseOwnerState = { ...props, orientation, collapsedSize, state: status };
   const { root, wrapper, inner } = resolved;
   const RootSlot = slots.root ?? View;
-  const RootLeaf = root.component ?? component ?? root.as;
+  const hasAs = Object.hasOwn(props, 'as');
+  const RootLeaf = collapseRootTerminal(props, root);
   const Root = RootSlot === View ? (RootLeaf ?? View) : RootSlot,
     Wrapper = slots.wrapper ?? View,
     Inner = slots.wrapperInner ?? View;
-  const AnimatedRoot = useMemo(
-    () => (Root === View ? Animated.View : Animated.createAnimatedComponent(Root)),
-    [Root],
-  );
+  const directionOwner = useContext(NativeDirectionOwnerContext);
+  const supportsDirection =
+    inheritAccordionDirection && !!ownedStructuralCases?.synchronizedDirectionCases;
+  const inheritsNativeDirection = supportsDirection && directionOwner != null;
+  // Wrapper refs and children must survive entering or leaving a direction case.
+  const supportsFrameDirection = supportsDirection && !!ownedStructuralCases?.peerSelectors;
+  const AnimatedRoot = useMemo(() => {
+    if (supportsDirection) return createCollapseAnimatedRoot(Root);
+    return Root === View ? Animated.View : Animated.createAnimatedComponent(Root);
+  }, [Root, supportsDirection]);
   const {
     ref: slotRef,
     sx: rootSx,
@@ -289,28 +508,42 @@ function Surface({
   const { root: scopeRoot, ref: scopeRef } = useNativeTextRootRef(rootHandle);
   const zero = (typeof collapsedSize === 'number' ? `${collapsedSize}px` : collapsedSize) === '0px';
   const hidden = status === 'exited' && !open && zero;
-  const computed = useComponentStyle(
-    'MuiCollapse',
-    { ...owner },
-    Object.hasOwn(root, 'sx') ? rootSx : sx,
-    {
-      ...nativeTextStyleContext(parent, [style, rootStyle], theme),
-      states: [...(status === 'entered' ? ['entered'] : []), ...(hidden ? ['hidden'] : [])],
-      overrideKeys: [
-        orientation,
-        ...(status === 'entered' ? ['entered'] : []),
-        ...(hidden ? ['hidden'] : []),
-      ],
-      baseStyle: {
-        overflow: status === 'entered' ? 'visible' : 'hidden',
-        flexDirection: horizontal ? 'row' : 'column',
-        direction: theme.direction,
-        [horizontal ? 'minWidth' : 'minHeight']:
-          typeof collapsedSize === 'number' ? `${collapsedSize}px` : collapsedSize,
-      },
+  const parentDirection = parent?.direction ?? theme.direction;
+  const { width } = useWindowDimensions();
+  const authored: StyleProp<NativeStyle> = [stripTiming(style), stripTiming(rootStyle)];
+  const styleContext = {
+    ...nativeTextStyleContext(parent, authored, theme),
+    width,
+    parentDirection,
+    states: [...(status === 'entered' ? ['entered'] : []), ...(hidden ? ['hidden'] : [])],
+    overrideKeys: [
+      orientation,
+      ...(status === 'entered' ? ['entered'] : []),
+      ...(hidden ? ['hidden'] : []),
+    ],
+    baseStyle: {
+      overflow: status === 'entered' ? 'visible' : 'hidden',
+      flexDirection: horizontal ? 'row' : 'column',
+      // A forwarded animated root inherits from its actual native parent.
+      ...(inheritsNativeDirection ? {} : { direction: parentDirection }),
+      [horizontal ? 'minWidth' : 'minHeight']:
+        typeof collapsedSize === 'number' ? `${collapsedSize}px` : collapsedSize,
     },
-  );
-  const staticStyle = StyleSheet.flatten([computed, stripTiming(style), stripTiming(rootStyle)]);
+  };
+  const {
+    style: staticStyle,
+    prepared,
+    direction,
+    forwardedView,
+  } = collapseSlotStyle({
+    theme,
+    owner,
+    sx: Object.hasOwn(root, 'sx') ? rootSx : sx,
+    authored,
+    context: styleContext,
+    directionOwner: inheritsNativeDirection ? directionOwner : null,
+    physicalHost: Root === View,
+  });
   const [value] = useState(() => new Animated.Value(status === 'entered' ? 1 : 0));
   const collapsedNative = useSx({
     [axis]: typeof collapsedSize === 'number' ? `${collapsedSize}px` : collapsedSize,
@@ -322,9 +555,23 @@ function Surface({
         ? 0
         : geometry[axis]
       : resolveCollapsed(collapsedValue, axis);
+  // Keep static sizes in the React commit. An attached interpolation turns
+  // each endpoint setValue into a separate Fabric update. A delayed or paused
+  // transition still needs its current progress until it can move.
+  const target = status === 'entering' || status === 'entered' ? 1 : 0;
+  const immediate = reduce || (timing.duration === 0 && timing.delay === 0);
+  const settled = status === 'entered' || status === 'exited';
+  const fixedSize =
+    settled || (ready && !paused && immediate)
+      ? target === 1
+        ? geometry[axis]
+        : collapsedPixels
+      : undefined;
   const dimension = useMemo(
-    () => value.interpolate({ inputRange: [0, 1], outputRange: [collapsedPixels, geometry[axis]] }),
-    [value, collapsedPixels, geometry, axis],
+    () =>
+      fixedSize ??
+      value.interpolate({ inputRange: [0, 1], outputRange: [collapsedPixels, geometry[axis]] }),
+    [fixedSize, value, collapsedPixels, geometry, axis],
   );
   const committedScope = useRef(identity),
     alive = useRef(true);
@@ -336,23 +583,21 @@ function Surface({
   useLayoutEffect(() => {
     if (ready) previouslyMeasured.current = true;
   }, [ready]);
-  useLayoutEffect(() => {
-    alive.current = true;
-    return () => {
-      alive.current = false;
-      animation.current?.stop();
-      value.stopAnimation();
-    };
-  }, [value]);
+  useLayoutEffect(() => mountSurface(alive, animation, value), [value]);
   useLayoutEffect(() => {
     animation.current?.stop();
     animation.current = undefined;
-    const target = status === 'entering' || status === 'entered' ? 1 : 0;
     // Ref attachment precedes layout effects. A terminal completion must still
     // belong to that committed node, including private leaf changes in a slot.
     if (terminalCurrent?.() === false) return;
     // Disabled phases must reach their endpoint even before new layout arrives.
-    if (status === 'entered' || status === 'exited') {
+    if (settled) {
+      if (hidden) {
+        // Clear the retained editor's focus at the committed hidden endpoint.
+        // Otherwise reopening can displace an editor focused elsewhere.
+        const editor = TextInput.State.currentlyFocusedInput();
+        if (editor && scopeRoot.current?.contains?.(editor)) editor.blur();
+      }
       value.setValue(target);
       return;
     }
@@ -377,7 +622,7 @@ function Surface({
       run.stop();
       value.stopAnimation();
     };
-  }, [status, phase, ready, paused, reduce, identity, value]);
+  }, [status, phase, ready, paused, reduce, identity, value, hidden, scopeRoot, settled, target]);
   const mergedNative = { ...rootNative, ...native };
   const rootLayout = mergedNative.onLayout;
   const rootId = Object.hasOwn(native, 'nativeID')
@@ -410,80 +655,105 @@ function Surface({
     horizontal && floating && (staticStyle?.height == null || staticStyle.height === 'auto')
       ? { height: geometry.height }
       : undefined;
-  return (
-    <NativeTextScope
-      rootRef={scopeRoot}
-      theme={theme}
-      style={[computed, stripTiming(style), stripTiming(rootStyle)]}
+  const content = (
+    <Frame
+      key={wrapperKey}
+      slot="wrapper"
+      identity={identity}
+      supportsDirection={supportsFrameDirection}
+      Component={Wrapper}
+      owner={owner}
+      resolved={{ ...wrapperProps, onLayout: wrapperOnLayout }}
+      ref={wrapperHandle}
+      base={{
+        flexShrink: 0,
+        flexDirection: 'row',
+        ...(horizontal ? {} : { width: '100%' }),
+        ...(floating ? { position: 'absolute' } : {}),
+      }}
     >
-      {(viewStyle) => (
-        <AnimatedRoot
-          {...mergedNative}
-          {...(RootSlot !== View && RootLeaf ? { as: RootLeaf } : {})}
-          key={rootKey}
-          ref={scopeRef}
-          {...(Root === View ? {} : { ownerState: owner })}
-          nativeID={rootId}
-          onLayout={rootOnLayout}
-          pointerEvents={hidden ? 'none' : mergedNative.pointerEvents}
-          aria-hidden={hidden ? true : mergedNative['aria-hidden']}
-          accessibilityElementsHidden={hidden || mergedNative.accessibilityElementsHidden}
-          importantForAccessibility={
-            hidden ? 'no-hide-descendants' : mergedNative.importantForAccessibility
-          }
-          style={[
-            viewStyle,
-            crossSize,
-            {
-              [axis]:
-                status === 'entered'
-                  ? 'auto'
-                  : ready || previouslyMeasured.current
-                    ? dimension
-                    : collapsedValue,
-            },
-            hidden && { opacity: 0 },
-          ]}
-        >
-          <Frame
-            key={wrapperKey}
-            slot="wrapper"
-            identity={identity}
-            Component={Wrapper}
-            owner={owner}
-            resolved={{ ...wrapperProps, onLayout: wrapperOnLayout }}
-            ref={wrapperHandle}
-            base={{
-              flexShrink: 0,
-              flexDirection: 'row',
-              ...(horizontal ? {} : { width: '100%' }),
-              ...(floating ? { position: 'absolute' } : {}),
-            }}
+      <Frame
+        key={innerKey}
+        slot="wrapperInner"
+        identity={identity}
+        supportsDirection={supportsFrameDirection}
+        Component={Inner}
+        owner={owner}
+        resolved={innerProps}
+        ref={inner.ref}
+        base={{ flexShrink: 0, ...(horizontal ? {} : { width: '100%' }) }}
+      >
+        {children}
+      </Frame>
+    </Frame>
+  );
+  return (
+    <NativeTextScope rootRef={scopeRoot} theme={theme} style={staticStyle}>
+      {(viewStyle) => {
+        const animated = (
+          <AnimatedRoot
+            {...mergedNative}
+            {...(RootSlot !== View && (hasAs || RootLeaf) ? { as: RootLeaf } : {})}
+            key={rootKey}
+            ref={scopeRef}
+            {...(Root === View ? {} : { ownerState: owner })}
+            nativeID={rootId}
+            onLayout={rootOnLayout}
+            pointerEvents={hidden ? 'none' : mergedNative.pointerEvents}
+            aria-hidden={hidden ? true : mergedNative['aria-hidden']}
+            accessibilityElementsHidden={hidden || mergedNative.accessibilityElementsHidden}
+            importantForAccessibility={
+              hidden ? 'no-hide-descendants' : mergedNative.importantForAccessibility
+            }
+            style={[
+              viewStyle,
+              crossSize,
+              {
+                [axis]:
+                  status === 'entered'
+                    ? 'auto'
+                    : ready || previouslyMeasured.current
+                      ? dimension
+                      : collapsedValue,
+              },
+              hidden && { opacity: 0 },
+            ]}
           >
-            <Frame
-              key={innerKey}
-              slot="wrapperInner"
-              identity={identity}
-              Component={Inner}
-              owner={owner}
-              resolved={innerProps}
-              ref={inner.ref}
-              base={{ flexShrink: 0, ...(horizontal ? {} : { width: '100%' }) }}
-            >
-              {children}
-            </Frame>
-          </Frame>
-        </AnimatedRoot>
-      )}
+            {content}
+          </AnimatedRoot>
+        );
+        if (!supportsDirection) return animated;
+        return (
+          <CollapseRootPresentation.Provider value={{ prepared, direction, forwardedView }}>
+            {animated}
+          </CollapseRootPresentation.Provider>
+        );
+      }}
     </NativeTextScope>
   );
+}
+
+// The native ref must stay stable without retaining the render's original
+// props/children through the measurement effect's shared closure environment.
+function createWrapperCapture(
+  wrapper: React.RefObject<ViewInstance | null>,
+  setNode: React.Dispatch<React.SetStateAction<ViewInstance | null>>,
+) {
+  return (node: ViewInstance | null) => {
+    wrapper.current = node;
+    setNode(node);
+  };
 }
 
 export const Collapse: React.ForwardRefExoticComponent<
   React.PropsWithoutRef<CollapseProps> & React.RefAttributes<ViewInstance>
 > & { muiSupportAuto: true } = Object.assign(
   forwardRef<ViewInstance, CollapseProps>(function Collapse(inProps, forwardedRef) {
-    const props = useDefaultProps({ props: inProps, name: 'MuiCollapse' });
+    // Accordion supplies this only to its own Collapse transition.
+    const { muiInheritAccordionDirection, ...publicProps } = inProps as CollapseProps & {
+      muiInheritAccordionDirection?: true;
+    };
+    const props = useDefaultProps({ props: publicProps, name: 'MuiCollapse' });
     const theme = useTheme(),
       parentReady = useContext(NativeTransitionReadiness);
     const {
@@ -505,26 +775,28 @@ export const Collapse: React.ForwardRefExoticComponent<
       wrapper = useRef<ViewInstance | null>(null);
     const rootHandle = useForkRef(root, forwardedRef);
     const [wrapperNode, setWrapperNode] = useState<ViewInstance | null>(null);
-    const captureWrapper = useCallback((node: ViewInstance | null) => {
-      wrapper.current = node;
-      setWrapperNode(node);
-    }, []);
+    const captureWrapper = useMemo(
+      () => createWrapperCapture(wrapper, setWrapperNode),
+      [wrapper, setWrapperNode],
+    );
     const slotOwner = { ...props, orientation, collapsedSize } as CollapseOwnerState;
     const resolved = {
       root: resolveSlotProps(props.slotProps?.root, slotOwner) ?? {},
       wrapper: resolveSlotProps(props.slotProps?.wrapper, slotOwner) ?? {},
       inner: resolveSlotProps(props.slotProps?.wrapperInner, slotOwner) ?? {},
     };
+    const RootSlot = slots.root ?? View;
+    const rootLeaf = collapseRootTerminal(props, resolved.root);
+    // Equivalent default roots reuse the measurement already taken on that host.
+    const layoutTerminal = RootSlot === View ? (rootLeaf ?? View) : rootLeaf;
     const identity = useMemo(
       () => Symbol('collapse-layout'),
       [
         orientation,
-        props.component,
-        slots.root,
+        RootSlot,
+        layoutTerminal,
         slots.wrapper,
         slots.wrapperInner,
-        resolved.root.component,
-        resolved.root.as,
         resolved.wrapper.component,
         resolved.wrapper.as,
         resolved.inner.component,
@@ -675,6 +947,7 @@ export const Collapse: React.ForwardRefExoticComponent<
           {(status, phase, paused = false, terminalCurrent) => (
             <Surface
               props={props}
+              inheritAccordionDirection={muiInheritAccordionDirection === true}
               status={status}
               phase={phase}
               identity={identity}

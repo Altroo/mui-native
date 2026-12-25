@@ -32,10 +32,20 @@ import {
   refreshNativeStyle,
   refreshNativeRootPreparation,
 } from '@altroo/mui-native-system/internal/prepared-style';
+import { useNativeStructuralFacts } from '@altroo/mui-native-system/internal/prepared-style';
 import { THEME_ID } from './themeProvider';
 import { mergeNativeRootStyle } from './nativeControlStyles';
+import { useAccordionRootMotion, renderAccordionRootMotion } from './accordionRootMotion';
 import { NativeStyleScope, nativeStyleAncestors, useNativeStyleRef } from './nativeStyleScope';
 import { NativeButtonGroupRules } from './buttonGroupContext';
+import {
+  AccordionStructuralView,
+  AccordionDirectionOwnerContext,
+  AccordionRootTextScope,
+  createAccordionStructuralPreparation,
+  prepareAccordionInheritedDirection,
+  useAccordionStructuralRoot,
+} from './accordionStructuralRoot';
 import { boxClasses } from './boxClasses';
 import { unstable_ClassNameGenerator } from './classNameGenerator';
 import type { NativeBoxComponent, NativeBoxRootProps } from './boxTypes';
@@ -58,6 +68,10 @@ export const Box: NativeBoxComponent = forwardRef<ViewInstance, NativeBoxRootPro
     const forwardedStyle = useNativeRootStyleForward(boxRoot, inProps.className);
     const { root, ref } = useNativeTextRootRef(forwarded),
       nativeRef = useNativeStyleRef(root, ref);
+    const structuralFacts = useNativeStructuralFacts(root);
+    const rootMotion = useAccordionRootMotion();
+    const structuralRoot = useAccordionStructuralRoot(inProps.className);
+    const directionOwner = useContext(AccordionDirectionOwnerContext);
     // Box is anonymous to styled/theme defaults: it must never resolve MuiBox.
     const input = separateNativeRootProps(inProps),
       props = input.props;
@@ -90,11 +104,14 @@ export const Box: NativeBoxComponent = forwardRef<ViewInstance, NativeBoxRootPro
       );
     const Root = typeof chosen === 'string' ? View : chosen;
     const terminal = Root === View || Root === Text;
+    const inheritedDirection =
+      directionOwner && Root === View && !handoff && !structuralRoot ? directionOwner : undefined;
     const rootClass = joinClassNames(className, generateClassName(defaultClassName)),
       classes = rootClass.split(/\s+/).filter(Boolean);
     const parent = useNativeTextContext(),
       rules = useContext(NativeButtonGroupRules),
       { width } = useWindowDimensions();
+    const textContext = nativeTextStyleContext(parent, style, theme);
     const restoredStyle = restoreNativeRootStyle(input, props);
     const authoredStyle = forwardedStyle
       ? retainNativeRootCss(restoredStyle, forwardedStyle.programme, Object.hasOwn(props, 'style'))
@@ -108,13 +125,14 @@ export const Box: NativeBoxComponent = forwardRef<ViewInstance, NativeBoxRootPro
       {
         sourceClass: true,
         styleCache,
-        ...nativeTextStyleContext(parent, style, theme),
+        ...textContext,
         width,
         classes,
+        ...structuralFacts,
         ancestors: nativeStyleAncestors(rules, { classes }),
         protectPhysicalGeometry: true,
       },
-      handoff !== null || !terminal,
+      handoff !== null || !terminal || structuralRoot || inheritedDirection !== undefined,
     );
     const paint = (next: NativeStyle) => {
       const merged = mergeNativeRootStyle(parent?.direction ?? theme.direction, next, authored);
@@ -127,9 +145,10 @@ export const Box: NativeBoxComponent = forwardRef<ViewInstance, NativeBoxRootPro
       if (chosen !== View && chosen !== 'div') throw Error('Cooperating Box requires View/div');
       const context = {
         styleCache,
-        ...nativeTextStyleContext(parent, style, theme),
+        ...textContext,
         width,
         classes,
+        ...structuralFacts,
         protectPhysicalGeometry: true,
       };
       const preparation = handoff.prepare({
@@ -150,19 +169,21 @@ export const Box: NativeBoxComponent = forwardRef<ViewInstance, NativeBoxRootPro
                 style={current.presentation}
                 content={children}
               >
-                {(presentation, content) => (
-                  <NativeRootHandoffContext.Provider value={null}>
-                    {handoff.render({
-                      preparation: current,
-                      hostProps: native,
-                      nativeRef,
-                      children: content,
-                      presentation,
-                      theme,
-                      classes,
-                    })}
-                  </NativeRootHandoffContext.Provider>
-                )}
+                {(resolvedStyle, content) =>
+                  renderAccordionRootMotion(rootMotion, root, resolvedStyle, (presentation) => (
+                    <NativeRootHandoffContext.Provider value={null}>
+                      {handoff.render({
+                        preparation: current,
+                        hostProps: native,
+                        nativeRef,
+                        children: content,
+                        presentation,
+                        theme,
+                        classes,
+                      })}
+                    </NativeRootHandoffContext.Provider>
+                  ))
+                }
               </NativeTextScope>
             );
           }}
@@ -170,39 +191,91 @@ export const Box: NativeBoxComponent = forwardRef<ViewInstance, NativeBoxRootPro
         handoff?.retained,
       );
     }
+    const structuralPreparation =
+      structuralRoot && Root === View
+        ? createAccordionStructuralPreparation({
+            theme,
+            parent,
+            programme,
+            direction: parent?.direction ?? theme.direction,
+            context: {
+              styleCache,
+              width,
+              classes,
+              ...structuralFacts,
+              ...textContext,
+              protectPhysicalGeometry: true,
+            },
+          })
+        : undefined;
     return clearNativeRootStyleForward(
       forwardedStyle,
       <NativeCssRootBoundary style={computed} registerClass={!terminal}>
-        {() => (
-          <NativeStyleScope root={root} theme={theme} classes={classes} prepared={prepared}>
-            <NativeTextScope
-              rootRef={root}
-              theme={theme}
-              style={refreshNativeStyle(finalStyle)}
-              content={children}
-            >
-              {(style, content) => (
-                <Root
-                  {...native}
-                  {...(Root === View ? {} : { className: rootClass })}
-                  ref={nativeRef}
-                  style={
-                    terminal
-                      ? style
-                      : retainNativeRootCss(
-                          authored,
-                          programme,
-                          Object.hasOwn(props, 'style'),
-                          style,
-                        )
-                  }
-                >
-                  {content}
-                </Root>
-              )}
-            </NativeTextScope>
-          </NativeStyleScope>
-        )}
+        {() => {
+          const structuralCases = structuralPreparation
+            ? refreshNativeRootPreparation(structuralPreparation)
+            : undefined;
+          const ordinaryStyle = refreshNativeStyle(finalStyle);
+          const directional = prepareAccordionInheritedDirection(
+            inheritedDirection,
+            theme,
+            programme,
+            { styleCache, width, classes, ...structuralFacts, ...textContext },
+            ordinaryStyle,
+          );
+          return (
+            <NativeStyleScope root={root} theme={theme} classes={classes} prepared={prepared}>
+              <AccordionRootTextScope
+                cases={structuralCases}
+                rootRef={root}
+                theme={theme}
+                style={directional?.style ?? ordinaryStyle}
+                content={children}
+              >
+                {(resolvedStyle, content) =>
+                  renderAccordionRootMotion(
+                    rootMotion,
+                    root,
+                    resolvedStyle,
+                    (style, presentation) =>
+                      Root === View ? (
+                        <AccordionStructuralView
+                          {...native}
+                          cases={structuralCases}
+                          inheritedDirection={directional?.presentation}
+                          prepared={prepared}
+                          classNames={classes}
+                          nativeRef={nativeRef}
+                          presentation={presentation}
+                          style={style}
+                        >
+                          {content}
+                        </AccordionStructuralView>
+                      ) : (
+                        <Root
+                          {...native}
+                          {...(Root === View ? {} : { className: rootClass })}
+                          ref={nativeRef}
+                          style={
+                            terminal
+                              ? style
+                              : retainNativeRootCss(
+                                  authored,
+                                  programme,
+                                  Object.hasOwn(props, 'style'),
+                                  style,
+                                )
+                          }
+                        >
+                          {content}
+                        </Root>
+                      ),
+                  )
+                }
+              </AccordionRootTextScope>
+            </NativeStyleScope>
+          );
+        }}
       </NativeCssRootBoundary>,
     );
   },

@@ -5,8 +5,8 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { assertSystemDeclarationIsolation } from './system-declarations.mjs';
-const require = createRequire(import.meta.url);
 const consumer = resolve('.cache/consumer');
+const requireInstalled = createRequire(resolve(consumer, 'package.json'));
 const workspace = JSON.parse(await readFile('package.json', { encoding: 'utf8' }));
 const versions = workspace.devDependencies;
 execFileSync('pnpm', ['pack:all'], { stdio: 'inherit' });
@@ -70,6 +70,11 @@ assertSystemDeclarationIsolation(
 console.log('Installed System declarations remain independent of Material.');
 // A published native package must retain source/config needed by autolinking and codegen.
 const nativeHost = `${consumer}/node_modules/@altroo/mui-native-host`;
+const nativeNotice = await readFile(`${nativeHost}/NOTICE`, 'utf8');
+if (!nativeNotice.includes('textlayoutmanager/TextMeasureCache.h.'))
+  throw Error(
+    'The installed native host is missing the React Native measurement-cache attribution.',
+  );
 // BEGIN RETIRED RAWTEXT ARCHIVE GUARD
 async function assertNoRetiredRawText(host) {
   for (const file of [
@@ -111,9 +116,12 @@ const structuralFiles = [
   'native-input-baseline.json',
   'scripts/verify-native-input.cjs',
   'structural-observation-baseline.json',
+  'patches/react-native-0.88.2-text-cache.patch',
+  'patches/react-native-0.88.2-text-rendering.patch',
   'scripts/verify-structural-input.cjs',
   'src/NativeAltrooStructuralObserver.ts',
   'src/structuralObserverClient.ts',
+  'dist/ForwardedView.js',
   'dist/NativeAltrooStructuralObserver.js',
   'dist/NativeAltrooStructuralObserver.d.ts',
   'dist/structuralObserverClient.js',
@@ -130,11 +138,29 @@ const structuralFiles = [
   'common/cpp/AltrooStructuralStyleRuntime.h',
   'common/cpp/AltrooStructuralViewShadowNode.h',
   'common/cpp/ChannelProbe.h',
+  'common/cpp/AltrooTextColorMarker.h',
+  'common/cpp/NativeTextColors.h',
+  'common/cpp/NativeTextMetrics.h',
+  'common/cpp/NativeMetricData.h',
+  'src/nativeTextMetricData.ts',
+  'dist/nativeTextMetricData.js',
+  'dist/nativeTextMetricData.d.ts',
+  'common/cpp/TextColorProbe.h',
+  'ios/AltrooMUITextColorMarkerComponentView.h',
+  'ios/AltrooMUITextColorMarkerComponentView.mm',
+  'android/src/main/java/com/altroo/muinativehost/AltrooMUITextColorMarkerManager.java',
+  'src/AltrooMUITextColorMarkerNativeComponent.ts',
+  'src/nativeTextColorMarker.tsx',
+  'dist/AltrooMUITextColorMarkerNativeComponent.js',
+  'dist/AltrooMUITextColorMarkerNativeComponent.d.ts',
+  'dist/nativeTextColorMarker.js',
+  'dist/nativeTextColorMarker.d.ts',
   'common/cpp/GeneratedConversion.h',
   'common/cpp/GeneratedParagraphOrigin.h',
   'common/cpp/OwnedBackgroundPayload.h',
   'common/cpp/OwnedConversionProbe.h',
   'common/cpp/OwnedProgramme.h',
+  'common/cpp/OwnedViewTraits.h',
   'common/cpp/OwnedPropsTransport.h',
   'common/cpp/OwnedStyleMetadata.h',
   'common/cpp/PrelayoutJournal.h',
@@ -150,8 +176,20 @@ const structuralFiles = [
   'dist/AndroidPrelayoutController.js',
   'dist/NativeAltrooPrelayoutProbe.d.ts',
   'dist/NativeAltrooPrelayoutProbe.js',
+  'dist/internal/structural-root/index.d.ts',
+  'dist/internal/structural-root/index.js',
   'dist/internal/owned-view/index.d.ts',
   'dist/internal/owned-view/index.js',
+  'dist/internal/structural-observation/index.d.ts',
+  'dist/internal/structural-observation/index.js',
+  'dist/pressablePresentation.js',
+  'dist/pressablePresentation.d.ts',
+  'dist/internal/pressable-presentation/index.js',
+  'dist/internal/pressable-presentation/index.d.ts',
+  'dist/cssPeerView.js',
+  'dist/cssPeerView.d.ts',
+  'dist/internal/css-peer/index.js',
+  'dist/internal/css-peer/index.d.ts',
   'dist/ownedStructuralHost.d.ts',
   'dist/ownedStructuralHost.js',
   'dist/ownedStyleBootstrap.d.ts',
@@ -174,7 +212,13 @@ const structuralFiles = [
   'src/AltrooMUIStructuralViewNativeComponent.ts',
   'src/AndroidPrelayoutController.ts',
   'src/NativeAltrooPrelayoutProbe.ts',
+  'src/internal/structural-root/index.ts',
   'src/internal/owned-view/index.ts',
+  'src/internal/structural-observation/index.ts',
+  'src/pressablePresentation.ts',
+  'src/internal/pressable-presentation/index.ts',
+  'src/cssPeerView.tsx',
+  'src/internal/css-peer/index.ts',
   'src/ownedStructuralHost.tsx',
   'src/ownedStyleBootstrap.ts',
   'src/ownedStyleEncoding.ts',
@@ -297,13 +341,22 @@ if (
     'AltrooStructuralObserverProvider'
 )
   throw new Error('Missing structural C++ module codegen registration');
-const hostConfig = require(resolve(nativeHost, 'react-native.config.js'));
+const hostConfig = requireInstalled(resolve(nativeHost, 'react-native.config.js'));
 if (hostConfig.dependency?.platforms?.android?.cxxModuleHeaderName !== 'AltrooStructuralObserver')
   throw new Error('Missing installed Android structural C++ provider');
 execFileSync(process.execPath, [resolve(nativeHost, 'scripts/verify-structural-input.cjs')], {
   cwd: consumer,
   stdio: 'inherit',
 });
+const { withMuiNative } = requireInstalled('@altroo/mui-native-compat/metro');
+const stockView = resolve(consumer, 'node_modules/react-native/Libraries/Components/View/View.js');
+const { resolver } = withMuiNative({ projectRoot: consumer }, { forwardedView: true });
+for (const platform of ['ios', 'android']) {
+  const context = { resolveRequest: () => ({ type: 'sourceFile', filePath: stockView }) };
+  const result = resolver.resolveRequest(context, './View', platform);
+  if (result.filePath !== resolve(nativeHost, 'dist/ForwardedView.js'))
+    throw new Error(`Installed ${platform} resolver missed the native View handoff`);
+}
 console.log('Installed native host retains autolinking, codegen and platform sources.');
 await cp('fixtures/native-consumer', consumer, { recursive: true });
 await cp('fixtures/icons-consumer/consumer.tsx', `${consumer}/icon-catalog.tsx`);
@@ -318,7 +371,7 @@ for (const notice of ['THIRD_PARTY_NOTICES.md', 'LICENSE.material-icons']) {
 }
 await writeFile(
   `${consumer}/tsconfig.native.json`,
-  JSON.stringify(require('../packages/compat/index.cjs').createNativeTsconfig(), null, 2),
+  JSON.stringify(requireInstalled('@altroo/mui-native-compat').createNativeTsconfig(), null, 2),
 );
 execFileSync(
   resolve(consumer, 'node_modules/.bin/tsc'),
@@ -379,6 +432,7 @@ for (const [contract, fixture] of [
   ['form-group-contract', 'consumer.tsx'],
   ['list-item-avatar', 'consumer.tsx'],
   ['list-item-icon', 'consumer.tsx'],
+  ['accordion', 'native.tsx'],
   ['accordion-details', 'native.tsx'],
   ['accordion-actions', 'native.tsx'],
   ['card-actions', 'native.tsx'],

@@ -10,7 +10,7 @@ Opt-in Metro and TypeScript import routing for MUI Native. Experimental pre-alph
 npm install @altroo/mui-native-compat@latest
 ```
 
-The matched development baseline is React 19.3 / React Native 0.88.1 (Expo SDK 58). Review the [installation guide](https://github.com/Altroo/mui-native/blob/main/docs/installation.md) before using another runtime. Keep `@altroo/mui-native-host` as a direct application dependency when using Material or X components. Rebuild the native application after installing/updating native code; Expo Go does not contain these hosts.
+The matched development baseline is React 19.3 / React Native 0.88.2 (Expo SDK 58.1.4). Review the [installation guide](https://github.com/Altroo/mui-native/blob/main/docs/installation.md) before using another runtime. Keep `@altroo/mui-native-host` as a direct application dependency when using Material or X components. Rebuild the native application after installing/updating native code; Expo Go does not contain these hosts.
 
 ## Configure Metro
 
@@ -26,7 +26,7 @@ Only registered native subpaths are mapped. Web keeps original MUI imports. The 
 
 ## Current scope
 
-Native import routing and supported-path guards.
+Native import routing and supported-path guards. Development builds also offer an opt-in `forwardedView` setting for custom Accordion transitions that forward styles to React Native View. It affects the app’s shared native View module. See the [installation guide](https://github.com/Altroo/mui-native/blob/main/docs/installation.md#forwarding-a-collapse-slot-to-view) for requirements and fallback behavior.
 
 See the [component status](https://github.com/Altroo/mui-native#status), [compatibility contract](https://github.com/Altroo/mui-native/blob/main/docs/compatibility.md) and [package guide](https://github.com/Altroo/mui-native/blob/main/docs/installation.md). Scoped emulator tests and type checks do not certify full physical-device, accessibility or release-performance behavior.
 

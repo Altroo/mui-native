@@ -51,7 +51,7 @@
   },
   "peerDependencies": {
     "react": ">=19.3.0 <20",
-    "react-native": ">=0.88.1 <0.89",
+    "react-native": ">=0.88.2 <0.89",
     "react-native-svg": ">=15.15.4 <16"
   },
   "publishConfig": {

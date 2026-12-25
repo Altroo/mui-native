@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
+import { buildForwardedView } from './build-forwarded-view.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { readFile, access, mkdtemp, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import Module from 'node:module';
@@ -13,19 +14,157 @@ test('Portal native adaptation retains its locked source and license provenance'
   const record = JSON.parse(await readFile('upstream/native-rendering.json', 'utf8'));
   const manifest = JSON.parse(await readFile('node_modules/react-native/package.json', 'utf8'));
   assert.equal(manifest.name, record.package.name);
-  assert.equal(manifest.version, record.package.version);
+  assert.equal(manifest.version, record.reviewedPeer.version);
+  const changes = record.reviewedPeer.changedSourceFiles;
+  for (const file of Object.keys(changes)) assert(Object.hasOwn(record.package.sourceFiles, file));
   assert.equal(manifest.license, 'MIT');
   assert.equal(
     digest(await readFile('node_modules/react-native/LICENSE')),
     record.package.licenseSha256,
   );
   assert.equal(
-    digest(await readFile('upstream/licenses/react-native-0.88.1.txt')),
+    digest(await readFile(`upstream/licenses/react-native-${record.package.version}.txt`)),
     record.package.licenseSha256,
   );
-  for (const [file, hash] of Object.entries(record.package.sourceFiles))
-    assert.equal(digest(await readFile('node_modules/react-native/' + file)), hash, file);
+  const { forwardedViewPatch } = JSON.parse(
+    await readFile('packages/native-host/structural-observation-baseline.json', 'utf8'),
+  );
+  for (const [file, hash] of Object.entries(record.package.sourceFiles)) {
+    const installed = digest(await readFile('node_modules/react-native/' + file));
+    if (file === forwardedViewPatch.file && installed === forwardedViewPatch.sha256) continue;
+    assert.equal(installed, changes[file] ?? hash, file);
+  }
   for (const file of record.localFiles) await access(file);
+});
+
+test('patched React Native View keeps its native terminal when forwarded styles change', async () => {
+  const previousActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
+  globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+  try {
+    const path = resolve('node_modules/react-native/Libraries/Components/View/View.js');
+    const source = await buildForwardedView();
+    const require = Module.createRequire(import.meta.url);
+    const React = require('react');
+    const { act, create } = require('react-test-renderer');
+    const { code } = require('@babel/core').transformSync(source.toString('utf8'), {
+      filename: path,
+      presets: ['module:@react-native/babel-preset'],
+      babelrc: false,
+      configFile: false,
+    });
+    const native = (props) => React.createElement('BareView', props);
+    const bridge = (props) => React.createElement('BridgedView', props);
+    const module = new Module(path);
+    module.require = (request) => {
+      if (request === './ViewNativeComponent') return native;
+      if (request === '../../Text/TextAncestorContext') return React.createContext(false);
+      return require(request);
+    };
+    module._compile(code, path);
+    const View = module.exports.default;
+    const element = (style, ref) =>
+      React.createElement(View, { style, ref, id: 'native-id', 'aria-label': 'Label' });
+    const style = { borderStartWidth: 3 };
+    const register = Object.getOwnPropertyDescriptor(
+      View,
+      Symbol.for('altroo.mui-native.forwarded-view.v1'),
+    ).value;
+    register(style, bridge);
+    const ref = React.createRef();
+    const ordinaryRef = React.createRef();
+    const extra = { borderStartWidth: 7 };
+    const composed = [style, extra];
+    register(style, bridge, ref, (value, owns) =>
+      value === composed && owns(style) ? { inline: style, source: composed } : undefined,
+    );
+    const otherStyle = { borderStartWidth: 4 };
+    let rejectedForeignLayer = false;
+    const otherRef = React.createRef();
+    register(otherStyle, bridge, otherRef, (value, owns) => {
+      rejectedForeignLayer = !owns(style);
+      return rejectedForeignLayer ? undefined : { inline: style, source: value };
+    });
+    let tree;
+    let ordinary;
+    try {
+      await act(async () => {
+        tree = create(element(style, ref), { createNodeMock: () => ({}) });
+        ordinary = create(element([style, extra], ordinaryRef), { createNodeMock: () => ({}) });
+      });
+      const bridged = tree.root.findByType('BridgedView');
+      assert.equal(bridged.props.altrooForwardedStyle, style);
+      assert.equal(bridged.props.nativeID, 'native-id');
+      assert.equal(bridged.props.accessibilityLabel, 'Label');
+      const node = ref.current;
+      const ordinaryNode = ordinaryRef.current;
+      assert(node && ordinaryNode);
+      assert.equal(ordinary.root.findByType('BareView').props.altrooForwardedStyle, undefined);
+
+      await act(async () => {
+        tree.update(element(composed, ref));
+        ordinary.update(element(style, ordinaryRef));
+      });
+      assert.equal(ref.current, node);
+      assert.equal(ordinaryRef.current, ordinaryNode);
+      assert.equal(tree.root.findByType('BridgedView').props.altrooForwardedStyle, style);
+      assert.equal(
+        tree.root.findByType('BridgedView').props.altrooForwardedComposition.source,
+        composed,
+      );
+      assert.equal(tree.root.findByType('BridgedView').props.style, composed);
+      await act(async () => tree.update(element([extra], ref)));
+      assert.equal(ref.current, node);
+      assert.equal(tree.root.findByType('BridgedView').props.altrooForwardedComposition, undefined);
+      assert.equal(ordinary.root.findByType('BareView').props.style, style);
+
+      let foreign;
+      try {
+        await act(async () => {
+          foreign = create(element(composed, otherRef), { createNodeMock: () => ({}) });
+        });
+        assert(rejectedForeignLayer);
+        assert.equal(foreign.root.findByType('BareView').props.style, composed);
+      } finally {
+        await act(async () => foreign?.unmount());
+      }
+
+      const customArray = [style];
+      Object.defineProperty(customArray, Symbol.iterator, {
+        value() {
+          throw new Error('Unrelated style iterator must not be used for host discovery');
+        },
+      });
+      const customObject = new Proxy(
+        { borderStartWidth: 5 },
+        {
+          getOwnPropertyDescriptor(target, key) {
+            if (typeof key === 'symbol')
+              throw new Error('Unrelated descriptor must not be inspected');
+            return Reflect.getOwnPropertyDescriptor(target, key);
+          },
+        },
+      );
+      for (const unregistered of [customArray, customObject]) {
+        let unrelated;
+        try {
+          await act(async () => {
+            unrelated = create(element(unregistered, React.createRef()));
+          });
+          assert.equal(unrelated.root.findByType('BareView').props.style, unregistered);
+        } finally {
+          await act(async () => unrelated?.unmount());
+        }
+      }
+    } finally {
+      await act(async () => {
+        tree?.unmount();
+        ordinary?.unmount();
+      });
+    }
+  } finally {
+    if (previousActEnvironment === undefined) delete globalThis.IS_REACT_ACT_ENVIRONMENT;
+    else globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
+  }
 });
 
 // QuartzCore is platform code. Linux CI skips this test; macOS checks execute
@@ -95,6 +234,7 @@ test('Android System font registration precedes all registered lazy view manager
       'AltrooMUIPortalHostManager',
       'AltrooMUIPortalCanvasManager',
       'AltrooMUIStructuralViewManager',
+      'AltrooMUITextColorMarkerManager',
     ],
   );
 });

@@ -11,6 +11,7 @@ import {
   type ButtonBaseProps,
   type ButtonBaseRootProps,
 } from '@altroo/mui-native';
+import { NativePressable } from '@altroo/mui-native-host';
 import { nativeButtonModality } from '../packages/material/src/nativeButtonModality';
 import reference from './fixtures/mui-button-base-9.5.0.json';
 import { Commands } from '../packages/native-host/src/AltrooMUIInteractiveViewNativeComponent';
@@ -216,6 +217,27 @@ test('keyboard adapter preserves native provenance, cancellation and event metho
   expect(e.persist).toHaveBeenCalledTimes(1);
   expect(e.stopPropagation).toHaveBeenCalledTimes(1);
 });
+test.each([
+  ['MUIKeyDown', 'Enter'],
+  ['MUIKeyDown', ' '],
+  ['MUIKeyUp', ' '],
+])('defaultMuiPrevented skips only the current %s handler for %j', (phase, key) => {
+  const click = jest.fn();
+  const cancel: NonNullable<ButtonBaseProps['onKeyDown']> = (e) => {
+    e.defaultMuiPrevented = true;
+  };
+  const { rerender } = render(field({ onKeyDown: cancel, onKeyUp: cancel, onClick: click }));
+  const original = event(key);
+  fireEvent(screen.getByTestId('base'), phase, original);
+  expect(click).not.toHaveBeenCalled();
+  expect(original.preventDefault).not.toHaveBeenCalled();
+
+  rerender(field({ onClick: click }));
+  const next = event(key);
+  fireEvent(screen.getByTestId('base'), phase, next);
+  expect(click).toHaveBeenCalledTimes(phase === 'MUIKeyDown' && key === ' ' ? 0 : 1);
+  expect(next.defaultPrevented).toBe(phase === 'MUIKeyDown');
+});
 test('composing IME keys do not activate native buttons', () => {
   const click = jest.fn();
   render(field({ onClick: click }));
@@ -295,6 +317,20 @@ test('focus feedback uses a native outline without changing layout dimensions', 
     outlineColor: createTheme().palette.primary.main,
     borderWidth: 0,
   });
+});
+
+test('direct disabled pressables only remain focusable when explicitly requested', () => {
+  const { rerender } = render(<NativePressable disabled testID="pressable" />);
+  expect(screen.getByTestId('pressable').props.nativeFocusable).toBe(false);
+
+  rerender(<NativePressable disabled focusable testID="pressable" />);
+  expect(screen.getByTestId('pressable').props.nativeFocusable).toBe(true);
+
+  rerender(<NativePressable aria-disabled testID="pressable" />);
+  expect(screen.getByTestId('pressable').props.nativeFocusable).toBe(false);
+
+  rerender(<NativePressable testID="pressable" />);
+  expect(screen.getByTestId('pressable').props.nativeFocusable).toBe(true);
 });
 
 test('disabled focusable controls reserve disabled accessibility over an authored aria alias', () => {

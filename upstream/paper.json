@@ -73,7 +73,7 @@
   },
   "nativeBackgroundImage": {
     "name": "react-native",
-    "version": "0.88.1",
+    "version": "0.88.2",
     "license": "MIT",
     "sourceFiles": {
       "types_generated/Libraries/StyleSheet/StyleSheetTypes.d.ts": "606e9658e36887a347c995099a7e3e3eefdf5af97f10a88b2233c3cbc5f217ee",

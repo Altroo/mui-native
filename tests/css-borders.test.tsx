@@ -10,6 +10,7 @@ import {
   nativeStyleBorderStyle,
   nativeStyleTextMetrics,
   applyNativeTextMetrics,
+  type NativeStyle,
 } from '../packages/system/src';
 import { Box, Button, ButtonBase, ButtonGroup, ThemeProvider } from '../packages/material/src';
 import {
@@ -246,6 +247,90 @@ test.each(hosts)(
   },
 );
 
+test('protected Android borders use stable logical aliases across direction changes', () => {
+  jest.replaceProperty(Platform, 'OS', 'android');
+  jest.replaceProperty(I18nManager, 'isRTL', false);
+  jest.replaceProperty(I18nManager, 'doLeftAndRightSwapInRTL', true);
+  const borders = {
+    borderLeftColor: 'red',
+    borderLeftWidth: 4,
+    borderRightColor: 'blue',
+    borderRightWidth: 5,
+  };
+  const apply = (parentDirection: 'ltr' | 'rtl') =>
+    mergeNativeRootStyle(
+      parentDirection,
+      resolveSx(borders, theme, { parentDirection, protectPhysicalGeometry: true }),
+      { borderStartColor: 'purple', borderStartWidth: 9 },
+    );
+  const ltr = apply('ltr');
+  const rtl = apply('rtl');
+  expect(ltr).toMatchObject({
+    borderStartWidth: 9,
+    borderStartColor: 'purple',
+    borderEndWidth: 5,
+    borderEndColor: 'blue',
+  });
+  expect(rtl).toMatchObject({
+    borderStartWidth: 9,
+    borderStartColor: 'purple',
+    borderEndWidth: 4,
+    borderEndColor: 'red',
+  });
+  for (const style of [ltr, rtl]) {
+    expect(Object.keys(style).filter((key) => /^border(Left|Right)/.test(key))).toEqual([]);
+  }
+});
+
+test.each([null, undefined] as const)(
+  'protected Android LTR keeps native border reset semantics for %p',
+  (reset) => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.replaceProperty(I18nManager, 'isRTL', false);
+    jest.replaceProperty(I18nManager, 'doLeftAndRightSwapInRTL', true);
+    const context = { parentDirection: 'ltr', protectPhysicalGeometry: true } as const;
+    const css = { borderLeftColor: 'red', borderLeftWidth: 4, borderTopLeftRadius: 8 };
+    const physical = { borderLeftColor: reset, borderLeftWidth: reset, borderTopLeftRadius: reset };
+    const logical = {
+      borderStartColor: reset,
+      borderStartWidth: reset,
+      borderTopStartRadius: reset,
+    };
+    const applyNative = (inline: typeof physical | typeof logical) => {
+      // React Native accepts null resets at runtime even where ViewStyle omits them.
+      const nativeStyle = inline as unknown as NativeStyle;
+      return mergeNativeRootStyle(
+        'ltr',
+        resolveSx(css, theme, { ...context, nativeStyle }),
+        nativeStyle,
+      );
+    };
+    const fromPhysical = applyNative(physical);
+    expect(fromPhysical).toMatchObject(physical);
+    expect(fromPhysical).not.toHaveProperty('borderStartColor');
+    expect(fromPhysical).not.toHaveProperty('borderStartWidth');
+    expect(fromPhysical).not.toHaveProperty('borderTopStartRadius');
+    expect(applyNative(logical)).toMatchObject({ ...css, ...logical });
+    const nullishLayout = { alignSelf: 'auto' as const, ...logical };
+    expect(resolveSx(css, theme, { ...context, nativeLayout: nullishLayout })).toMatchObject({
+      ...css,
+      ...logical,
+    });
+
+    const logicalLayout = {
+      alignSelf: 'auto' as const,
+      borderStartColor: 'blue',
+      borderStartWidth: 6,
+      borderTopStartRadius: 9,
+    };
+    expect(resolveSx(css, theme, { ...context, nativeLayout: logicalLayout })).toMatchObject({
+      borderStartColor: 'blue',
+      borderStartWidth: 6,
+      borderTopStartRadius: 9,
+    });
+  },
+);
+
 test('owned decorative slots can inherit CSS none while native payloads stay valid', () => {
   const root = mergeNativeRootStyle(
     'ltr',
@@ -355,5 +440,26 @@ test('ButtonBase preserves CSS none declarations through its owned custom-root s
     borderWidth: 4,
     borderStyle: 'solid',
     borderColor: 'red',
+  });
+});
+
+test('CSS currentColor foreground resolves before border, outline and shadow paint', () => {
+  expect(
+    resolveSx(
+      {
+        color: 'currentColor',
+        border: '1px solid currentColor',
+        outlineWidth: 1,
+        outlineColor: 'currentColor',
+        boxShadow: '0 1px 2px currentColor',
+      },
+      theme,
+      { parentTextStyle: { color: '#0000ff' } },
+    ),
+  ).toMatchObject({
+    color: '#0000ff',
+    borderColor: '#0000ff',
+    outlineColor: '#0000ff',
+    boxShadow: '0 1px 2px #0000ff',
   });
 });
