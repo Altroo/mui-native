@@ -11,7 +11,6 @@ import React, {
 import {
   Text,
   Animated,
-  I18nManager,
   StyleSheet,
   useWindowDimensions,
   type TextInstance,
@@ -19,7 +18,13 @@ import {
   type TextStyle,
   type GestureResponderEvent,
 } from 'react-native';
-import { useDefaultProps, getTextStyleInheritance, type SxProps } from '@altroo/mui-native-system';
+import {
+  useDefaultProps,
+  getTextStyleInheritance,
+  useNativeTextContext,
+  nativeTextParagraphDirection,
+  type SxProps,
+} from '@altroo/mui-native-system';
 import { FormContext, nativeLabelText, type NativeHelperRegistration } from './formState';
 import { nativeInsets } from './nativeInsets';
 import { useNativeReducedMotion } from './motionPreference';
@@ -341,6 +346,17 @@ export const InputLabel: React.ForwardRefExoticComponent<
   const width = form?.width
     ? Math.max(0, form.width - inset * 2) / (shrink && expandedWidth ? 0.75 : 1)
     : undefined;
+  const authoredStyle = StyleSheet.flatten(style);
+  const authoredDirection =
+    authoredStyle && Object.hasOwn(authoredStyle, 'direction')
+      ? authoredStyle.direction
+      : resolved?.direction;
+  const parentDirection = useNativeTextContext()?.direction;
+  const direction =
+    authoredDirection === 'ltr' || authoredDirection === 'rtl'
+      ? authoredDirection
+      : parentDirection;
+  const rtl = nativeTextParagraphDirection(direction, undefined, false) === 'rtl';
   const animatedStyle: TextStyle = {
     position: floating ? 'absolute' : 'relative',
     top: floating ? 0 : undefined,
@@ -348,7 +364,7 @@ export const InputLabel: React.ForwardRefExoticComponent<
     end: floating && form?.width === undefined ? inset : undefined,
     zIndex: 1,
     maxWidth: width ?? (shrink && expandedWidth && transformsLabel ? '133.33%' : '100%'),
-    transformOrigin: [I18nManager.isRTL ? '100%' : 0, 0, 0],
+    transformOrigin: [rtl ? '100%' : 0, 0, 0],
     transform: transformsLabel ? (transform as unknown as TextStyle['transform']) : undefined,
   };
   return (
@@ -367,8 +383,8 @@ export const InputLabel: React.ForwardRefExoticComponent<
           animatedStyle,
           resolved,
           style,
-          nativeInsets(StyleSheet.flatten(style), 'margin'),
-          nativeInsets(StyleSheet.flatten(style), 'padding'),
+          nativeInsets(authoredStyle, 'margin'),
+          nativeInsets(authoredStyle, 'padding'),
         ],
       }}
     />

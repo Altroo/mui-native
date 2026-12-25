@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "2a26e95792f3d113ff70c628962eb0a3fb266915c8614ba70e1b3d28205fc246",
+  "nativeSourceSha256": "9cd85e807868a9267ca2b7d98f0eaaab8547e7ecd1d621163437dc09a6079e4e",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -35218,7 +35218,7 @@
           "module": "@altroo/mui-native-system:src/borders.ts",
           "name": "applyNativeBorderStyle",
           "kind": "value",
-          "line": 101
+          "line": 109
         }
       ]
     },
@@ -35427,7 +35427,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "componentRootStyle",
           "kind": "value",
-          "line": 1486
+          "line": 1488
         }
       ]
     },
@@ -35438,7 +35438,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "componentStyle",
           "kind": "value",
-          "line": 1330
+          "line": 1332
         }
       ]
     },
@@ -35526,7 +35526,7 @@
           "module": "@altroo/mui-native-system:src/borders.ts",
           "name": "copyNativeBorderStyle",
           "kind": "value",
-          "line": 68
+          "line": 71
         }
       ]
     },
@@ -35570,7 +35570,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "createNativeStyledStyle",
           "kind": "value",
-          "line": 1352
+          "line": 1354
         }
       ]
     },
@@ -35724,7 +35724,7 @@
           "module": "@altroo/mui-native:src/inputs.tsx",
           "name": "InputBaseOwnerState",
           "kind": "type",
-          "line": 67
+          "line": 69
         }
       ]
     },
@@ -35746,7 +35746,7 @@
           "module": "@altroo/mui-native:src/inputs.tsx",
           "name": "InputRootProps",
           "kind": "type",
-          "line": 62
+          "line": 64
         }
       ]
     },
@@ -36604,7 +36604,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "NativeRootStyleResult",
           "kind": "type",
-          "line": 1473
+          "line": 1475
         }
       ]
     },
@@ -36758,7 +36758,7 @@
           "module": "@altroo/mui-native-system:src/borders.ts",
           "name": "nativeStyleBorderDeclarations",
           "kind": "value",
-          "line": 74
+          "line": 78
         }
       ]
     },
@@ -36769,7 +36769,7 @@
           "module": "@altroo/mui-native-system:src/borders.ts",
           "name": "nativeStyleBorderStyle",
           "kind": "value",
-          "line": 123
+          "line": 131
         }
       ]
     },
@@ -36923,7 +36923,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "NativeTextScope",
           "kind": "value",
-          "line": 221
+          "line": 226
         }
       ]
     },
@@ -36934,7 +36934,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "NativeTextScopeProps",
           "kind": "type",
-          "line": 206
+          "line": 211
         }
       ]
     },
@@ -36956,7 +36956,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "NativeTextScopeValue",
           "kind": "type",
-          "line": 51
+          "line": 52
         }
       ]
     },
@@ -36967,7 +36967,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "nativeTextStyleContext",
           "kind": "value",
-          "line": 65
+          "line": 68
         }
       ]
     },
@@ -36978,7 +36978,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "NativeTextStyleContext",
           "kind": "value",
-          "line": 63
+          "line": 66
         }
       ]
     },
@@ -37000,7 +37000,7 @@
           "module": "@altroo/mui-native:src/inputs.tsx",
           "name": "NotchedOutlineProps",
           "kind": "type",
-          "line": 126
+          "line": 128
         }
       ]
     },
@@ -37253,7 +37253,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "renderNativeTextChildren",
           "kind": "value",
-          "line": 367
+          "line": 372
         }
       ]
     },
@@ -37275,7 +37275,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "resolveSx",
           "kind": "value",
-          "line": 867
+          "line": 869
         }
       ]
     },
@@ -37770,7 +37770,7 @@
           "module": "@altroo/mui-native-system:src/textScope.tsx",
           "name": "useNativeTextContext",
           "kind": "value",
-          "line": 64
+          "line": 67
         }
       ]
     },
@@ -70316,7 +70316,7 @@
         {
           "name": "FilledInputProps",
           "file": "src/inputs.tsx",
-          "line": 123,
+          "line": 125,
           "package": "@altroo/mui-native"
         }
       ]
@@ -70406,7 +70406,7 @@
         {
           "name": "FilledInputProps",
           "file": "src/inputs.tsx",
-          "line": 123,
+          "line": 125,
           "package": "@altroo/mui-native"
         }
       ]
@@ -72991,7 +72991,7 @@
         {
           "name": "FormHelperTextPropsVariantOverrides",
           "file": "src/labels.tsx",
-          "line": 30,
+          "line": 35,
           "package": "@altroo/mui-native"
         }
       ]
@@ -73147,13 +73147,13 @@
         {
           "name": "FormHelperTextProps",
           "file": "src/labels.tsx",
-          "line": 67,
+          "line": 72,
           "package": "@altroo/mui-native"
         },
         {
           "name": "FormHelperTextOwnProps",
           "file": "src/labels.tsx",
-          "line": 71,
+          "line": 76,
           "package": "@altroo/mui-native"
         }
       ]
@@ -73232,7 +73232,7 @@
         {
           "name": "FormHelperTextProps",
           "file": "src/labels.tsx",
-          "line": 67,
+          "line": 72,
           "package": "@altroo/mui-native"
         }
       ]
@@ -73249,7 +73249,7 @@
         {
           "name": "FormHelperTextPropsVariantOverrides",
           "file": "src/labels.tsx",
-          "line": 30,
+          "line": 35,
           "package": "@altroo/mui-native"
         }
       ]
@@ -73405,13 +73405,13 @@
         {
           "name": "FormHelperTextProps",
           "file": "src/labels.tsx",
-          "line": 67,
+          "line": 72,
           "package": "@altroo/mui-native"
         },
         {
           "name": "FormHelperTextOwnProps",
           "file": "src/labels.tsx",
-          "line": 71,
+          "line": 76,
           "package": "@altroo/mui-native"
         }
       ]
@@ -73490,7 +73490,7 @@
         {
           "name": "FormHelperTextProps",
           "file": "src/labels.tsx",
-          "line": 67,
+          "line": 72,
           "package": "@altroo/mui-native"
         }
       ]
@@ -73761,7 +73761,7 @@
         {
           "name": "FormLabelPropsColorOverrides",
           "file": "src/labels.tsx",
-          "line": 28,
+          "line": 33,
           "package": "@altroo/mui-native"
         }
       ]
@@ -73781,7 +73781,7 @@
         {
           "name": "FormLabelBaseProps",
           "file": "src/labels.tsx",
-          "line": 57,
+          "line": 62,
           "package": "@altroo/mui-native"
         }
       ]
@@ -73925,13 +73925,13 @@
         {
           "name": "FormLabelProps",
           "file": "src/labels.tsx",
-          "line": 44,
+          "line": 49,
           "package": "@altroo/mui-native"
         },
         {
           "name": "FormLabelOwnProps",
           "file": "src/labels.tsx",
-          "line": 58,
+          "line": 63,
           "package": "@altroo/mui-native"
         }
       ]
@@ -74053,7 +74053,7 @@
         {
           "name": "FormLabelProps",
           "file": "src/labels.tsx",
-          "line": 44,
+          "line": 49,
           "package": "@altroo/mui-native"
         }
       ]
@@ -74070,7 +74070,7 @@
         {
           "name": "FormLabelPropsColorOverrides",
           "file": "src/labels.tsx",
-          "line": 28,
+          "line": 33,
           "package": "@altroo/mui-native"
         }
       ]
@@ -74090,7 +74090,7 @@
         {
           "name": "FormLabelBaseProps",
           "file": "src/labels.tsx",
-          "line": 57,
+          "line": 62,
           "package": "@altroo/mui-native"
         }
       ]
@@ -74234,13 +74234,13 @@
         {
           "name": "FormLabelProps",
           "file": "src/labels.tsx",
-          "line": 44,
+          "line": 49,
           "package": "@altroo/mui-native"
         },
         {
           "name": "FormLabelOwnProps",
           "file": "src/labels.tsx",
-          "line": 58,
+          "line": 63,
           "package": "@altroo/mui-native"
         }
       ]
@@ -74362,7 +74362,7 @@
         {
           "name": "FormLabelProps",
           "file": "src/labels.tsx",
-          "line": 44,
+          "line": 49,
           "package": "@altroo/mui-native"
         }
       ]
@@ -79217,7 +79217,7 @@
         {
           "name": "InputProps",
           "file": "src/inputs.tsx",
-          "line": 120,
+          "line": 122,
           "package": "@altroo/mui-native"
         }
       ]
@@ -79294,7 +79294,7 @@
         {
           "name": "InputProps",
           "file": "src/inputs.tsx",
-          "line": 120,
+          "line": 122,
           "package": "@altroo/mui-native"
         }
       ]
@@ -79767,7 +79767,7 @@
         {
           "name": "InputAdornmentProps",
           "file": "src/inputs.tsx",
-          "line": 841,
+          "line": 857,
           "package": "@altroo/mui-native"
         }
       ]
@@ -79846,7 +79846,7 @@
         {
           "name": "InputAdornmentProps",
           "file": "src/inputs.tsx",
-          "line": 841,
+          "line": 857,
           "package": "@altroo/mui-native"
         }
       ]
@@ -79961,7 +79961,7 @@
         {
           "name": "InputAdornmentProps",
           "file": "src/inputs.tsx",
-          "line": 841,
+          "line": 857,
           "package": "@altroo/mui-native"
         }
       ]
@@ -80040,7 +80040,7 @@
         {
           "name": "InputAdornmentProps",
           "file": "src/inputs.tsx",
-          "line": 841,
+          "line": 857,
           "package": "@altroo/mui-native"
         }
       ]
@@ -80337,7 +80337,7 @@
         {
           "name": "InputBasePropsSizeOverrides",
           "file": "src/inputs.tsx",
-          "line": 43,
+          "line": 45,
           "package": "@altroo/mui-native"
         }
       ]
@@ -80354,7 +80354,7 @@
         {
           "name": "InputBasePropsColorOverrides",
           "file": "src/inputs.tsx",
-          "line": 44,
+          "line": 46,
           "package": "@altroo/mui-native"
         }
       ]
@@ -80990,7 +80990,7 @@
         {
           "name": "InputBaseProps",
           "file": "src/inputs.tsx",
-          "line": 81,
+          "line": 83,
           "package": "@altroo/mui-native"
         }
       ]
@@ -81025,7 +81025,7 @@
         {
           "name": "InputBaseComponentProps",
           "file": "src/inputs.tsx",
-          "line": 63,
+          "line": 65,
           "package": "@altroo/mui-native"
         }
       ]
@@ -81042,7 +81042,7 @@
         {
           "name": "InputBasePropsSizeOverrides",
           "file": "src/inputs.tsx",
-          "line": 43,
+          "line": 45,
           "package": "@altroo/mui-native"
         }
       ]
@@ -81059,7 +81059,7 @@
         {
           "name": "InputBasePropsColorOverrides",
           "file": "src/inputs.tsx",
-          "line": 44,
+          "line": 46,
           "package": "@altroo/mui-native"
         }
       ]
@@ -81695,7 +81695,7 @@
         {
           "name": "InputBaseProps",
           "file": "src/inputs.tsx",
-          "line": 81,
+          "line": 83,
           "package": "@altroo/mui-native"
         }
       ]
@@ -81730,7 +81730,7 @@
         {
           "name": "InputBaseComponentProps",
           "file": "src/inputs.tsx",
-          "line": 63,
+          "line": 65,
           "package": "@altroo/mui-native"
         }
       ]
@@ -82183,7 +82183,7 @@
         {
           "name": "InputLabelPropsSizeOverrides",
           "file": "src/labels.tsx",
-          "line": 29,
+          "line": 34,
           "package": "@altroo/mui-native"
         }
       ]
@@ -82366,13 +82366,13 @@
         {
           "name": "InputLabelProps",
           "file": "src/labels.tsx",
-          "line": 59,
+          "line": 64,
           "package": "@altroo/mui-native"
         },
         {
           "name": "InputLabelOwnProps",
           "file": "src/labels.tsx",
-          "line": 66,
+          "line": 71,
           "package": "@altroo/mui-native"
         }
       ]
@@ -82425,7 +82425,7 @@
         {
           "name": "InputLabelProps",
           "file": "src/labels.tsx",
-          "line": 59,
+          "line": 64,
           "package": "@altroo/mui-native"
         }
       ]
@@ -82442,7 +82442,7 @@
         {
           "name": "InputLabelPropsSizeOverrides",
           "file": "src/labels.tsx",
-          "line": 29,
+          "line": 34,
           "package": "@altroo/mui-native"
         }
       ]
@@ -82625,13 +82625,13 @@
         {
           "name": "InputLabelProps",
           "file": "src/labels.tsx",
-          "line": 59,
+          "line": 64,
           "package": "@altroo/mui-native"
         },
         {
           "name": "InputLabelOwnProps",
           "file": "src/labels.tsx",
-          "line": 66,
+          "line": 71,
           "package": "@altroo/mui-native"
         }
       ]
@@ -82684,7 +82684,7 @@
         {
           "name": "InputLabelProps",
           "file": "src/labels.tsx",
-          "line": 59,
+          "line": 64,
           "package": "@altroo/mui-native"
         }
       ]
@@ -94906,7 +94906,7 @@
         {
           "name": "NotchedOutlineProps",
           "file": "src/inputs.tsx",
-          "line": 126,
+          "line": 128,
           "package": "@altroo/mui-native"
         }
       ]
@@ -95007,7 +95007,7 @@
         {
           "name": "NotchedOutlineProps",
           "file": "src/inputs.tsx",
-          "line": 126,
+          "line": 128,
           "package": "@altroo/mui-native"
         }
       ]
@@ -95179,7 +95179,7 @@
         {
           "name": "OutlinedInputProps",
           "file": "src/inputs.tsx",
-          "line": 127,
+          "line": 129,
           "package": "@altroo/mui-native"
         }
       ]
@@ -95351,7 +95351,7 @@
         {
           "name": "OutlinedInputProps",
           "file": "src/inputs.tsx",
-          "line": 127,
+          "line": 129,
           "package": "@altroo/mui-native"
         }
       ]
@@ -197781,7 +197781,7 @@
     {
       "name": "InputBasePropsSizeOverrides",
       "file": "src/inputs.tsx",
-      "line": 43,
+      "line": 45,
       "kind": "type",
       "members": [],
       "references": [],
@@ -197791,7 +197791,7 @@
     {
       "name": "InputBasePropsColorOverrides",
       "file": "src/inputs.tsx",
-      "line": 44,
+      "line": 46,
       "kind": "type",
       "members": [],
       "references": [],
@@ -197801,7 +197801,7 @@
     {
       "name": "OverrideUnion",
       "file": "src/inputs.tsx",
-      "line": 45,
+      "line": 47,
       "kind": "type",
       "members": [],
       "references": [
@@ -197818,7 +197818,7 @@
     {
       "name": "InputSize",
       "file": "src/inputs.tsx",
-      "line": 57,
+      "line": 59,
       "kind": "type",
       "members": [],
       "references": [
@@ -197831,7 +197831,7 @@
     {
       "name": "InputColor",
       "file": "src/inputs.tsx",
-      "line": 58,
+      "line": 60,
       "kind": "type",
       "members": [],
       "references": [
@@ -197844,7 +197844,7 @@
     {
       "name": "InputRootProps",
       "file": "src/inputs.tsx",
-      "line": 62,
+      "line": 64,
       "kind": "type",
       "members": [
         {
@@ -197854,7 +197854,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps",
-          "line": 62,
+          "line": 64,
           "kind": "property",
           "type": "SxProps"
         }
@@ -197871,7 +197871,7 @@
     {
       "name": "InputBaseComponentProps",
       "file": "src/inputs.tsx",
-      "line": 63,
+      "line": 65,
       "kind": "type",
       "members": [
         {
@@ -197881,7 +197881,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps;",
-          "line": 64,
+          "line": 66,
           "kind": "property",
           "type": "SxProps"
         },
@@ -197892,7 +197892,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "'aria-describedby'?: string;",
-          "line": 65,
+          "line": 67,
           "kind": "property",
           "type": "string"
         }
@@ -197909,7 +197909,7 @@
     {
       "name": "InputBaseOwnerState",
       "file": "src/inputs.tsx",
-      "line": 67,
+      "line": 69,
       "kind": "type",
       "members": [
         {
@@ -197919,7 +197919,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "color: string;",
-          "line": 69,
+          "line": 71,
           "kind": "property",
           "type": "string"
         },
@@ -197930,7 +197930,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "size: string;",
-          "line": 70,
+          "line": 72,
           "kind": "property",
           "type": "string"
         },
@@ -197941,7 +197941,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focused: boolean;",
-          "line": 71,
+          "line": 73,
           "kind": "property",
           "type": "boolean"
         },
@@ -197952,7 +197952,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "filled: boolean;",
-          "line": 72,
+          "line": 74,
           "kind": "property",
           "type": "boolean"
         },
@@ -197963,7 +197963,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disabled: boolean;",
-          "line": 73,
+          "line": 75,
           "kind": "property",
           "type": "boolean"
         },
@@ -197974,7 +197974,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "error: boolean;",
-          "line": 74,
+          "line": 76,
           "kind": "property",
           "type": "boolean"
         },
@@ -197985,7 +197985,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "required: boolean;",
-          "line": 75,
+          "line": 77,
           "kind": "property",
           "type": "boolean"
         }
@@ -198000,7 +198000,7 @@
     {
       "name": "RootSlot",
       "file": "src/inputs.tsx",
-      "line": 77,
+      "line": 79,
       "kind": "type",
       "members": [],
       "references": [
@@ -198014,7 +198014,7 @@
     {
       "name": "InputSlot",
       "file": "src/inputs.tsx",
-      "line": 78,
+      "line": 80,
       "kind": "type",
       "members": [],
       "references": [
@@ -198028,7 +198028,7 @@
     {
       "name": "InputBaseProps",
       "file": "src/inputs.tsx",
-      "line": 81,
+      "line": 83,
       "kind": "type",
       "members": [
         {
@@ -198038,7 +198038,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps;",
-          "line": 86,
+          "line": 88,
           "kind": "property",
           "type": "SxProps"
         },
@@ -198049,7 +198049,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style?: StyleProp<ViewStyle>;",
-          "line": 87,
+          "line": 89,
           "kind": "property",
           "type": "StyleProp<ViewStyle>"
         },
@@ -198060,7 +198060,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: RootSlot;",
-          "line": 88,
+          "line": 90,
           "kind": "property",
           "type": "RootSlot"
         },
@@ -198071,7 +198071,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "color?: InputColor;",
-          "line": 89,
+          "line": 91,
           "kind": "property",
           "type": "InputColor"
         },
@@ -198082,7 +198082,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "size?: InputSize;",
-          "line": 90,
+          "line": 92,
           "kind": "property",
           "type": "InputSize"
         },
@@ -198093,7 +198093,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disabled?: boolean;",
-          "line": 91,
+          "line": 93,
           "kind": "property",
           "type": "boolean"
         },
@@ -198104,7 +198104,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "error?: boolean;",
-          "line": 92,
+          "line": 94,
           "kind": "property",
           "type": "boolean"
         },
@@ -198115,7 +198115,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "required?: boolean;",
-          "line": 93,
+          "line": 95,
           "kind": "property",
           "type": "boolean"
         },
@@ -198126,7 +198126,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "fullWidth?: boolean;",
-          "line": 94,
+          "line": 96,
           "kind": "property",
           "type": "boolean"
         },
@@ -198137,7 +198137,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "margin?: 'dense' | 'none';",
-          "line": 95,
+          "line": 97,
           "kind": "property",
           "type": "'dense' | 'none'"
         },
@@ -198148,7 +198148,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "value?: string | number;",
-          "line": 96,
+          "line": 98,
           "kind": "property",
           "type": "string | number"
         },
@@ -198159,7 +198159,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "defaultValue?: string | number;",
-          "line": 97,
+          "line": 99,
           "kind": "property",
           "type": "string | number"
         },
@@ -198170,7 +198170,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "name?: string;",
-          "line": 98,
+          "line": 100,
           "kind": "property",
           "type": "string"
         },
@@ -198181,7 +198181,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "id?: string;",
-          "line": 99,
+          "line": 101,
           "kind": "property",
           "type": "string"
         },
@@ -198192,7 +198192,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "type?: 'text' | 'password' | 'email' | 'number';",
-          "line": 100,
+          "line": 102,
           "kind": "property",
           "type": "'text' | 'password' | 'email' | 'number'"
         },
@@ -198203,7 +198203,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "onChange?: (event: InputChangeEvent) => void;",
-          "line": 101,
+          "line": 103,
           "kind": "event",
           "type": "(event: InputChangeEvent) => void"
         },
@@ -198214,7 +198214,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "onClick?: (event: GestureResponderEvent) => void;",
-          "line": 102,
+          "line": 104,
           "kind": "event",
           "type": "(event: GestureResponderEvent) => void"
         },
@@ -198225,7 +198225,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "inputRef?: React.Ref<TextInputInstance>;",
-          "line": 103,
+          "line": 105,
           "kind": "property",
           "type": "React.Ref<TextInputInstance>"
         },
@@ -198236,7 +198236,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "inputProps?: InputBaseComponentProps;",
-          "line": 104,
+          "line": 106,
           "kind": "property",
           "type": "InputBaseComponentProps"
         },
@@ -198247,7 +198247,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "inputComponent?: InputSlot;",
-          "line": 105,
+          "line": 107,
           "kind": "property",
           "type": "InputSlot"
         },
@@ -198258,7 +198258,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "startAdornment?: React.ReactNode;",
-          "line": 106,
+          "line": 108,
           "kind": "property",
           "type": "React.ReactNode"
         },
@@ -198269,7 +198269,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "endAdornment?: React.ReactNode;",
-          "line": 107,
+          "line": 109,
           "kind": "property",
           "type": "React.ReactNode"
         },
@@ -198280,7 +198280,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "renderSuffix?: (state: InputBaseOwnerState) => React.ReactNode;",
-          "line": 108,
+          "line": 110,
           "kind": "property",
           "type": "(state: InputBaseOwnerState) => React.ReactNode"
         },
@@ -198291,7 +198291,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "rows?: number | string;",
-          "line": 109,
+          "line": 111,
           "kind": "property",
           "type": "number | string"
         },
@@ -198302,7 +198302,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "minRows?: number | string;",
-          "line": 110,
+          "line": 112,
           "kind": "property",
           "type": "number | string"
         },
@@ -198313,7 +198313,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "maxRows?: number | string;",
-          "line": 111,
+          "line": 113,
           "kind": "property",
           "type": "number | string"
         },
@@ -198324,7 +198324,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "'aria-label'?: string;",
-          "line": 112,
+          "line": 114,
           "kind": "property",
           "type": "string"
         },
@@ -198335,7 +198335,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "'aria-describedby'?: string;",
-          "line": 113,
+          "line": 115,
           "kind": "property",
           "type": "string"
         },
@@ -198346,7 +198346,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slots?: { root?: RootSlot; input?: InputSlot };",
-          "line": 114,
+          "line": 116,
           "kind": "slot",
           "type": "{ root?: RootSlot; input?: InputSlot }"
         },
@@ -198357,7 +198357,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root?: RootSlot;",
-          "line": 114,
+          "line": 116,
           "kind": "slot",
           "type": "RootSlot"
         },
@@ -198368,7 +198368,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "input?: InputSlot",
-          "line": 114,
+          "line": 116,
           "kind": "slot",
           "type": "InputSlot"
         },
@@ -198379,7 +198379,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slotProps?: {\n    root?: InputRootProps;\n    input?: InputBaseComponentProps;\n  };",
-          "line": 115,
+          "line": 117,
           "kind": "slot",
           "type": "{\n    root?: InputRootProps;\n    input?: InputBaseComponentProps;\n  }"
         },
@@ -198390,7 +198390,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root?: InputRootProps;",
-          "line": 116,
+          "line": 118,
           "kind": "slot",
           "type": "InputRootProps"
         },
@@ -198401,7 +198401,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "input?: InputBaseComponentProps;",
-          "line": 117,
+          "line": 119,
           "kind": "slot",
           "type": "InputBaseComponentProps"
         }
@@ -198431,7 +198431,7 @@
     {
       "name": "InputProps",
       "file": "src/inputs.tsx",
-      "line": 120,
+      "line": 122,
       "kind": "type",
       "members": [
         {
@@ -198441,7 +198441,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableUnderline?: boolean;",
-          "line": 121,
+          "line": 123,
           "kind": "property",
           "type": "boolean"
         }
@@ -198455,7 +198455,7 @@
     {
       "name": "FilledInputProps",
       "file": "src/inputs.tsx",
-      "line": 123,
+      "line": 125,
       "kind": "type",
       "members": [
         {
@@ -198465,7 +198465,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "hiddenLabel?: boolean;",
-          "line": 124,
+          "line": 126,
           "kind": "property",
           "type": "boolean"
         }
@@ -198479,43 +198479,7 @@
     {
       "name": "NotchedOutlineProps",
       "file": "src/inputs.tsx",
-      "line": 126,
-      "kind": "type",
-      "members": [
-        {
-          "name": "label",
-          "optional": true,
-          "readonly": false,
-          "computed": false,
-          "memberKind": "TSPropertySignature",
-          "declaration": "label?: React.ReactNode;",
-          "line": 126,
-          "kind": "property",
-          "type": "React.ReactNode"
-        },
-        {
-          "name": "notched",
-          "optional": true,
-          "readonly": false,
-          "computed": false,
-          "memberKind": "TSPropertySignature",
-          "declaration": "notched?: boolean",
-          "line": 126,
-          "kind": "property",
-          "type": "boolean"
-        }
-      ],
-      "references": [
-        "InputRootProps",
-        "React.ReactNode"
-      ],
-      "inheritanceResolved": false,
-      "package": "@altroo/mui-native"
-    },
-    {
-      "name": "OutlinedInputProps",
-      "file": "src/inputs.tsx",
-      "line": 127,
+      "line": 128,
       "kind": "type",
       "members": [
         {
@@ -198535,8 +198499,44 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
+          "declaration": "notched?: boolean",
+          "line": 128,
+          "kind": "property",
+          "type": "boolean"
+        }
+      ],
+      "references": [
+        "InputRootProps",
+        "React.ReactNode"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
+      "name": "OutlinedInputProps",
+      "file": "src/inputs.tsx",
+      "line": 129,
+      "kind": "type",
+      "members": [
+        {
+          "name": "label",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "label?: React.ReactNode;",
+          "line": 130,
+          "kind": "property",
+          "type": "React.ReactNode"
+        },
+        {
+          "name": "notched",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
           "declaration": "notched?: boolean;",
-          "line": 129,
+          "line": 131,
           "kind": "property",
           "type": "boolean"
         },
@@ -198547,7 +198547,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slots?: InputBaseProps['slots'] & {\n    notchedOutline?: React.ComponentType<\n      NotchedOutlineProps & { ownerState?: InputBaseOwnerState }\n    >;\n  };",
-          "line": 130,
+          "line": 132,
           "kind": "slot",
           "type": "InputBaseProps['slots'] & {\n    notchedOutline?: React.ComponentType<\n      NotchedOutlineProps & { ownerState?: InputBaseOwnerState }\n    >;\n  }"
         },
@@ -198558,7 +198558,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "notchedOutline?: React.ComponentType<\n      NotchedOutlineProps & { ownerState?: InputBaseOwnerState }\n    >;",
-          "line": 131,
+          "line": 133,
           "kind": "slot",
           "type": "React.ComponentType<\n      NotchedOutlineProps & { ownerState?: InputBaseOwnerState }\n    >"
         },
@@ -198569,7 +198569,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slotProps?: InputBaseProps['slotProps'] & {\n    notchedOutline?: SlotProps<NotchedOutlineProps, InputBaseOwnerState>;\n  };",
-          "line": 135,
+          "line": 137,
           "kind": "slot",
           "type": "InputBaseProps['slotProps'] & {\n    notchedOutline?: SlotProps<NotchedOutlineProps, InputBaseOwnerState>;\n  }"
         },
@@ -198580,7 +198580,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "notchedOutline?: SlotProps<NotchedOutlineProps, InputBaseOwnerState>;",
-          "line": 136,
+          "line": 138,
           "kind": "slot",
           "type": "SlotProps<NotchedOutlineProps, InputBaseOwnerState>"
         }
@@ -198600,7 +198600,7 @@
     {
       "name": "Variant",
       "file": "src/inputs.tsx",
-      "line": 139,
+      "line": 141,
       "kind": "type",
       "members": [],
       "references": [],
@@ -198610,7 +198610,7 @@
     {
       "name": "EngineProps",
       "file": "src/inputs.tsx",
-      "line": 140,
+      "line": 142,
       "kind": "type",
       "members": [
         {
@@ -198620,7 +198620,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ownerState?: object;",
-          "line": 141,
+          "line": 143,
           "kind": "property",
           "type": "object"
         },
@@ -198631,7 +198631,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableUnderline?: boolean;",
-          "line": 142,
+          "line": 144,
           "kind": "property",
           "type": "boolean"
         },
@@ -198642,7 +198642,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "hiddenLabel?: boolean;",
-          "line": 143,
+          "line": 145,
           "kind": "property",
           "type": "boolean"
         },
@@ -198653,7 +198653,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "label?: React.ReactNode;",
-          "line": 144,
+          "line": 146,
           "kind": "property",
           "type": "React.ReactNode"
         },
@@ -198664,7 +198664,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "notched?: boolean;",
-          "line": 145,
+          "line": 147,
           "kind": "property",
           "type": "boolean"
         },
@@ -198675,7 +198675,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slots?: OutlinedInputProps['slots'];",
-          "line": 146,
+          "line": 148,
           "kind": "slot",
           "type": "OutlinedInputProps['slots']"
         },
@@ -198686,7 +198686,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slotProps?: OutlinedInputProps['slotProps'];",
-          "line": 147,
+          "line": 149,
           "kind": "slot",
           "type": "OutlinedInputProps['slotProps']"
         }
@@ -198702,7 +198702,7 @@
     {
       "name": "InputAdornmentProps",
       "file": "src/inputs.tsx",
-      "line": 841,
+      "line": 857,
       "kind": "type",
       "members": [
         {
@@ -198712,7 +198712,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps;",
-          "line": 842,
+          "line": 858,
           "kind": "property",
           "type": "SxProps"
         },
@@ -198723,7 +198723,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "position: 'start' | 'end';",
-          "line": 843,
+          "line": 859,
           "kind": "property",
           "type": "'start' | 'end'"
         },
@@ -198734,7 +198734,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disablePointerEvents?: boolean;",
-          "line": 844,
+          "line": 860,
           "kind": "property",
           "type": "boolean"
         },
@@ -198745,7 +198745,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableTypography?: boolean;",
-          "line": 845,
+          "line": 861,
           "kind": "property",
           "type": "boolean"
         },
@@ -198756,7 +198756,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "variant?: Exclude<Variant, 'base'>;",
-          "line": 846,
+          "line": 862,
           "kind": "property",
           "type": "Exclude<Variant, 'base'>"
         },
@@ -198767,7 +198767,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: React.ComponentType<ViewProps & React.RefAttributes<ViewInstance>>;",
-          "line": 847,
+          "line": 863,
           "kind": "property",
           "type": "React.ComponentType<ViewProps & React.RefAttributes<ViewInstance>>"
         }
@@ -198787,7 +198787,7 @@
     {
       "name": "FormLabelPropsColorOverrides",
       "file": "src/labels.tsx",
-      "line": 28,
+      "line": 33,
       "kind": "type",
       "members": [],
       "references": [],
@@ -198797,7 +198797,7 @@
     {
       "name": "InputLabelPropsSizeOverrides",
       "file": "src/labels.tsx",
-      "line": 29,
+      "line": 34,
       "kind": "type",
       "members": [],
       "references": [],
@@ -198807,7 +198807,7 @@
     {
       "name": "FormHelperTextPropsVariantOverrides",
       "file": "src/labels.tsx",
-      "line": 30,
+      "line": 35,
       "kind": "type",
       "members": [],
       "references": [],
@@ -198817,7 +198817,7 @@
     {
       "name": "Augmented",
       "file": "src/labels.tsx",
-      "line": 31,
+      "line": 36,
       "kind": "type",
       "members": [],
       "references": [
@@ -198834,7 +198834,7 @@
     {
       "name": "FieldVariant",
       "file": "src/labels.tsx",
-      "line": 43,
+      "line": 48,
       "kind": "type",
       "members": [],
       "references": [],
@@ -198844,7 +198844,7 @@
     {
       "name": "FormLabelProps",
       "file": "src/labels.tsx",
-      "line": 44,
+      "line": 49,
       "kind": "type",
       "members": [
         {
@@ -198854,7 +198854,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps;",
-          "line": 45,
+          "line": 50,
           "kind": "property",
           "type": "SxProps"
         },
@@ -198865,7 +198865,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: NativeTypographyComponent | 'label' | 'legend' | 'span' | 'p' | 'div';",
-          "line": 46,
+          "line": 51,
           "kind": "property",
           "type": "NativeTypographyComponent | 'label' | 'legend' | 'span' | 'p' | 'div'"
         },
@@ -198876,7 +198876,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "color?: string;",
-          "line": 47,
+          "line": 52,
           "kind": "property",
           "type": "string"
         },
@@ -198887,7 +198887,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disabled?: boolean;",
-          "line": 48,
+          "line": 53,
           "kind": "property",
           "type": "boolean"
         },
@@ -198898,7 +198898,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "error?: boolean;",
-          "line": 49,
+          "line": 54,
           "kind": "property",
           "type": "boolean"
         },
@@ -198909,7 +198909,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "filled?: boolean;",
-          "line": 50,
+          "line": 55,
           "kind": "property",
           "type": "boolean"
         },
@@ -198920,7 +198920,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focused?: boolean;",
-          "line": 51,
+          "line": 56,
           "kind": "property",
           "type": "boolean"
         },
@@ -198931,7 +198931,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "required?: boolean;",
-          "line": 52,
+          "line": 57,
           "kind": "property",
           "type": "boolean"
         },
@@ -198942,7 +198942,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "id?: string;",
-          "line": 53,
+          "line": 58,
           "kind": "property",
           "type": "string"
         },
@@ -198953,7 +198953,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "htmlFor?: string;",
-          "line": 54,
+          "line": 59,
           "kind": "property",
           "type": "string"
         },
@@ -198964,7 +198964,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "onClick?: (event: GestureResponderEvent) => void;",
-          "line": 55,
+          "line": 60,
           "kind": "event",
           "type": "(event: GestureResponderEvent) => void"
         }
@@ -198981,7 +198981,7 @@
     {
       "name": "FormLabelBaseProps",
       "file": "src/labels.tsx",
-      "line": 57,
+      "line": 62,
       "kind": "type",
       "members": [],
       "references": [
@@ -198993,7 +198993,7 @@
     {
       "name": "FormLabelOwnProps",
       "file": "src/labels.tsx",
-      "line": 58,
+      "line": 63,
       "kind": "type",
       "members": [],
       "references": [
@@ -199005,7 +199005,7 @@
     {
       "name": "InputLabelProps",
       "file": "src/labels.tsx",
-      "line": 59,
+      "line": 64,
       "kind": "type",
       "members": [
         {
@@ -199015,7 +199015,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableAnimation?: boolean;",
-          "line": 60,
+          "line": 65,
           "kind": "property",
           "type": "boolean"
         },
@@ -199026,7 +199026,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "margin?: 'dense';",
-          "line": 61,
+          "line": 66,
           "kind": "property",
           "type": "'dense'"
         },
@@ -199037,7 +199037,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "shrink?: boolean;",
-          "line": 62,
+          "line": 67,
           "kind": "property",
           "type": "boolean"
         },
@@ -199048,7 +199048,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "size?: Augmented<'small' | 'medium', InputLabelPropsSizeOverrides>;",
-          "line": 63,
+          "line": 68,
           "kind": "property",
           "type": "Augmented<'small' | 'medium', InputLabelPropsSizeOverrides>"
         },
@@ -199059,7 +199059,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "variant?: FieldVariant;",
-          "line": 64,
+          "line": 69,
           "kind": "property",
           "type": "FieldVariant"
         }
@@ -199076,7 +199076,7 @@
     {
       "name": "InputLabelOwnProps",
       "file": "src/labels.tsx",
-      "line": 66,
+      "line": 71,
       "kind": "type",
       "members": [],
       "references": [
@@ -199088,7 +199088,7 @@
     {
       "name": "FormHelperTextProps",
       "file": "src/labels.tsx",
-      "line": 67,
+      "line": 72,
       "kind": "type",
       "members": [
         {
@@ -199098,7 +199098,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "margin?: 'dense';",
-          "line": 68,
+          "line": 73,
           "kind": "property",
           "type": "'dense'"
         },
@@ -199109,7 +199109,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "variant?: Augmented<FieldVariant, FormHelperTextPropsVariantOverrides>;",
-          "line": 69,
+          "line": 74,
           "kind": "property",
           "type": "Augmented<FieldVariant, FormHelperTextPropsVariantOverrides>"
         }
@@ -199127,7 +199127,7 @@
     {
       "name": "FormHelperTextOwnProps",
       "file": "src/labels.tsx",
-      "line": 71,
+      "line": 76,
       "kind": "type",
       "members": [],
       "references": [
@@ -217153,7 +217153,7 @@
     {
       "name": "NativeRootStyleResult",
       "file": "src/sx.ts",
-      "line": 1473,
+      "line": 1475,
       "kind": "type",
       "members": [
         {
@@ -217163,7 +217163,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "programme?: StyleProp<NativeStyle>;",
-          "line": 1475,
+          "line": 1477,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -217174,7 +217174,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "computed: NativeStyle;",
-          "line": 1476,
+          "line": 1478,
           "kind": "property",
           "type": "NativeStyle"
         },
@@ -217185,7 +217185,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "authored: StyleProp<NativeStyle>;",
-          "line": 1477,
+          "line": 1479,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -217196,7 +217196,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "prepared: import('./nativeStyledMetadata').NativePreparedStyle;",
-          "line": 1479,
+          "line": 1481,
           "kind": "property",
           "type": "import('./nativeStyledMetadata').NativePreparedStyle"
         }
@@ -217211,7 +217211,7 @@
     {
       "name": "NativeTextScopeValue",
       "file": "src/textScope.tsx",
-      "line": 51,
+      "line": 52,
       "kind": "type",
       "members": [
         {
@@ -217221,7 +217221,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style: TextStyle;",
-          "line": 52,
+          "line": 53,
           "kind": "property",
           "type": "TextStyle"
         },
@@ -217232,7 +217232,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "literalStyle?: TextStyle;",
-          "line": 53,
+          "line": 54,
           "kind": "property",
           "type": "TextStyle"
         },
@@ -217243,7 +217243,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "lineHeight?: number;",
-          "line": 54,
+          "line": 55,
           "kind": "property",
           "type": "number"
         },
@@ -217254,7 +217254,18 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "direction?: 'ltr' | 'rtl' | undefined;",
-          "line": 56,
+          "line": 57,
+          "kind": "property",
+          "type": "'ltr' | 'rtl' | undefined"
+        },
+        {
+          "name": "authoredDirection",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "authoredDirection?: 'ltr' | 'rtl' | undefined;",
+          "line": 59,
           "kind": "property",
           "type": "'ltr' | 'rtl' | undefined"
         },
@@ -217265,7 +217276,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "textAlign?: NativeCssTextAlign | undefined;",
-          "line": 58,
+          "line": 61,
           "kind": "property",
           "type": "NativeCssTextAlign | undefined"
         },
@@ -217276,7 +217287,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "paragraphDirection?: 'ltr' | 'rtl' | undefined;",
-          "line": 60,
+          "line": 63,
           "kind": "property",
           "type": "'ltr' | 'rtl' | undefined"
         },
@@ -217287,7 +217298,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "nativeText: boolean;",
-          "line": 61,
+          "line": 64,
           "kind": "property",
           "type": "boolean"
         }
@@ -217302,7 +217313,7 @@
     {
       "name": "NativeTextScopeProps",
       "file": "src/textScope.tsx",
-      "line": 206,
+      "line": 211,
       "kind": "type",
       "members": [
         {
@@ -217312,7 +217323,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "theme: Theme;",
-          "line": 207,
+          "line": 212,
           "kind": "property",
           "type": "Theme"
         },
@@ -217323,7 +217334,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style?: StyleProp<NativeStyle>;",
-          "line": 208,
+          "line": 213,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -217334,7 +217345,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "kind?: 'view' | 'text';",
-          "line": 209,
+          "line": 214,
           "kind": "property",
           "type": "'view' | 'text'"
         },
@@ -217345,7 +217356,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "reset?: boolean;",
-          "line": 210,
+          "line": 215,
           "kind": "property",
           "type": "boolean"
         },
@@ -217356,7 +217367,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "rootRef?: React.RefObject<object | null>;",
-          "line": 212,
+          "line": 217,
           "kind": "property",
           "type": "React.RefObject<object | null>"
         },
@@ -217367,7 +217378,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "content?: React.ReactNode;",
-          "line": 213,
+          "line": 218,
           "kind": "property",
           "type": "React.ReactNode"
         },
@@ -217378,7 +217389,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "children: (\n    style: NativeStyle,\n    content: React.ReactNode,\n    scope: NativeTextScopeValue,\n  ) => React.ReactNode;",
-          "line": 214,
+          "line": 219,
           "kind": "property",
           "type": "(\n    style: NativeStyle,\n    content: React.ReactNode,\n    scope: NativeTextScopeValue,\n  ) => React.ReactNode"
         }

@@ -46,7 +46,7 @@ import {
 } from './nativeStyleCache';
 import { nativePreprocessedCss } from './nativeStyledPreprocessing';
 import { retainNativeStyleEvaluation } from './nativeStyleEvaluation';
-import { cssBorder, finishCssBorderStyle } from './borders';
+import { cssBorder, finishCssBorderStyle, inheritedGeometryDirection } from './borders';
 import {
   normalizeTextStyle,
   textMetricKeys,
@@ -861,6 +861,8 @@ function finishRules(
     }
   }
   const finished = finishCssBorderStyle(normalized as NativeStyle);
+  if (protectGeometry && direction !== 'ltr' && direction !== 'rtl')
+    inheritedGeometryDirection.add(finished);
   if (retainTextInputs) retainNativeTextWinner(finished, result, nativeTextEmissionKeys);
   return finished;
 }

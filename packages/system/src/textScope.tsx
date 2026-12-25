@@ -33,6 +33,7 @@ import {
 } from './nativeTextInputProvenance';
 import {
   nativeStyleBorderDeclarations,
+  inheritedGeometryDirection,
   applyNativeBorderStyle,
   copyNativeBorderStyle,
 } from './borders';
@@ -54,6 +55,8 @@ export interface NativeTextScopeValue {
   lineHeight?: number;
   /** Known native layout direction, preserved across physical Portal destinations. */
   direction?: 'ltr' | 'rtl' | undefined;
+  /** An explicit ancestor direction can match the device and still override the theme. */
+  authoredDirection?: 'ltr' | 'rtl' | undefined;
   /** CSS physical/logical alignment stays distinct from genuine native inline values. */
   textAlign?: NativeCssTextAlign | undefined;
   /** Actual emitting paragraph; virtual Text has no independent Yoga direction. */
@@ -132,10 +135,11 @@ function resolveScope(
         own[key as keyof typeof own] === 'unset')
     )
       delete own[key as keyof typeof own];
-  const direction =
-    flat.direction === 'ltr' || flat.direction === 'rtl'
-      ? flat.direction
-      : nativeTextParagraphDirection(parent?.direction, undefined, false);
+  const explicit =
+    flat.direction === 'ltr' || flat.direction === 'rtl' ? flat.direction : undefined;
+  const direction = explicit ?? nativeTextParagraphDirection(parent?.direction, undefined, false);
+  const authoredDirection =
+    explicit && !inheritedGeometryDirection.has(flat) ? explicit : parent?.authoredDirection;
   // RN View resets TextAncestorContext (View.js:125-128). Preserve CSS
   // inheritance across Views, but only Text can retain an owning paragraph.
   const paragraphDirection = kind === 'text' ? (owningParagraph ?? direction) : undefined;
@@ -156,6 +160,7 @@ function resolveScope(
     lineHeight: inheritance.lineHeight,
     nativeText: kind === 'text',
     direction,
+    ...(authoredDirection ? { authoredDirection } : {}),
     ...(paragraphDirection ? { paragraphDirection } : {}),
     ...(inheritance.textAlign ? { textAlign: inheritance.textAlign } : {}),
   };
