@@ -1,8 +1,9 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
+import { buildForwardedView } from './build-forwarded-view.mjs';
 import { buildIconEsm } from './icons/build.mjs';
 import { build } from 'esbuild';
 import { runDeclarationCompiler } from './compiler-diagnostics.mjs';
-import { readFile, readdir, mkdir, cp, rm } from 'node:fs/promises';
+import { readFile, writeFile, readdir, mkdir, cp, rm } from 'node:fs/promises';
 import path from 'node:path';
 await rm('.cache/types', { recursive: true, force: true });
 await runDeclarationCompiler();
@@ -37,6 +38,9 @@ for (const directory of await readdir('packages')) {
     bundle: false,
     sourcemap: true,
   });
+  if (directory === 'native-host') {
+    await writeFile(`${folder}/dist/ForwardedView.js`, await buildForwardedView());
+  }
   if (directory === 'icons') {
     console.log(`Building ${pkg.name}: ESM`);
     await buildIconEsm(folder, await runtimeSources(`${folder}/src`));

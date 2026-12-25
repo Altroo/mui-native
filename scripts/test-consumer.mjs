@@ -121,6 +121,7 @@ const structuralFiles = [
   'scripts/verify-structural-input.cjs',
   'src/NativeAltrooStructuralObserver.ts',
   'src/structuralObserverClient.ts',
+  'dist/ForwardedView.js',
   'dist/NativeAltrooStructuralObserver.js',
   'dist/NativeAltrooStructuralObserver.d.ts',
   'dist/structuralObserverClient.js',
@@ -347,6 +348,15 @@ execFileSync(process.execPath, [resolve(nativeHost, 'scripts/verify-structural-i
   cwd: consumer,
   stdio: 'inherit',
 });
+const { withMuiNative } = requireInstalled('@altroo/mui-native-compat/metro');
+const stockView = resolve(consumer, 'node_modules/react-native/Libraries/Components/View/View.js');
+const { resolver } = withMuiNative({ projectRoot: consumer }, { forwardedView: true });
+for (const platform of ['ios', 'android']) {
+  const context = { resolveRequest: () => ({ type: 'sourceFile', filePath: stockView }) };
+  const result = resolver.resolveRequest(context, './View', platform);
+  if (result.filePath !== resolve(nativeHost, 'dist/ForwardedView.js'))
+    throw new Error(`Installed ${platform} resolver missed the native View handoff`);
+}
 console.log('Installed native host retains autolinking, codegen and platform sources.');
 await cp('fixtures/native-consumer', consumer, { recursive: true });
 await cp('fixtures/icons-consumer/consumer.tsx', `${consumer}/icon-catalog.tsx`);

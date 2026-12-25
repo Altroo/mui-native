@@ -1,10 +1,11 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
+import { buildForwardedView } from './build-forwarded-view.mjs';
 import test from 'node:test';
 import assert from 'node:assert/strict';
-import { readFile, access, cp, mkdir, mkdtemp, rm } from 'node:fs/promises';
+import { readFile, access, mkdtemp, rm } from 'node:fs/promises';
 import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
-import { dirname, join, resolve } from 'node:path';
+import { join, resolve } from 'node:path';
 import { createHash } from 'node:crypto';
 import { build } from 'esbuild';
 import Module from 'node:module';
@@ -37,26 +38,16 @@ test('Portal native adaptation retains its locked source and license provenance'
 });
 
 test('patched React Native View keeps its native terminal when forwarded styles change', async () => {
-  const directory = await mkdtemp(join(tmpdir(), 'mui-forwarded-view-'));
   const previousActEnvironment = globalThis.IS_REACT_ACT_ENVIRONMENT;
   globalThis.IS_REACT_ACT_ENVIRONMENT = true;
   try {
-    const relative = 'Libraries/Components/View/View.js';
-    const path = join(directory, relative);
-    await mkdir(dirname(path), { recursive: true });
-    await cp('node_modules/react-native/' + relative, path);
-    const patch = resolve('packages/native-host/patches/react-native-0.88.2-text-rendering.patch');
-    const { forwardedViewPatch } = JSON.parse(
-      await readFile('packages/native-host/structural-observation-baseline.json', 'utf8'),
-    );
-    if (digest(await readFile(path)) !== forwardedViewPatch.sha256)
-      execFileSync('git', ['apply', `--include=${relative}`, patch], { cwd: directory });
-
+    const path = resolve('node_modules/react-native/Libraries/Components/View/View.js');
+    const source = await buildForwardedView();
     const require = Module.createRequire(import.meta.url);
     const React = require('react');
     const { act, create } = require('react-test-renderer');
-    const { code } = require('@babel/core').transformSync(await readFile(path, 'utf8'), {
-      filename: resolve('node_modules/react-native', relative),
+    const { code } = require('@babel/core').transformSync(source.toString('utf8'), {
+      filename: path,
       presets: ['module:@react-native/babel-preset'],
       babelrc: false,
       configFile: false,
@@ -173,7 +164,6 @@ test('patched React Native View keeps its native terminal when forwarded styles 
   } finally {
     if (previousActEnvironment === undefined) delete globalThis.IS_REACT_ACT_ENVIRONMENT;
     else globalThis.IS_REACT_ACT_ENVIRONMENT = previousActEnvironment;
-    await rm(directory, { recursive: true, force: true });
   }
 });
 

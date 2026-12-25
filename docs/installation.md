@@ -92,3 +92,13 @@ Checkbox and Radio also use the native ButtonBase host. Rebuild apps that previo
 Switch now requires the same native interaction host and native build. See [Switch](switch.md) for five-slot composition, event migration and native refs.
 
 [Native Popper](popper.md) requires the matching published native-host package and a native application rebuild for its containing-frame, arrow and explicit-boundary observation protocol. JavaScript refreshes cannot upgrade an older host. Its root/deep imports use the same compatibility resolver as the other Material components.
+
+## Forwarding a Collapse slot to View
+
+In a development build from this checkout, enable this option if an Accordion custom transition or wrapper forwards its style to a plain React Native `View` and needs directional borders to change on the first frame. Built-in slots, Box and Paper already handle this case.
+
+```js
+module.exports = withMuiNative(getDefaultConfig(__dirname), { forwardedView: true });
+```
+
+Use matching compatibility and native-host archives, rebuild the host and restart Metro. Workspace contributors should run `pnpm build` before starting the catalog. This option changes the native app’s shared View module, so it defaults to off. The resolver checks both source files against the reviewed React Native 0.88.2 fingerprints. A missing build, a different or already patched View, custom redirects and web keep their original resolution. No installed files are edited. See the [native handoff](native-host.md#retained-paragraph-measurement) for style and ref requirements.
