@@ -57,7 +57,7 @@ import {
 } from './nativeStyleCache';
 import { nativePreprocessedCss } from './nativeStyledPreprocessing';
 import { retainNativeStyleEvaluation } from './nativeStyleEvaluation';
-import { cssBorder, finishCssBorderStyle } from './borders';
+import { cssBorder, finishCssBorderStyle, inheritedGeometryDirection } from './borders';
 import { retainNativeColorSource } from './nativeColorSources';
 import {
   normalizeTextStyle,
@@ -1200,6 +1200,8 @@ function finishRules(
     finishCssBorderStyle(normalized as NativeStyle),
     decoration,
   );
+  if (protectGeometry && direction !== 'ltr' && direction !== 'rtl')
+    inheritedGeometryDirection.add(finished);
   copyNativeMetricPlan(normalized, finished);
   const colorInherits =
     !Object.hasOwn(result, 'color') ||

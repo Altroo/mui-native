@@ -126,7 +126,7 @@ An isolated Release fixture mounted the benchmark controller directly on an iPho
 | React Native | Toward start |         2.051, 2.218, 2.217 |      2.217 |
 | Accordion    | Toward start |         2.218, 2.218, 1.885 |      2.218 |
 
-XCTest exported duration for every measured gesture. The simulator emitted no hitch samples. These durations describe the tested viewport gestures. Frame pacing, expanded-panel scrolling and physical-device performance remain open.
+XCTest exported duration for every measured gesture. The simulator emitted no hitch samples. These durations describe the tested viewport gestures. The [expanded-panel run](#expanded-accordion-scrolling) used the same controls. Frame pacing and physical-device performance remain open.
 
 ### Expanded Accordion scrolling
 

@@ -28,6 +28,8 @@ import {
 } from 'react-native';
 import {
   useDefaultProps,
+  useNativeTextContext,
+  nativeTextParagraphDirection,
   resolveSlotProps,
   diagnostic,
   type SlotProps,
@@ -181,7 +183,12 @@ const NotchedOutline = forwardRef<ViewInstance, NotchedOutlineProps>(function No
   const resolved = useSx(sx);
   const border = StyleSheet.flatten([resolved, style]) ?? {};
   const metrics = useSx({ typography: 'body1' });
-  const geometry = notchedOutlineGeometry(width, height, border, I18nManager.isRTL);
+  const parentDirection = useNativeTextContext()?.direction;
+  const direction =
+    border.direction === 'ltr' || border.direction === 'rtl' ? border.direction : parentDirection;
+  // SVG coordinates are physical even when the field inherits a local direction.
+  const rtl = nativeTextParagraphDirection(direction, undefined, false) === 'rtl';
+  const geometry = notchedOutlineGeometry(width, height, border, rtl);
   const legendInset = 8 + geometry.thickness;
   const gap =
     notched && label != null && label !== '' && labelWidth !== null
@@ -190,7 +197,9 @@ const NotchedOutline = forwardRef<ViewInstance, NotchedOutlineProps>(function No
   // Original fieldset starts at -5px; its 11px legend clears 6px inside the root.
   // Clear that band as well as thick strokes so rounded arcs cannot cross the label.
   const notchDepth = Math.min(height, Math.max(6, geometry.thickness));
-  const notchStart = I18nManager.isRTL ? width - legendInset - gap : legendInset;
+  const notchStart = rtl ? width - legendInset - gap : legendInset;
+  // Android SVG can retain its rendered bitmap when only a clip rectangle changes.
+  const clipKey = gap > 0 ? `${notchStart}:${gap}:${notchDepth}:${width}:${height}` : 'closed';
   return (
     <View
       {...props}
@@ -222,7 +231,13 @@ const NotchedOutline = forwardRef<ViewInstance, NotchedOutlineProps>(function No
       {width > 0 &&
       height > 0 &&
       !(notched && label != null && label !== '' && labelWidth === null) ? (
-        <Svg width={width} height={height} style={StyleSheet.absoluteFill} pointerEvents="none">
+        <Svg
+          key={clipKey}
+          width={width}
+          height={height}
+          style={StyleSheet.absoluteFill}
+          pointerEvents="none"
+        >
           {gap > 0 ? (
             <Defs>
               <ClipPath id={clipId}>
@@ -379,6 +394,7 @@ function InputEngine({
     filled,
   };
   const theme = useTheme();
+  const inputDirection = useNativeTextContext()?.authoredDirection ?? theme.direction;
   const shapeRadius = useSx({ borderRadius: 1 }).borderRadius;
   const states = [
     ...(focused ? ['focused'] : []),
@@ -591,7 +607,7 @@ function InputEngine({
       maxHeight,
       height,
       textAlignVertical: multiline ? 'top' : 'center',
-      textAlign: theme.direction === 'rtl' ? 'right' : 'left',
+      textAlign: inputDirection === 'rtl' ? 'right' : 'left',
     },
     typography,
     themedPadding,

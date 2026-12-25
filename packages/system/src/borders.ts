@@ -84,11 +84,15 @@ interface CssNone {
 // objects never carry metadata properties. A genuine native borderStyle clears
 // CSS none provenance; width-only layers keep it.
 const cssNone = new WeakMap<object, CssNone>();
+// Protected geometry materializes inherited direction for Yoga. Preserve its
+// origin across owned clones so it cannot override a themed editor default.
+export const inheritedGeometryDirection = new WeakSet<object>();
 /** @internal Preserve declaration provenance through an existing owned style clone. */
 export function copyNativeBorderStyle<Style extends object>(source: object, target: Style): Style {
   const declaration = cssNone.get(source);
   retainNativeCssTransitions(target, nativeStyleTransitions(source as NativeStyle));
   if (declaration) cssNone.set(target, declaration);
+  if (inheritedGeometryDirection.has(source)) inheritedGeometryDirection.add(target);
   return copyNativeColorSource(
     source,
     retainNativeCssDecoration(target, nativeCssDecorationPlan(source)),
@@ -111,6 +115,7 @@ function composeNativeStyles(
   const inputCapture = useNativeEnumeration ? undefined : beginNativeTextInputCapture(style);
   const result: Record<string, unknown> = {};
   let none = false;
+  let inheritedDirection = false;
   let colorSource: NativeColorSource = 'inherited';
   let decoration: NativeCssDecorationPlan | undefined;
   let transitions: NativeCssTransitions | undefined;
@@ -147,10 +152,13 @@ function composeNativeStyles(
     }
     if (declaration) none = true;
     else if (Object.hasOwn(source, 'borderStyle')) none = false;
+    if (Object.hasOwn(source, 'direction'))
+      inheritedDirection = inheritedGeometryDirection.has(flat);
     Object.assign(result, source);
   };
   visit(style);
   if (none) cssNone.set(result, {});
+  if (inheritedDirection) inheritedGeometryDirection.add(result);
   retainNativeColorSource(result, colorSource);
   retainNativeCssTransitions(result, transitions);
   if (decoration) {

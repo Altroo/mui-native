@@ -91,11 +91,18 @@ final class AccordionDetailsCatalogUITests: XCTestCase {
     tab.tap()
     let route = node("root-layout-details")
     XCTAssertTrue(route.waitForExistence(timeout: 10))
-    for _ in 0..<10 {
+    // A full swipe can skip Details. Keep each drag within the visible strip
+    // and move back if a previous drag carried the button past its left edge.
+    let strip = node("root-layout-navigation")
+    for _ in 0..<18 {
       if route.isHittable { break }
-      node("root-layout-navigation").swipeLeft()
+      let target = route.frame
+      let back = !target.isEmpty && target.midX < strip.frame.midX
+      let start = strip.coordinate(withNormalizedOffset: CGVector(dx: back ? 0.25 : 0.75, dy: 0.5))
+      let end = strip.coordinate(withNormalizedOffset: CGVector(dx: back ? 0.75 : 0.25, dy: 0.5))
+      start.press(forDuration: 0.1, thenDragTo: end, withVelocity: .slow, thenHoldForDuration: 0.2)
     }
-    XCTAssertTrue(route.isHittable)
+    XCTAssertTrue(route.isHittable, "Could not reach Details in the layout navigation strip")
     route.tap()
     waitFor("Details must publish the actual OS text profile") {
       guard let scale = self.metadata()?["fontScale"] as? Double else { return false }

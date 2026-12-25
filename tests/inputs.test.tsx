@@ -7,12 +7,13 @@ import {
   type ViewInstance,
   type TextInputInstance,
 } from 'react-native';
-import { render, screen, fireEvent, act } from '@testing-library/react-native';
+import { render, screen, fireEvent, act, within } from '@testing-library/react-native';
 import {
   InputBase,
   Input,
   FilledInput,
   OutlinedInput,
+  Box,
   InputAdornment,
   FormControl,
   InputLabel,
@@ -345,6 +346,116 @@ test('default outline measures a bounded label gap without exposing hidden text 
   expect(
     outline.findAll((node) => node.props.style?.backgroundColor && node.props.style?.top === 0),
   ).toHaveLength(0);
+});
+
+test('an outlined TextField follows live local direction for its label, notch and default alignment', () => {
+  const field = (direction: 'ltr' | 'rtl', align?: 'center') => (
+    <Box sx={{ direction }}>
+      <TextField
+        label="Delivery note"
+        defaultValue="Leave with reception"
+        slotProps={{
+          inputLabel: { testID: 'delivery-label' },
+          input: { slotProps: { notchedOutline: { testID: 'delivery-outline' } } },
+          htmlInput: { style: align ? { textAlign: align } : undefined },
+        }}
+      />
+    </Box>
+  );
+  const { rerender } = render(field('ltr'));
+  const outline = () => screen.getByTestId('delivery-outline', { includeHiddenElements: true });
+  const label = () => screen.getByTestId('delivery-label', { includeHiddenElements: true });
+  fireEvent(outline(), 'layout', { nativeEvent: { layout: { width: 200, height: 56 } } });
+  fireEvent(
+    within(outline()).getByText('Delivery note', { includeHiddenElements: true }),
+    'layout',
+    {
+      nativeEvent: { layout: { width: 60, height: 18 } },
+    },
+  );
+  const notchAt = (x: number) =>
+    outline().findAll(({ props }) => props.x === x && props.y === 6 && props.width === 70).length >
+    0;
+  const stroke = () => outline().findAll(({ props }) => typeof props.clipPath === 'string')[0];
+  const ltrStroke = stroke();
+  const editor = screen.getByLabelText('Delivery note');
+  expect(notchAt(9)).toBe(true);
+  expect(ltrStroke).toBeDefined();
+
+  rerender(field('rtl'));
+  expect(notchAt(121)).toBe(true);
+  expect(stroke()).toBeDefined();
+  expect(stroke()).not.toBe(ltrStroke);
+  expect(screen.getByLabelText('Delivery note')).toBe(editor);
+  expect(notchAt(9)).toBe(false);
+  expect(label()).toHaveStyle({ transformOrigin: ['100%', 0, 0] });
+  expect(screen.getByLabelText('Delivery note')).toHaveStyle({ textAlign: 'right' });
+
+  rerender(field('rtl', 'center'));
+  expect(screen.getByLabelText('Delivery note')).toHaveStyle({ textAlign: 'center' });
+
+  rerender(field('ltr'));
+  expect(notchAt(9)).toBe(true);
+  expect(label()).toHaveStyle({ transformOrigin: [0, 0, 0] });
+  expect(screen.getByLabelText('Delivery note').props.value).toBe('Leave with reception');
+});
+
+test.each(['ltr', 'rtl'] as const)(
+  'an explicit local %s editor direction wins even when it matches the device',
+  (direction) => {
+    const original = Object.getOwnPropertyDescriptor(I18nManager, 'isRTL');
+    Object.defineProperty(I18nManager, 'isRTL', { configurable: true, value: direction === 'rtl' });
+    try {
+      const theme = createTheme({ direction: direction === 'ltr' ? 'rtl' : 'ltr' });
+      const field = (local: boolean) => (
+        <ThemeProvider theme={theme}>
+          <Box sx={local ? { direction } : {}}>
+            <Box>
+              <TextField label="Address" defaultValue="Rabat" />
+            </Box>
+          </Box>
+        </ThemeProvider>
+      );
+      const { rerender } = render(field(false));
+      const input = screen.getByLabelText('Address');
+      const fallback = theme.direction === 'ltr' ? 'left' : 'right';
+      expect(input).toHaveStyle({ textAlign: fallback });
+      rerender(field(true));
+      expect(screen.getByLabelText('Address')).toBe(input);
+      expect(input).toHaveStyle({ textAlign: direction === 'ltr' ? 'left' : 'right' });
+      rerender(field(false));
+      expect(input).toHaveStyle({ textAlign: fallback });
+    } finally {
+      if (original) Object.defineProperty(I18nManager, 'isRTL', original);
+      else Reflect.deleteProperty(I18nManager, 'isRTL');
+    }
+  },
+);
+
+test('a theme-only RTL direction still supplies the default editor alignment', () => {
+  render(
+    <ThemeProvider theme={createTheme({ direction: 'rtl' })}>
+      <TextField label="Theme default" value="Value" />
+    </ThemeProvider>,
+  );
+  expect(screen.getByLabelText('Theme default')).toHaveStyle({ textAlign: 'right' });
+});
+
+test('a native direction reset clears the floating label’s RTL transform origin', () => {
+  render(
+    <Box sx={{ direction: 'ltr' }}>
+      <InputLabel
+        testID="reset-direction"
+        variant="outlined"
+        shrink
+        sx={{ direction: 'rtl' }}
+        style={{ direction: undefined }}
+      >
+        Delivery note
+      </InputLabel>
+    </Box>,
+  );
+  expect(screen.getByTestId('reset-direction')).toHaveStyle({ transformOrigin: [0, 0, 0] });
 });
 
 test.each(['MuiInputBase', 'MuiOutlinedInput'])(
