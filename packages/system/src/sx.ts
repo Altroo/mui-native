@@ -155,6 +155,8 @@ export type StyleContext = NativeTextContext & {
   descendantOnly?: boolean;
   /** Internal: keep participating physical joins stable under RN's RTL layout/paint swaps. */
   protectPhysicalGeometry?: boolean | undefined;
+  /** @internal Evaluate the same prepared root declarations for a second inherited direction. */
+  alternateParentDirection?: 'ltr' | 'rtl' | undefined;
   /** Class tokens for this styled root; descendants use their participating token list. */
   classes?: readonly string[];
   /** @internal Unknown is unmatched; native structure must supply this fact. */
@@ -981,6 +983,10 @@ function resolveRules(input: SxProps | undefined, theme: Theme, context: StyleCo
 // Warning history belongs only to our retained prepared declaration records,
 // never a global message or caller style. New root-owned sheets remain untracked.
 const preparedTextDiagnostics = new WeakMap<object, Set<string>>();
+function isInheritedColorKeyword(value: unknown): boolean {
+  return value === 'inherit' || value === 'unset' || value === 'currentColor';
+}
+
 function finishRules(
   rules: StyleRule[],
   theme: Theme,
@@ -1100,7 +1106,7 @@ function finishRules(
       ? (context.nativeStyle.color ?? context.parentTextStyle?.color)
       : (normalized.color ?? context.parentTextStyle?.color);
   const borderPaint =
-    foreground == null || ['inherit', 'unset', 'currentColor'].includes(String(foreground))
+    foreground == null || isInheritedColorKeyword(foreground)
       ? theme.palette.text.primary
       : foreground;
   if (result.textDecorationLine === 'inherit')
@@ -1129,37 +1135,42 @@ function finishRules(
   }
   // SVG presentation attributes sit below CSS. Preserve an explicit reset so
   // the SVG boundary can inherit color instead of resurrecting an attribute.
-  if (context.svg && ['inherit', 'unset', 'currentColor'].includes(String(result.color)))
-    normalized.color = result.color;
+  if (context.svg && isInheritedColorKeyword(result.color)) normalized.color = result.color;
   if (protectGeometry) normalized.direction = rtl ? 'rtl' : 'ltr';
   const globalSwap = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
   const paintSwap =
-    globalSwap || (Platform.OS === 'android' && rtl && I18nManager.doLeftAndRightSwapInRTL);
+    globalSwap || (Platform.OS === 'android' && I18nManager.doLeftAndRightSwapInRTL);
   if (protectGeometry && paintSwap) {
     // Fabric logicalizes physical paint for a globally RTL app. Android also
-    // mirrors physical border fallbacks for a locally RTL view, independently
-    // of the app direction. Resolve protected CSS after its complete cascade,
-    // using the final child direction; native inline styles retain RN semantics.
+    // mirrors physical border fallbacks for a locally RTL view. Use the same
+    // logical keys in both directions so a native case change never clears a
+    // physical key while writing its alias. Native inline styles still apply last.
     const start = rtl ? 'Right' : 'Left';
     const end = rtl ? 'Left' : 'Right';
+    const stabilizeLtr = !globalSwap && !rtl;
+    const authored = context.nativeStyle as Record<string, unknown> | undefined;
+    const resets = (style: Record<string, unknown> | undefined, key: string) =>
+      style != null && Object.hasOwn(style, key) && style[key] == null;
+    const movePaint = (key: string, alias: string) => {
+      if (!Object.hasOwn(normalized, key)) return;
+      // Preserve the physical fallback beside a native LTR reset. RN applies
+      // the reset to the exact key before choosing the first defined alias.
+      if (
+        stabilizeLtr &&
+        (resets(authored, key) || resets(authored, alias) || resets(normalized, alias))
+      )
+        return;
+      if (!stabilizeLtr || !Object.hasOwn(normalized, alias)) normalized[alias] = normalized[key];
+      delete normalized[key];
+    };
     for (const [physical, logical] of [
       [start, 'Start'],
       [end, 'End'],
     ] as const) {
-      for (const row of ['Top', 'Bottom'] as const) {
-        const key = `border${row}${physical}Radius`;
-        if (Object.hasOwn(normalized, key)) {
-          normalized[`border${row}${logical}Radius`] = normalized[key];
-          delete normalized[key];
-        }
-      }
-      for (const channel of ['Color', 'Width'] as const) {
-        const key = `border${physical}${channel}`;
-        if (Object.hasOwn(normalized, key)) {
-          normalized[`border${logical}${channel}`] = normalized[key];
-          delete normalized[key];
-        }
-      }
+      for (const row of ['Top', 'Bottom'] as const)
+        movePaint(`border${row}${physical}Radius`, `border${row}${logical}Radius`);
+      for (const channel of ['Color', 'Width'] as const)
+        movePaint(`border${physical}${channel}`, `border${logical}${channel}`);
       // Yoga logicalizes physical layout fields only for the global Fabric
       // swap. A locally RTL Android border-paint swap must not affect them.
       // See the pinned YogaLayoutableShadowNode.cpp swapStyleLeftAndRight.
@@ -1738,13 +1749,38 @@ function collectSheets(
   }
 }
 
+const alternateDirectionStyles = new WeakMap<NativeStyle, NativeStyle>();
+export function nativeAlternateDirectionStyle(style: NativeStyle): NativeStyle | undefined {
+  return alternateDirectionStyles.get(style);
+}
+
+function withParentDirection(context: StyleContext, parentDirection: 'ltr' | 'rtl'): StyleContext {
+  return {
+    ...context,
+    parentDirection,
+    ...(context.logicalInsets && { logicalInsets: { ...context.logicalInsets, parentDirection } }),
+  };
+}
+
 function evaluatePrepared(
   sheets: readonly PreparedSheet[],
   theme: Theme,
   context: StyleContext,
   retainTextInputs = false,
 ): NativeStyle {
-  const computed = finishRules(collectSheets(sheets), theme, context, retainTextInputs);
+  const rules = collectSheets(sheets);
+  const computed = finishRules(rules, theme, context, retainTextInputs);
+  const alternate = context.alternateParentDirection;
+  if (
+    alternate &&
+    !rules.some((rule) => rule.style.direction != null) &&
+    !Object.hasOwn(context.nativeStyle ?? {}, 'direction')
+  ) {
+    alternateDirectionStyles.set(
+      computed,
+      finishRules(rules, theme, withParentDirection(context, alternate)),
+    );
+  }
   return retainNativeStyleEvaluation(
     computed,
     () => evaluatePrepared(sheets, theme, context, retainTextInputs),
@@ -1980,7 +2016,7 @@ function prepareComponentRoot(
   return { native, component, base, sheets, finalContext, readLastChild };
 }
 
-/** Resolve paint-only cases from one anonymous, already captured style programme. */
+/** Resolve a retained style programme for another native sibling or direction state. */
 export function prepareNativeRootStyleProjection(
   theme: Theme,
   programme: StyleProp<NativeStyle>,
@@ -2028,8 +2064,12 @@ export function prepareNativeRootStyleProjection(
     get ordinaryFacts() {
       return ordinaryRevision === nativeStyleCacheRegistry.snapshot() ? ordinaryFacts : undefined;
     },
-    resolve(facts: Record<StructuralKey, boolean>) {
-      return finishRules(collectSheets(paintSheets, facts), theme, finalContext);
+    resolve(facts: Record<StructuralKey, boolean> | undefined, parentDirection?: 'ltr' | 'rtl') {
+      const rules = collectSheets(paintSheets, facts);
+      if (parentDirection === undefined) return finishRules(rules, theme, finalContext);
+      // The same cascade supplies logical and physical declarations. Refinish
+      // those rules together so an authored edge still wins on the correct side.
+      return finishRules(rules, theme, withParentDirection(finalContext, parentDirection));
     },
   };
 }
@@ -2094,6 +2134,7 @@ export function componentRootStyle(
       sheets: Object.freeze([...sheets]),
       authored: native,
       hasAuthoredStyle: native.length > 0,
+      capturedNative: finalContext.nativeStyle,
       ...(result.prepared.classTokens ? { classTokens: result.prepared.classTokens } : {}),
     }),
   );

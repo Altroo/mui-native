@@ -40,6 +40,8 @@ import {
   NativeCssInsertionScope,
   NativeCssPeerView,
   nativeStyledStyles,
+  nativeAlternateDirectionStyle,
+  flattenNativeStyleWithDeclarations,
   NativeCssRootBoundary,
   retainNativeStyleTransform,
   nativeCooperatingRootTarget,
@@ -63,11 +65,19 @@ import { useAccordionMotion } from './accordionMotion';
 import { accordionBeforeStyle, accordionBeforeCases } from './accordionBeforeStyles';
 import { ownedStructuralCases } from '@altroo/mui-native-host/internal/structural-root';
 import {
+  nativePressableDirection,
+  retainNativePressableDirection,
+} from '@altroo/mui-native-host/internal/pressable-presentation';
+import { bindNativePressableDirection } from './nativePressableDirection';
+import {
   AccordionStructuralRootContext,
+  AccordionDirectionOwnerContext,
   AccordionStructuralView,
   AccordionRootTextScope,
   useAccordionStructuralRootMarker,
   prepareAccordionStructuralCases,
+  prepareAccordionSlotDirection,
+  snapshotAccordionSlotInline,
   hasAccordionParentSelectors,
 } from './accordionStructuralRoot';
 import {
@@ -103,6 +113,7 @@ import {
   getAccordionDetailsUtilityClass,
 } from './accordionClasses';
 import { mergeNativeRootStyle, nativeRootStylePainter } from './nativeControlStyles';
+import { directionStyleKeys } from './nativeInlineBorders';
 import type {
   AccordionProps,
   NativeAccordionComponent,
@@ -185,7 +196,9 @@ function mergeLayoutSlot<
       snapshot ?? {},
       nativeStyleTextMetrics(nativeSlotStyle),
     );
-    const merged = { ...StyleSheet.flatten(externalStyle), ...selected };
+    const merged = externalStyle
+      ? { ...StyleSheet.flatten(externalStyle), ...selected }
+      : (selected ?? {});
     if (Object.keys(merged).length || preparation.prepared) {
       props.style = restoreNativeRootStyle(preparation, { style: merged });
       inline = selected;
@@ -278,7 +291,8 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
   const terminal = component || as;
   const selected = Component || terminal || View;
   const Element = typeof selected === 'string' ? View : selected;
-  const Host = (Element === View ? NativeCssPeerView : Element) as React.ComponentType<any>;
+  const Host = Element as React.ComponentType<any>;
+  const directionOwner = useContext(AccordionDirectionOwnerContext);
   const cooperatingRoot = Element === Paper || nativeCooperatingRootTarget(Element) !== undefined;
   const rootId = useId();
   const forwardedRootClass =
@@ -350,17 +364,34 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
       component,
     ],
   );
-  const computed = componentStyle(theme, styledSlot ? name : '', owner, undefined, {
-    preparedRoot: source.prepared,
+  const classes = fullClassName.split(/\s+/).filter(Boolean);
+  const parentDirection = parent?.direction ?? theme.direction;
+  const styleContext = {
     styleCache,
     width,
-    classes: fullClassName.split(/\s+/).filter(Boolean),
-    ancestors: nativeStyleAncestors(ancestry, {
-      classes: fullClassName.split(/\s+/).filter(Boolean),
-    }),
+    classes,
+    ancestors: nativeStyleAncestors(ancestry, { classes }),
     states,
     ...nativeTextStyleContext(parent, source.authored, theme),
+    parentDirection,
+  };
+  const computed = componentStyle(theme, styledSlot ? name : '', owner, undefined, {
+    ...styleContext,
+    preparedRoot: source.prepared,
   });
+  const slotDirection =
+    Element === View &&
+    directionOwner &&
+    ownedStructuralCases?.inheritedDirection &&
+    directionStyleKeys.some((key) => key !== 'direction' && Object.hasOwn(computed, key))
+      ? prepareAccordionSlotDirection(
+          directionOwner,
+          theme,
+          source.programme,
+          styleContext,
+          snapshotAccordionSlotInline(source.authored),
+        )
+      : undefined;
   const motionProperty =
     styledSlot && name === 'MuiAccordionSummary'
       ? slot === 'expandIconWrapper'
@@ -391,42 +422,55 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
         : undefined,
     [theme, motionProperty, motionDisabled],
   );
-  const renderElement = (viewStyle: StyleProp<NativeStyle>, fallback?: NativeTextScopeValue) => (
-    <Host
-      {...hostProps}
-      nativeID={id ?? native.nativeID}
-      ref={cooperatingRoot ? scopeRef : nativeRef}
-      {...(Element === View
-        ? { prepared: source.prepared, classNames: fullClassName.split(/\s+/).filter(Boolean) }
-        : Element === Text
-          ? {}
-          : { className: scopeClassName })}
-      {...(!styledSlot && Element !== View && Element !== Text
-        ? {
-            ownerState: owner,
-            ...(Object.hasOwn(resolved, 'sx') ? { sx } : {}),
-            // Custom replacements receive a native component for the div alias.
-            ...(terminal || Object.hasOwn(resolved, 'as')
-              ? { as: terminal === 'div' ? View : terminal }
-              : {}),
-          }
-        : {})}
-      style={viewStyle}
-    >
-      {fallback ? (
-        <NativeRootTextBoundary
-          parent={parent}
-          fallback={fallback}
-          rootRef={scopeRoot}
-          theme={theme}
+  const renderElement = (
+    viewStyle: StyleProp<NativeStyle>,
+    fallback?: NativeTextScopeValue,
+    presentation?: NativeStyle,
+  ) => {
+    const content = fallback ? (
+      <NativeRootTextBoundary parent={parent} fallback={fallback} rootRef={scopeRoot} theme={theme}>
+        {children}
+      </NativeRootTextBoundary>
+    ) : (
+      children
+    );
+    if (Element === View)
+      return (
+        <AccordionStructuralView
+          {...hostProps}
+          nativeID={id ?? native.nativeID}
+          nativeRef={nativeRef}
+          prepared={source.prepared}
+          classNames={classes}
+          inheritedDirection={slotDirection?.presentation}
+          presentation={presentation}
+          style={viewStyle}
         >
-          {children}
-        </NativeRootTextBoundary>
-      ) : (
-        children
-      )}
-    </Host>
-  );
+          {content}
+        </AccordionStructuralView>
+      );
+    return (
+      <Host
+        {...hostProps}
+        nativeID={id ?? native.nativeID}
+        ref={cooperatingRoot ? scopeRef : nativeRef}
+        {...(Element === Text ? {} : { className: scopeClassName })}
+        {...(!styledSlot && Element !== Text
+          ? {
+              ownerState: owner,
+              ...(Object.hasOwn(resolved, 'sx') ? { sx } : {}),
+              // Custom replacements receive a native component for the div alias.
+              ...(terminal || Object.hasOwn(resolved, 'as')
+                ? { as: terminal === 'div' ? View : terminal }
+                : {}),
+            }
+          : {})}
+        style={viewStyle}
+      >
+        {content}
+      </Host>
+    );
+  };
   if (styledSlot || Component === 'div') {
     delete hostProps.theme;
     // Non-root styled slots forward classes to authored terminals. Physical
@@ -436,7 +480,7 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
   // Cooperating roots evaluate retained CSS on their own host. Opaque wrappers
   // start from the physical parent's text context and publish their own result
   // when available; the fallback boundary covers a plain native View wrapper.
-  const renderResult = (presentation: StyleProp<NativeStyle>) =>
+  const renderResult = (viewStyle: StyleProp<NativeStyle>, presentation?: NativeStyle) =>
     cooperatingRoot ? (
       renderElement(source.programme)
     ) : (
@@ -447,7 +491,7 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
         prepared={source.prepared}
         forwardedRootClass={forwardedRootClass}
       >
-        <NativeTextScope theme={theme} style={presentation}>
+        <NativeTextScope theme={theme} style={viewStyle}>
           {(viewStyle, _content, fallback) => (
             <NativeTextStyleContext.Provider value={parent}>
               {renderElement(
@@ -458,20 +502,18 @@ const Frame = forwardRef<ViewInstance, FrameProps>(function Frame(
                   viewStyle,
                 ),
                 fallback,
+                presentation,
               )}
             </NativeTextStyleContext.Provider>
           )}
         </NativeTextScope>
       </NativeStyleScope>
     );
-  const merged = mergeNativeRootStyle(
-    parent?.direction ?? theme.direction,
-    computed,
-    source.authored,
-  );
+  const css = slotDirection?.computed ?? computed;
+  const merged =
+    slotDirection?.style ?? mergeNativeRootStyle(parentDirection, css, source.authored);
   const frameStyle =
-    applyNativeTextMetrics(merged, computed, nativeStyleTextMetrics([computed, source.authored])) ??
-    merged;
+    applyNativeTextMetrics(merged, css, nativeStyleTextMetrics([css, source.authored])) ?? merged;
   return (
     <NativeCssInsertionScope
       style={source.computed}
@@ -751,6 +793,7 @@ const AccordionImpl: React.ForwardRefExoticComponent<
       timeout="auto"
       {...transition}
       {...(transitionTerminal ? { as: transitionTerminal } : {})}
+      {...(Transition === Collapse ? { muiInheritAccordionDirection: true } : {})}
       ownerState={{ ...transition.ownerState, ...owner }}
     >
       <Frame
@@ -1160,61 +1203,69 @@ function SummaryTerminal({
     { pressed: active, focusVisible: visible, disabled },
     pointerOver,
   );
-  const renderHost = (presentation: StyleProp<NativeStyle>, fallback?: NativeTextScopeValue) => (
-    <Terminal
-      {...native}
-      {...(Terminal === NativePressable
-        ? {}
-        : { className: classes, onClick, ...(component ? { component } : {}) })}
-      ref={cooperating ? rootRef : ref}
-      style={retainNativeRootCss(authored, programme, hasAuthoredStyle, presentation)}
-      accessibilityRole={host.accessibilityRole ?? 'button'}
-      onPress={onClick}
-      onPointerDownCapture={(event) => {
-        nativeButtonModality.pointer();
-        host.onPointerDownCapture?.(event);
-      }}
-      onTouchStart={(event) => {
-        nativeButtonModality.pointer();
-        host.onTouchStart?.(event);
-      }}
-      onPressIn={(event) => {
-        nativeButtonModality.pointer();
-        setPressed(!disabled);
-        host.onPressIn?.(event);
-      }}
-      onPressOut={(event) => {
-        setPressed(false);
-        host.onPressOut?.(event);
-      }}
-      onHoverIn={(event) => {
-        setHovered(true);
-        host.onHoverIn?.(event);
-      }}
-      onHoverOut={(event) => {
-        setHovered(false);
-        host.onHoverOut?.(event);
-      }}
-      onFocus={(event) => {
-        const visible = !suppressFocus && nativeButtonModality.isKeyboard();
-        setFocusVisible(visible);
-        if (visible) onFocusVisible?.(event);
-        host.onFocus?.(event);
-      }}
-      onBlur={(event) => {
-        setFocusVisible(false);
-        host.onBlur?.(event);
-      }}
-    >
-      {fallback ? (
-        <NativeRootTextBoundary parent={parent} fallback={fallback} rootRef={root} theme={theme}>
-          {children}
-        </NativeRootTextBoundary>
-      ) : (
-        children
-      )}
-    </Terminal>
-  );
+  // The final host style is a new carrier after the text scope has removed
+  // text-only properties. Keep the prepared native pair on that exact carrier.
+  const direction = Terminal === NativePressable ? nativePressableDirection(style) : undefined;
+  const renderHost = (presentation: StyleProp<NativeStyle>, fallback?: NativeTextScopeValue) => {
+    const carrier = retainNativeRootCss(authored, programme, hasAuthoredStyle, presentation);
+    if (direction && carrier && typeof carrier === 'object')
+      retainNativePressableDirection(carrier, direction);
+    return (
+      <Terminal
+        {...native}
+        {...(Terminal === NativePressable
+          ? {}
+          : { className: classes, onClick, ...(component ? { component } : {}) })}
+        ref={cooperating ? rootRef : ref}
+        style={carrier}
+        accessibilityRole={host.accessibilityRole ?? 'button'}
+        onPress={onClick}
+        onPointerDownCapture={(event) => {
+          nativeButtonModality.pointer();
+          host.onPointerDownCapture?.(event);
+        }}
+        onTouchStart={(event) => {
+          nativeButtonModality.pointer();
+          host.onTouchStart?.(event);
+        }}
+        onPressIn={(event) => {
+          nativeButtonModality.pointer();
+          setPressed(!disabled);
+          host.onPressIn?.(event);
+        }}
+        onPressOut={(event) => {
+          setPressed(false);
+          host.onPressOut?.(event);
+        }}
+        onHoverIn={(event) => {
+          setHovered(true);
+          host.onHoverIn?.(event);
+        }}
+        onHoverOut={(event) => {
+          setHovered(false);
+          host.onHoverOut?.(event);
+        }}
+        onFocus={(event) => {
+          const visible = !suppressFocus && nativeButtonModality.isKeyboard();
+          setFocusVisible(visible);
+          if (visible) onFocusVisible?.(event);
+          host.onFocus?.(event);
+        }}
+        onBlur={(event) => {
+          setFocusVisible(false);
+          host.onBlur?.(event);
+        }}
+      >
+        {fallback ? (
+          <NativeRootTextBoundary parent={parent} fallback={fallback} rootRef={root} theme={theme}>
+            {children}
+          </NativeRootTextBoundary>
+        ) : (
+          children
+        )}
+      </Terminal>
+    );
+  };
   // A cooperating terminal binds the retained CSS to the same native view and owns its scope.
   if (cooperating) return renderHost(style);
   const render = (presentation: StyleProp<NativeStyle>) => (
@@ -1371,6 +1422,13 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
     (slots.root === 'div' ? undefined : slots.root) ??
     (ButtonBase as React.ComponentType<AccordionSummaryRootSlotProps>);
   const buttonBaseClass = !Terminal && Root === ButtonBase && 'MuiButtonBase-root';
+  const directionOwner = useContext(AccordionDirectionOwnerContext);
+  const inheritedDirection =
+    ownedStructuralCases?.directionDescendants &&
+    directionOwner &&
+    (Terminal === NativePressable || (Terminal ? styledRoot : Root === ButtonBase))
+      ? { owner: directionOwner, ordinary: parent?.direction ?? theme.direction }
+      : undefined;
   // Replacing the slot transfers sx/style ownership to the new constructor.
   // Keep native callback styles composable without resolving its sx here.
   const replacementStyle =
@@ -1433,7 +1491,7 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
                 alignItems: 'center',
                 justifyContent: 'flex-start',
                 padding: theme.spacing(0, 2),
-                direction: parent?.direction ?? theme.direction,
+                ...(inheritedDirection ? {} : { direction: parent?.direction ?? theme.direction }),
                 ...(owner.disabled || disabled
                   ? { opacity: theme.palette.action.disabledOpacity }
                   : {}),
@@ -1444,7 +1502,7 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
             : undefined,
         },
       ),
-    [inProps, context, theme, parent, width, styleCache, defaultsSource],
+    [inProps, context, theme, parent, width, styleCache, defaultsSource, inheritedDirection?.owner],
   );
   const frame = (
     state: ButtonBaseState,
@@ -1487,6 +1545,14 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
               }),
             ],
         ...nativeTextStyleContext(parent, inline, theme),
+        ...(inheritedDirection &&
+        (!Terminal || Terminal === NativePressable) &&
+        ownedStructuralCases?.interactiveDirectionStyles
+          ? {
+              protectPhysicalGeometry: true,
+              alternateParentDirection: inheritedDirection.ordinary === 'rtl' ? 'ltr' : 'rtl',
+            }
+          : {}),
         width,
         states: [
           ...states,
@@ -1506,10 +1572,42 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
   let nativeHovered = false;
   let baseSheet: NativeButtonBaseStyleSheet | undefined;
   const nativeStyle = (computed: NativeStyle, inline: StyleProp<NativeStyle>) => {
-    const merged = mergeNativeRootStyle(parent?.direction ?? theme.direction, computed, inline);
-    return (
-      applyNativeTextMetrics(merged, computed, nativeStyleTextMetrics([computed, inline])) ?? merged
+    const ordinaryDirection = parent?.direction ?? theme.direction;
+    const terminalDirection = Terminal && inheritedDirection;
+    const syntheticDirection = terminalDirection && !Object.hasOwn(computed, 'direction');
+    // Preserve the eager style on opaque hosts. A cooperating host reads the
+    // retained CSS, which omits this ordinary physical fallback.
+    const ordinary = syntheticDirection
+      ? copyNativeBorderStyle(computed, { ...computed, direction: ordinaryDirection })
+      : computed;
+    const bindDirection = Terminal === NativePressable && terminalDirection;
+    // Both physical directions must see the same inline aliases from this render.
+    const directionInline = bindDirection ? flattenNativeStyleWithDeclarations(inline) : undefined;
+    const merged = mergeNativeRootStyle(
+      ordinaryDirection,
+      ordinary,
+      bindDirection ? directionInline : inline,
     );
+    const result =
+      applyNativeTextMetrics(merged, computed, nativeStyleTextMetrics([computed, inline])) ??
+      merged;
+    if (bindDirection) {
+      const alternate = nativeAlternateDirectionStyle(computed);
+      if ((syntheticDirection || alternate) && !Object.hasOwn(directionInline ?? {}, 'direction')) {
+        const oppositeDirection = ordinaryDirection === 'rtl' ? 'ltr' : 'rtl';
+        const base = alternate ?? ordinary;
+        const opposite = copyNativeBorderStyle<NativeStyle>(base, {
+          ...base,
+          direction: oppositeDirection,
+        });
+        bindNativePressableDirection(
+          result,
+          bindDirection,
+          mergeNativeRootStyle(oppositeDirection, opposite, directionInline),
+        );
+      }
+    }
+    return result;
   };
   let cache:
     | {
@@ -1679,6 +1777,9 @@ const AccordionSummaryImpl: React.ForwardRefExoticComponent<
                 ? { as: rootTarget }
                 : {})}
               className={rootClass}
+              {...(Root === ButtonBase && inheritedDirection
+                ? { _muiNativeInheritedDirection: inheritedDirection }
+                : {})}
               {...(styledRoot && Root === ButtonBase
                 ? {
                     _muiNativeSourceStyle: sourceFor,

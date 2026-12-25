@@ -65,12 +65,12 @@ void require(bool value){if(!value)throw std::runtime_error("candidate-bank asse
 int main(){try{
   altroo::owned_channel::ConversionDescriptor descriptor;PropsParserContext context;
   auto baseline=std::make_shared<const AltrooMUIStructuralViewProps>(999);
-  for(const std::size_t count:{8,16}){
+  for(const std::size_t count:{2,8,16}){
     folly::dynamic input;input.array=true;input.values.resize(count);
     for(std::size_t i=0;i<count;++i)input.values[i].number=i%3;
     parses=0;auto bank=prepareStructural(descriptor,context,baseline,input);
     require(bank.structural()&&bank.count()==count&&bank.ordinaryIndex()==count);
-    require(parses==3);
+    require(parses==int(std::min<std::size_t>(count,3)));
     for(std::size_t i=0;i<count;++i){
       require(bank.at(i)->value==int(i%3)&&bank.at(i)->sealed);
       if(i>=3)require(bank.at(i)==bank.at(i-3));
@@ -124,7 +124,7 @@ test('bounded candidate banks keep index8 distinct from ordinary fallback and de
 
 // Exercise the exact production descriptor method, not a second dispatch rule.
 // Conversion/validation are explicit doubles; bank conversion uses the real header.
-test('the descriptor routes schema3 through structural preparation', async (t) => {
+test('the descriptor routes adjacent and inherited direction cases through prepared View conversion', async (t) => {
   const scratch = await mkdtemp(join(tmpdir(), 'mui-candidate-dispatch-'));
   t.after(() => rm(scratch, { recursive: true, force: true }));
   const source = await readFile(
@@ -162,7 +162,7 @@ inline std::shared_ptr<const Bank> prepareBank(const PropsParserContext&,const f
 using Generated=AltrooMUIStructuralViewProps;
 using GeneratedShared=std::shared_ptr<const Generated>;
 using Pair=altroo::owned_adapter_proof::PreparedViewCandidates;
-enum class Programme {Numeric,ExplicitPair,PeerOnly};
+enum class Programme {Numeric,ExplicitPair,PeerOnly,InheritedDirection};
 struct Prepared {Programme programme;GeneratedShared unselected;Pair candidates;std::shared_ptr<const altroo::text_color::ColorBank> textColors;std::shared_ptr<const altroo::text_metrics::Bank> textMetrics;std::shared_ptr<const altroo::text_fonts::Bank> textFonts;};
 struct OwnedProps:Props {using Shared=std::shared_ptr<const OwnedProps>;std::shared_ptr<const Prepared> prepared;bool selectedLast{};};
 struct Descriptor {
@@ -178,13 +178,14 @@ struct Descriptor {
 __METHOD__
 };
 int main(){try{
-  for(const int schema:{1,2,3,4}){
+  for(const int schema:{1,2,3,4,5}){
     auto baseline=std::make_shared<Generated>(999);auto& p=baseline->ownedProgramme;p.null=false;p["schema"].number=schema;
     if(schema==1){p["normal"].number=16;p["last"].number=24;}
-    else if(schema!=4) {auto& cases=p["cases"];cases.array=true;cases.values.resize(schema==3?16:8);for(std::size_t i=0;i<cases.size();++i)cases.values[i].number=int(i);}
+    else if(schema!=4) {auto& cases=p["cases"];cases.array=true;cases.values.resize(schema==3?16:schema==5?2:8);if(schema==5)p["owner"].text="panel";for(std::size_t i=0;i<cases.size();++i)cases.values[i].number=int(i);}
     Descriptor descriptor;descriptor.incoming=baseline;
     auto result=std::static_pointer_cast<const OwnedProps>(descriptor.cloneProps({},nullptr,RawProps(folly::dynamic{})));
-    if(!result->prepared||result->prepared->candidates.structural()!=(schema!=1)||result->prepared->candidates.count()!=std::size_t(schema==4?1:schema==3?16:8))throw std::runtime_error("wrong descriptor structural dispatch");
+    if(!result->prepared||result->prepared->candidates.structural()!=(schema!=1)||result->prepared->candidates.count()!=std::size_t(schema==4?1:schema==3?16:schema==5?2:8))throw std::runtime_error("wrong descriptor structural dispatch");
+    if(schema==5 && (result->prepared->programme!=Programme::InheritedDirection || result->prepared->candidates.ordinaryIndex()!=2))throw std::runtime_error("direction must retain its own selection and ordinary fallback");
   }
   std::cout<<"PASS exact descriptor schema dispatch; finite conversion/validation doubles\n";
 }catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
@@ -332,4 +333,124 @@ int main(){try{
   );
   const result = await execute(join(scratch, 'peer'), [], { timeout: 10000 });
   assert.match(result.stdout, /PASS exact native peer parser/);
+});
+
+test('restoring ordinary InteractiveView paint preserves resets on Android React diffs', async (t) => {
+  const scratch = await mkdtemp(join(tmpdir(), 'mui-interactive-direction-restore-'));
+  t.after(() => rm(scratch, { recursive: true, force: true }));
+  const source = await readFile(
+    new URL('../common/cpp/AltrooInteractiveViewDescriptor.h', import.meta.url),
+    'utf8',
+  );
+  const start = source.indexOf('  Props::Shared cloneProps(');
+  const end = source.indexOf(' protected:', start);
+  assert(start > 0 && end > start);
+  const method = source.slice(start, end).replace(' const override {', ' const {');
+  // The exact production clone method runs against a raw carrier with the
+  // pinned Android legacy and accumulating diff behavior. No mounting claim.
+  const model =
+    String.raw`
+#include "Framework.h"
+#include <iostream>
+using namespace facebook::react;
+using D=folly::dynamic;
+namespace yoga { enum class Direction { LTR, RTL }; }
+namespace facebook::react {
+struct ReactNativeFeatureFlags {
+  static inline bool accumulate=false;
+  static bool enableAccumulatedUpdatesInRawPropsAndroid(){return accumulate;}
+};
+enum class NullValueStrategy { Override };
+D mergeDynamicProps(const D &base,const D &delta,NullValueStrategy){
+  D value=base;
+  for(const auto &[key,item]:delta.fields)value.fields[key]=item;
+  return value;
+}
+}
+struct Yoga {
+  yoga::Direction value{yoga::Direction::LTR};
+  auto direction()const{return value;}
+  void setDirection(yoga::Direction next){value=next;}
+};
+struct AltrooMUIInteractiveViewProps : Props {
+  Yoga yogaStyle;
+  std::string muiDirectionOwner;
+  bool muiDirectionFallbackRtl{};
+  D muiDirectionStyles{nullptr};
+  D rawProps,typedEdges;
+  void seal()const{}
+};
+struct Base {
+  static Props::Shared cloneProps(const PropsParserContext &,const Props::Shared &source,RawProps raw){
+    auto result=std::make_shared<AltrooMUIInteractiveViewProps>(
+        static_cast<const AltrooMUIInteractiveViewProps&>(*source));
+    result->rawProps=ReactNativeFeatureFlags::accumulate
+        ? mergeDynamicProps(result->rawProps,raw.value,NullValueStrategy::Override)
+        : raw.value;
+    for(const auto &[key,value]:raw.value.fields){
+      if(key=="muiDirectionOwner")result->muiDirectionOwner=value.text;
+      else if(key=="muiDirectionStyles")result->muiDirectionStyles=value;
+      else if(key=="direction")result->yogaStyle.setDirection(value.text=="ltr"?yoga::Direction::LTR:yoga::Direction::RTL);
+      else if(key=="borderLeftWidth"||key=="borderRightWidth")result->typedEdges.fields[key]=value;
+    }
+    return result;
+  }
+};
+struct Descriptor : Base {
+  static void requireDirectionStyles(const D &,bool){}
+  Props::Shared convertDirection(const PropsParserContext &context,const Props::Shared &source,const D &edges)const{
+    return Base::cloneProps(context,source,RawProps(edges));
+  }
+` +
+    method +
+    String.raw`
+};
+D number(double n){D result;result.kind=3;result.number=n;return result;}
+D text(std::string s){D result;result.kind=2;result.text=std::move(s);return result;}
+void require(bool test){if(!test)throw std::logic_error("legacy interactive mount restore");}
+int main(){try{
+  Descriptor descriptor;PropsParserContext context;
+  auto rtl=std::make_shared<AltrooMUIInteractiveViewProps>();
+  rtl->yogaStyle.setDirection(yoga::Direction::RTL);rtl->muiDirectionOwner="panel";
+  D normal;normal["direction"]=text("ltr");normal["borderLeftWidth"]=nullptr;normal["borderRightWidth"]=number(5);
+  rtl->muiDirectionStyles=D{};rtl->muiDirectionStyles["normal"]=normal;
+  rtl->typedEdges["borderLeftWidth"]=number(4);rtl->typedEdges["borderRightWidth"]=nullptr;
+  for(bool accumulate:{false,true}){
+    ReactNativeFeatureFlags::accumulate=accumulate;
+    D incoming;incoming["nativeTabIndex"]=number(3);
+    auto update=descriptor.cloneProps(context,rtl,RawProps(incoming));
+    const auto &props=static_cast<const AltrooMUIInteractiveViewProps&>(*update);
+    require(props.yogaStyle.direction()==yoga::Direction::LTR);
+    require(props.rawProps.at("borderLeftWidth").isNull()&&props.rawProps.at("borderRightWidth").asDouble()==5);
+    require(props.rawProps.at("nativeTabIndex").asDouble()==3);
+    incoming["muiDirectionOwner"]=text("");incoming["muiDirectionStyles"]=nullptr;
+    incoming["borderRightWidth"]=number(8);
+    auto explicitUpdate=descriptor.cloneProps(context,rtl,RawProps(incoming));
+    const auto &explicitProps=static_cast<const AltrooMUIInteractiveViewProps&>(*explicitUpdate);
+    require(explicitProps.muiDirectionOwner.empty()&&explicitProps.muiDirectionStyles.isNull());
+    require(explicitProps.rawProps.at("borderLeftWidth").isNull()&&explicitProps.rawProps.at("borderRightWidth").asDouble()==8);
+    require(explicitProps.typedEdges.at("borderRightWidth").asDouble()==8);
+    require(rtl->typedEdges.at("borderLeftWidth").asDouble()==4&&rtl->yogaStyle.direction()==yoga::Direction::RTL);
+  }
+  std::cout<<"PASS retained ordinary paint through React diffs\n";
+}catch(const std::exception&e){std::cerr<<e.what()<<'\n';return 1;}}
+`;
+  await writeFile(join(scratch, 'Framework.h'), framework);
+  await writeFile(join(scratch, 'restore.cpp'), model);
+  await execute(
+    process.env.CXX || 'clang++',
+    [
+      '-std=c++20',
+      '-Wall',
+      '-Wextra',
+      '-Werror',
+      '-DRN_SERIALIZABLE_STATE',
+      join(scratch, 'restore.cpp'),
+      '-o',
+      join(scratch, 'restore'),
+    ],
+    { timeout: 30000 },
+  );
+  const result = await execute(join(scratch, 'restore'), [], { timeout: 10000 });
+  assert.match(result.stdout, /PASS retained ordinary paint through React diffs/);
 });

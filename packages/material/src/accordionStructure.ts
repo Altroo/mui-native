@@ -95,27 +95,49 @@ function regionAt(
 ) {
   const children = parent.children;
   if (!children) return new Map<AccordionHost, AccordionStructure>();
-  const siblings = Array.from(children).filter((child) => {
+  // Snapshot the public collection before reading host properties. Compact
+  // that local array so markers never need their own array or type lookup.
+  const siblings = Array.from(children);
+  let count = 0;
+  for (let index = 0; index < siblings.length; index++) {
+    const child = siblings[index];
     const id = child.id;
-    return (
-      !id?.startsWith(GENERATED_TEXT_ORIGIN_CONTRACT.nativeIDPrefix) &&
-      !id?.startsWith(accordionBeforeOrigin)
-    );
-  });
-  const tags = siblings.map((child) => {
-    const tag = child.tagName;
+    if (
+      id?.startsWith(GENERATED_TEXT_ORIGIN_CONTRACT.nativeIDPrefix) ||
+      id?.startsWith(accordionBeforeOrigin)
+    )
+      continue;
+    if (count !== index) siblings[count] = child;
+    count++;
+  }
+  if (count !== siblings.length) siblings.length = count;
+  type TypeBounds = { first: number; last: number };
+  const byType = new Map<string, TypeBounds>();
+  const boundsByIndex: (TypeBounds | undefined)[] = [];
+  for (let index = 0; index < count; index++) {
+    const name = siblings[index].tagName;
     // RN's public DOM prefixes actual component names with RN:. Keep the
     // legacy unprefixed model spelling equivalent without widening other hosts.
-    if (tag === 'RN:AltrooMUIStructuralView') return 'RN:View';
-    return tag === 'AltrooMUIStructuralView' ? 'View' : tag;
-  });
-  const first = new Map<string, number>(),
-    last = new Map<string, number>();
-  tags.forEach((tag, index) => {
-    if (!tag) return;
-    if (!first.has(tag)) first.set(tag, index);
-    last.set(tag, index);
-  });
+    const tag =
+      name === 'RN:AltrooMUIStructuralView'
+        ? 'RN:View'
+        : name === 'AltrooMUIStructuralView'
+          ? 'View'
+          : name;
+    if (!tag) {
+      boundsByIndex.push(undefined);
+      continue;
+    }
+    let bounds = byType.get(tag);
+    if (bounds) {
+      bounds.last = index;
+    } else {
+      bounds = { first: index, last: index };
+      byType.set(tag, bounds);
+    }
+    // Every member of a type reads its final bounds after the scan completes.
+    boundsByIndex.push(bounds);
+  }
   // Siblings determine the geometry and predecessor even when they are not
   // Accordion roots. Only tracked subjects need a structural observation.
   const observations = new Map<AccordionHost, AccordionStructure>();
@@ -128,25 +150,28 @@ function regionAt(
     nativeTags.set(node, value);
     return value;
   };
-  siblings.forEach((element, index) => {
-    if (!subjects.has(element)) return;
-    const tag = tags[index];
-    if (!tag || element.isConnected === false) return;
+  for (let index = 0; index < count; index++) {
+    const element = siblings[index];
+    if (!subjects.has(element)) continue;
+    const bounds = boundsByIndex[index];
+    if (!bounds || element.isConnected === false) continue;
     const previous = siblings[index - 1];
     const previousExpanded =
       index > 0 && expandedAt(previous) === true && sharesSourceClass(previous, element);
     const document = element.ownerDocument;
-    observations.set(element, {
+    const facts = {
+      firstOfType: bounds.first === index,
+      lastOfType: bounds.last === index,
+      lastChild: index === count - 1,
+      states: previousExpanded ? ['nativePreviousExpanded'] : [],
+    };
+    observations.set(
       element,
-      facts: {
-        firstOfType: first.get(tag) === index,
-        lastOfType: last.get(tag) === index,
-        lastChild: index === siblings.length - 1,
-        states: previousExpanded ? ['nativePreviousExpanded'] : [],
-      },
-      previousExpanded,
-      ...(document
+      document
         ? {
+            element,
+            facts,
+            previousExpanded,
             peerObservation: observedPeer(
               document.documentElement,
               element,
@@ -156,9 +181,9 @@ function regionAt(
               readTag,
             ),
           }
-        : {}),
-    });
-  });
+        : { element, facts, previousExpanded },
+    );
+  }
   return observations;
 }
 /** Pure selector facts, shared by the live registry and physical-tree fixtures. */

@@ -5,17 +5,19 @@ import {
   createContext,
   useContext,
   useId,
+  useMemo,
   type ReactNode,
   type Ref,
   type ComponentProps,
 } from 'react';
-import { type StyleProp, type ViewInstance, type ViewProps } from 'react-native';
+import { View, type StyleProp, type ViewInstance, type ViewProps } from 'react-native';
 import {
   NativeTextScope,
   diagnostic,
   applyNativeTextMetrics,
   isNativeTextStyleProperty,
   nativeStyleTextMetrics,
+  copyNativeBorderStyle,
   type NativeStyle,
   type StyleContext,
   type Theme,
@@ -24,6 +26,7 @@ import {
 } from '@altroo/mui-native-system';
 import {
   OwnedStructuralHost,
+  NativeDirectionOwnerContext as AccordionDirectionOwnerContext,
   ownedStructuralCases,
   prepareNativeTextColorBank,
   supportsNativeTextColors,
@@ -42,8 +45,22 @@ import {
   type NativeMetricStep,
   type OwnedTextColorBank,
 } from '@altroo/mui-native-host/internal/structural-root';
-import type { CSSPeerObservation, OwnedProgramme } from '@altroo/mui-native-host/internal/css-peer';
-import { mergeNativeRootStyle } from './nativeControlStyles';
+import {
+  supportsCSSPeerView,
+  type CSSPeerObservation,
+  type OwnedProgramme,
+} from '@altroo/mui-native-host/internal/css-peer';
+import {
+  directionOf,
+  mergeNativeRootStyle,
+  stabilizeAndroidBorderPaint,
+} from './nativeControlStyles';
+import {
+  captureForwardedViewComposition,
+  forwardedViewMergeKeys,
+  type ForwardedViewComposition,
+} from './accordionForwardedViewStyle';
+import { directionStyleKeys } from './nativeInlineBorders';
 import { snapshotNativeStyleProgramme } from './cardContentCandidates';
 import {
   NativeCssPeerView,
@@ -51,6 +68,8 @@ import {
   nativeCssDecorationPlan,
   nativeTextColorBinding,
   retainNativeRootPreparation,
+  retainNativeRootCss,
+  nativeStyledStyles,
   nativeMetricViewPlan,
   nativeMetricBasis,
   nativeMetricBinding,
@@ -60,6 +79,7 @@ import {
   nativeFontBinding,
   nativeFontState,
   prepareNativeRootStyleProjection,
+  flattenNativeStyleWithDeclarations,
   sameNativeCssTextShadowOffset,
   prepareStructuralDecorationCases,
   prepareStructuralShadowCases,
@@ -81,6 +101,7 @@ const activation = runtime
   : undefined;
 
 export const AccordionStructuralRootContext = createContext<string | null>(null);
+export { AccordionDirectionOwnerContext };
 /** Stable identity only. All style input stays bound to the actual forwarded props. */
 export function useAccordionStructuralRootMarker(): string | undefined {
   const id = useId();
@@ -132,6 +153,7 @@ function sameFacet(
     )
   );
 }
+const directionSources = new WeakSet<object>();
 const colorBanks = new WeakMap<object, OwnedTextColorBank>();
 const metricBanks = new WeakMap<object, OwnedMetricBank>();
 const fontBanks = new WeakMap<object, NativeFontBank>();
@@ -253,15 +275,17 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
     return result;
   });
 
-  // Live direction still belongs to the ordinary text and layout update.
-  // Keep the other selector cases eligible, including their text banks.
+  // The stock line-measurement cache can report the previous direction.
+  // Keep independent selector cases eligible with either renderer.
   const changesDirection = (result: typeof ordinary) =>
     result.text.direction !== ordinary.text.direction;
   const hasDirectionChange = evaluated.some(({ result }) => changesDirection(result));
-  const cases = hasDirectionChange
+  const keepsOrdinaryDirection =
+    hasDirectionChange && !ownedStructuralCases?.synchronizedDirectionCases;
+  const cases = keepsOrdinaryDirection
     ? physicalCases.map((result) => (changesDirection(result) ? ordinary : result))
     : physicalCases;
-  const retained = hasDirectionChange
+  const retained = keepsOrdinaryDirection
     ? Array.from(new Set(cases), (result) => ({ result }))
     : evaluated;
   let differentMetrics = false;
@@ -427,6 +451,7 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
     return Array(8).fill(ordinary.view) as NativeStyle[];
   }
   const views = cases.map((value) => value.view);
+  if (hasDirectionChange && ownedStructuralCases?.inheritedDirection) directionSources.add(views);
   if (metricsBank) metricBanks.set(views, metricsBank);
   if (fontBank) fontBanks.set(views, fontBank);
   if (decorationData) decorationBanks.set(views, decorationData);
@@ -456,29 +481,432 @@ export function AccordionRootTextScope({
   owner?: string | undefined;
 }) {
   const marker = useContext(AccordionStructuralRootContext);
+  const parentDirectionOwner = useContext(AccordionDirectionOwnerContext);
   const bank = cases ? colorBanks.get(cases) : undefined;
   const metrics = cases ? metricBanks.get(cases) : undefined;
   const fonts = cases ? fontBanks.get(cases) : undefined;
   const decoration = cases ? decorationBanks.get(cases) : undefined;
   const shadow = cases ? shadowBanks.get(cases) : undefined;
   const source = owner ?? marker;
+  const directionOwner =
+    cases || owner ? (cases && directionSources.has(cases) ? source : null) : parentDirectionOwner;
   return (
-    <NativeTextScope
-      {...props}
-      colorBinding={source && bank ? { owner: source, key: bank.key } : undefined}
-      metricBinding={source && metrics ? { owner: source, key: metrics.key, steps: [] } : undefined}
-      fontBinding={source && fonts ? { owner: source, key: fonts.key, steps: [] } : undefined}
-      structuralShadow={source && shadow ? { owner: source, ...shadow } : undefined}
-      structuralDecoration={
-        source && decoration ? { owner: source, source: decoration } : undefined
-      }
-    />
+    <AccordionDirectionOwnerContext.Provider value={directionOwner}>
+      <NativeTextScope
+        {...props}
+        colorBinding={source && bank ? { owner: source, key: bank.key } : undefined}
+        metricBinding={
+          source && metrics ? { owner: source, key: metrics.key, steps: [] } : undefined
+        }
+        fontBinding={source && fonts ? { owner: source, key: fonts.key, steps: [] } : undefined}
+        structuralShadow={source && shadow ? { owner: source, ...shadow } : undefined}
+        structuralDecoration={
+          source && decoration ? { owner: source, source: decoration } : undefined
+        }
+      />
+    </AccordionDirectionOwnerContext.Provider>
   );
+}
+
+type DirectionPresentation = Readonly<{
+  owner: string;
+  ltr: Record<string, unknown>;
+  rtl: Record<string, unknown>;
+}>;
+
+// Registration is private to the patched RN View. It does not inspect or
+// mutate arbitrary style objects, and stock View ignores the optional handoff.
+const forwardedViewHost = Symbol.for('altroo.mui-native.forwarded-view.v1');
+// An admitted View needs the stable native peer backend even when a later
+// render drops its selector. The JS patch alone cannot provide that leaf.
+type RegisterForwardedView = (
+  style: NativeStyle,
+  host: typeof ForwardedCollapseView,
+  ref: Ref<ViewInstance> | undefined,
+  compose: (
+    style: unknown,
+    owns: (style: object) => boolean,
+  ) => ForwardedViewComposition | undefined,
+) => void;
+const registerForwardedView = supportsCSSPeerView
+  ? (Object.getOwnPropertyDescriptor(View, forwardedViewHost)?.value as
+      | RegisterForwardedView
+      | undefined)
+  : undefined;
+const emptyForwardedView: NativePreparedStyle = Object.freeze({ sheets: Object.freeze([]) });
+type ForwardedView = Readonly<{
+  owner: string | undefined;
+  prepared: NativePreparedStyle;
+  project?:
+    | ((overrides?: NativeStyle) => ReturnType<typeof prepareAccordionSlotDirection>)
+    | undefined;
+}>;
+type ForwardedInlineDirection = {
+  presentation: DirectionPresentation | undefined;
+  view: ForwardedView | undefined;
+  ordinary: readonly unknown[];
+  composedOrdinary: NativeStyle | undefined;
+};
+const forwardedInlineDirections = new WeakMap<object, ForwardedInlineDirection>();
+
+function projectForwardedComposition(
+  composition: ForwardedViewComposition,
+  entry: ForwardedInlineDirection | undefined,
+  captured?: NativeStyle,
+) {
+  const ordinary = entry?.composedOrdinary;
+  if (!entry?.view?.project || !ordinary) return undefined;
+  const { inline, before, after } = composition;
+  if (captured) {
+    const inputs = { ...before, ...ordinary, ...after };
+    if (
+      !forwardedViewMergeKeys.every(
+        (key) =>
+          Object.hasOwn(captured, key) === Object.hasOwn(inputs, key) &&
+          Object.is(captured[key], inputs[key]),
+      )
+    )
+      return undefined;
+  }
+  if (
+    !forwardedViewMergeKeys.every((key) => {
+      const own = Object.getOwnPropertyDescriptor(inline, key);
+      return own
+        ? own.enumerable &&
+            Object.hasOwn(own, 'value') &&
+            Object.hasOwn(ordinary, key) &&
+            Object.is(own.value, ordinary[key])
+        : !Object.hasOwn(ordinary, key);
+    })
+  )
+    return undefined;
+
+  const overrides =
+    !Object.hasOwn(after, 'direction') &&
+    !Object.hasOwn(inline, 'direction') &&
+    Object.hasOwn(before, 'direction')
+      ? { ...after, direction: before.direction }
+      : after;
+  const direction = overrides.direction;
+  if (direction != null && direction !== 'ltr' && direction !== 'rtl' && direction !== 'inherit')
+    return undefined;
+
+  const projection = entry.view.project(overrides);
+  if (!projection) return undefined;
+  // A remapped edge still masks an earlier value that the original inline
+  // declaration had overwritten in React Native's array.
+  const maskedBefore = new Set(
+    forwardedViewMergeKeys.filter(
+      (key) => Object.hasOwn(inline, key) && Object.hasOwn(before, key),
+    ),
+  );
+  const keys = forwardedViewMergeKeys.filter(
+    (key) => !Object.is(inline[key], projection.style[key]),
+  );
+  const layer = keys.length
+    ? applyForwardedDirection(
+        inline,
+        Object.fromEntries(keys.map((key) => [key, projection.style[key]])),
+        maskedBefore,
+      )
+    : inline;
+  const { presentation } = projection;
+  const resolve = (lane: 'ltr' | 'rtl') => ({
+    ...before,
+    ...(presentation ? applyForwardedDirection(layer, presentation[lane], maskedBefore) : layer),
+    ...after,
+  });
+  return { layer, resolve, owner: presentation?.owner };
+}
+
+function ForwardedCollapseView({
+  altrooForwardedStyle,
+  altrooForwardedComposition,
+  ref,
+  style,
+  children,
+  ...props
+}: ViewProps & {
+  altrooForwardedStyle?: NativeStyle | undefined;
+  altrooForwardedComposition?: ForwardedViewComposition | undefined;
+  ref?: Ref<ViewInstance> | undefined;
+}) {
+  const composition =
+    style === altrooForwardedComposition?.source &&
+    altrooForwardedStyle === altrooForwardedComposition?.inline
+      ? altrooForwardedComposition
+      : undefined;
+  const inline = style === altrooForwardedStyle || composition ? altrooForwardedStyle : undefined;
+  const entry = inline && forwardedInlineDirections.get(inline);
+  const unchanged =
+    inline &&
+    entry &&
+    directionStyleKeys.every((key, index) => {
+      const own = Object.getOwnPropertyDescriptor(inline, key);
+      return own
+        ? Object.hasOwn(own, 'value') && Object.is(own.value, entry.ordinary[index])
+        : entry.ordinary[index] === undefined;
+    });
+  const projected = useMemo(() => {
+    if (composition) {
+      const result = projectForwardedComposition(composition, entry);
+      if (!result) return undefined;
+      const { layer, resolve, owner } = result;
+      return {
+        style: composition.layers.map((value, index) =>
+          index === composition.index ? layer : value,
+        ),
+        presentation: owner
+          ? accordionDirectionPresentation(owner, resolve('ltr'), resolve('rtl'))
+          : undefined,
+      };
+    }
+    const projection = unchanged ? entry.view?.project?.() : undefined;
+    if (!inline || !projection) return undefined;
+    const keys = directionStyleKeys.filter((key) => !Object.is(inline[key], projection.style[key]));
+    return {
+      style: keys.length
+        ? applyForwardedDirection(
+            inline,
+            Object.fromEntries(keys.map((key) => [key, projection.style[key]])),
+          )
+        : inline,
+      presentation: projection.presentation,
+    };
+  }, [entry, unchanged, inline, composition]);
+  return (
+    <AccordionStructuralView
+      {...props}
+      nativeRef={ref ?? null}
+      style={projected?.style ?? style}
+      prepared={entry?.view?.prepared ?? emptyForwardedView}
+      inheritedDirection={projected?.presentation}
+    >
+      {children}
+    </AccordionStructuralView>
+  );
+}
+
+export function retainAccordionInlineDirection(
+  style: StyleProp<NativeStyle>,
+  presentation?: DirectionPresentation,
+  view?: ForwardedView,
+  ref?: Ref<ViewInstance>,
+): StyleProp<NativeStyle> {
+  if (!presentation && !view?.project && !(view && registerForwardedView)) return style;
+  const inline = flattenNativeStyleWithDeclarations([style]);
+  if (!inline) return style;
+  forwardedInlineDirections.set(inline, {
+    presentation,
+    view,
+    ordinary: directionStyleKeys.map((key) => inline[key]),
+    composedOrdinary: view?.project
+      ? Object.fromEntries(
+          forwardedViewMergeKeys
+            .filter((key) => Object.hasOwn(inline, key))
+            .map((key) => [key, inline[key]]),
+        )
+      : undefined,
+  });
+  if (view)
+    registerForwardedView?.(inline, ForwardedCollapseView, ref, captureForwardedViewComposition);
+  return inline;
+}
+
+function applyForwardedDirection(
+  inline: NativeStyle,
+  value: DirectionPresentation['ltr'],
+  maskedBefore?: ReadonlySet<string>,
+): NativeStyle {
+  const projected = copyNativeBorderStyle<NativeStyle>(inline, { ...inline }) as NativeStyle &
+    Record<string, unknown>;
+  for (const [key, entry] of Object.entries(value)) {
+    if (entry === undefined && !maskedBefore?.has(key)) delete projected[key];
+    else projected[key] = entry;
+  }
+  return projected;
+}
+
+/** Prepare only the view edges whose final native presentation follows this owner. */
+export function prepareAccordionInheritedDirection(
+  owner: string | undefined,
+  theme: Theme,
+  programme: StyleProp<NativeStyle>,
+  context: StyleContext,
+  ordinary: NativeStyle,
+): { style: NativeStyle; presentation?: DirectionPresentation | undefined } | undefined {
+  if (
+    !owner ||
+    !programme ||
+    typeof programme !== 'object' ||
+    !ownedStructuralCases?.inheritedDirection
+  )
+    return undefined;
+  const metadata = nativeStyledStyles.get(programme);
+  const snapshot = metadata?.capturedNative;
+  const layers = metadata?.authored;
+  // A forwarded Collapse project can protect logical edges even when only
+  // its original layer survives. Retain the existing paired path for a sole
+  // marker without a protected projector.
+  const soleLayer = Array.isArray(layers) && layers.length === 1 ? layers[0] : undefined;
+  const forwarded =
+    soleLayer && typeof soleLayer === 'object'
+      ? forwardedInlineDirections.get(soleLayer)
+      : undefined;
+  const pair =
+    snapshot &&
+    forwarded &&
+    !forwarded.view?.project &&
+    forwarded.presentation?.owner === owner &&
+    directionStyleKeys.every((key, i) => Object.is(snapshot[key], forwarded.ordinary[i]))
+      ? forwarded.presentation
+      : undefined;
+  const prepare = (inline: NativeStyle | undefined) =>
+    prepareNativeRootStyleProjection(
+      theme,
+      retainNativeRootCss(inline, programme, inline !== undefined),
+      { ...context, protectPhysicalGeometry: true },
+    );
+  const baseline = prepare(snapshot);
+  const resolve = (projection: ReturnType<typeof prepare>, direction: 'ltr' | 'rtl') =>
+    mergeNativeRootStyle(direction, projection.resolve(undefined, direction), projection.authored);
+  const before = { ltr: resolve(baseline, 'ltr'), rtl: resolve(baseline, 'rtl') };
+  const parentDirection = context.parentDirection === 'rtl' ? 'rtl' : 'ltr';
+  // A live inline alias can change after CSS captures it. Keep that render
+  // ordinary unless the prepared edges match the emitted native style.
+  if (directionStyleKeys.some((key) => !Object.is(before[parentDirection][key], ordinary[key])))
+    return undefined;
+  const composition =
+    snapshot &&
+    Array.isArray(layers) &&
+    layers.some(
+      (value: unknown) =>
+        value !== null && typeof value === 'object' && forwardedInlineDirections.has(value),
+    )
+      ? captureForwardedViewComposition(layers, (value) => forwardedInlineDirections.has(value))
+      : undefined;
+  const composedEntry = composition && forwardedInlineDirections.get(composition.inline);
+  const composed =
+    composition && composedEntry?.view?.owner === owner
+      ? projectForwardedComposition(composition, composedEntry, snapshot)
+      : undefined;
+  if ((!pair && !composed) || !snapshot) {
+    const presentation = accordionDirectionPresentation(owner, before.ltr, before.rtl);
+    return presentation && { style: ordinary, presentation };
+  }
+
+  const choose = (direction: 'ltr' | 'rtl') => {
+    // The receiver's local direction selects the forwarded edge bank. Keep
+    // its own literal direction instead of writing the donor's synthesized one.
+    const local = directionOf(before[direction].direction, direction);
+    if (!composed) {
+      return resolve(prepare(applyForwardedDirection(snapshot, pair![local])), direction);
+    }
+    const values = composed.resolve(local);
+    const merged = copyNativeBorderStyle(snapshot, { ...snapshot });
+    for (const key of forwardedViewMergeKeys) {
+      if (key === 'direction') continue;
+      if (Object.hasOwn(values, key)) Reflect.set(merged, key, values[key]);
+      else Reflect.deleteProperty(merged, key);
+    }
+    return resolve(prepare(merged), direction);
+  };
+  const ltr = choose('ltr');
+  const rtl = choose('rtl');
+  const current = parentDirection === 'rtl' ? rtl : ltr;
+  const keys = composed ? forwardedViewMergeKeys : directionStyleKeys;
+  const changed = keys.filter((key) => !Object.is(current[key], ordinary[key]));
+  const projected = changed.length
+    ? applyForwardedDirection(
+        ordinary,
+        Object.fromEntries(changed.map((key) => [key, current[key]])),
+      )
+    : ordinary;
+  const style =
+    projected === ordinary
+      ? ordinary
+      : (applyNativeTextMetrics(projected, ordinary, nativeStyleTextMetrics(ordinary)) ??
+        projected);
+  return { style, presentation: accordionDirectionPresentation(owner, ltr, rtl) };
+}
+
+function accordionDirectionPresentation(
+  owner: string,
+  ltr: NativeStyle,
+  rtl: NativeStyle,
+): DirectionPresentation | undefined {
+  const varying = directionStyleKeys.filter((key) => !Object.is(ltr[key], rtl[key]));
+  if (
+    !varying.length ||
+    varying.some((key) =>
+      [ltr[key], rtl[key]].some(
+        (value) => value != null && typeof value !== 'number' && typeof value !== 'string',
+      ),
+    )
+  )
+    return undefined;
+  const project = (value: NativeStyle) =>
+    Object.fromEntries(varying.map((key) => [key, value[key]]));
+  return { owner, ltr: project(ltr), rtl: project(rtl) };
+}
+
+export function snapshotAccordionSlotInline(authored: StyleProp<NativeStyle>) {
+  const snapshot = flattenNativeStyleWithDeclarations(authored) ?? undefined;
+  return snapshot
+    ? applyNativeTextMetrics(snapshot, snapshot, nativeStyleTextMetrics(authored))
+    : undefined;
+}
+
+/** Evaluate the same slot cascade and inline snapshot for either inherited direction. */
+export function prepareAccordionSlotDirection(
+  owner: string,
+  theme: Theme,
+  programme: StyleProp<NativeStyle>,
+  context: StyleContext,
+  inline: NativeStyle | undefined,
+):
+  | { computed: NativeStyle; style: NativeStyle; presentation?: DirectionPresentation | undefined }
+  | undefined {
+  const projection = prepareNativeRootStyleProjection(
+    theme,
+    retainNativeRootCss(inline, programme, inline !== undefined),
+    { ...context, protectPhysicalGeometry: context.protectPhysicalGeometry ?? true },
+  );
+  const resolve = (direction: 'ltr' | 'rtl'): { computed: NativeStyle; style: NativeStyle } => {
+    const computed = projection.resolve(undefined, direction);
+    const merged = mergeNativeRootStyle(direction, computed, inline);
+    return {
+      computed,
+      style: stabilizeAndroidBorderPaint(merged, directionOf(merged.direction, direction)),
+    };
+  };
+  const ltr = resolve('ltr');
+  const rtl = resolve('rtl');
+  const current = context.parentDirection === 'rtl' ? rtl : ltr;
+  const changesEdges = directionStyleKeys.some(
+    (key) => key !== 'direction' && !Object.is(ltr.style[key], rtl.style[key]),
+  );
+  if (!changesEdges) {
+    // Keep CSS edge precedence even when both projections agree. Give Yoga
+    // inheritance back when protection synthesized a direction for this slot.
+    const style = current.style;
+    if (
+      ltr.computed.direction === rtl.computed.direction ||
+      Object.hasOwn(inline ?? {}, 'direction')
+    )
+      return { ...current, presentation: undefined };
+    const inherited = copyNativeBorderStyle<NativeStyle>(style, { ...style });
+    delete (inherited as { direction?: NativeStyle['direction'] }).direction;
+    return { ...current, style: inherited, presentation: undefined };
+  }
+  const presentation = accordionDirectionPresentation(owner, ltr.style, rtl.style);
+  return presentation && { ...current, presentation };
 }
 
 export function AccordionStructuralView({
   cases,
   basis,
+  inheritedDirection,
   presentation,
   style,
   nativeRef,
@@ -492,6 +920,7 @@ export function AccordionStructuralView({
   prepared?: NativePreparedStyle | undefined;
   classNames?: readonly string[] | undefined;
   basis?: 'parent' | undefined;
+  inheritedDirection?: DirectionPresentation | undefined;
   observation?: CSSPeerObservation | null | undefined;
   presentation?: NativeStyle | undefined;
   nativeRef: Ref<ViewInstance>;
@@ -514,6 +943,22 @@ export function AccordionStructuralView({
       : undefined;
   if (cases?.length === 16 && (!owner || basis !== 'parent'))
     throw Error('Adjacent cases require their source parent');
+  const directional =
+    !encoded &&
+    inheritedDirection &&
+    ownedStructuralCases?.inheritedDirection &&
+    (!presentation ||
+      Object.keys(presentation).every(
+        (key) =>
+          !Object.hasOwn(inheritedDirection.ltr, key) &&
+          !Object.hasOwn(inheritedDirection.rtl, key),
+      ))
+      ? ownedStructuralCases.inheritedDirection(
+          ownedStructuralCases.profile,
+          inheritedDirection.ltr,
+          inheritedDirection.rtl,
+        )
+      : undefined;
   const programme: OwnedProgramme | undefined =
     encoded && ownedStructuralCases
       ? cases?.length === 16
@@ -531,6 +976,9 @@ export function AccordionStructuralView({
             cases: encoded,
             ...(basis ? { basis } : {}),
             ...(owner ? { owner } : {}),
+            ...(!basis && owner && cases && directionSources.has(cases)
+              ? { directionSource: true }
+              : {}),
             ...(!basis && owner && cases && colorBarriers.has(cases)
               ? { textColorBarriers: colorBarriers.get(cases)! }
               : {}),
@@ -550,7 +998,14 @@ export function AccordionStructuralView({
               ? { textColors: colorBanks.get(cases)! }
               : {}),
           }
-      : undefined;
+      : directional && inheritedDirection && ownedStructuralCases
+        ? {
+            schema: 5,
+            profile: ownedStructuralCases.profile,
+            owner: inheritedDirection.owner,
+            cases: [directional.normal, directional.last],
+          }
+        : undefined;
   // A constant leaf component preserves body state if an opaque root changes
   // which classes it forwards. Mode changes are props on the same v2 host.
   if (prepared)

@@ -56,7 +56,7 @@ export {
   retainNativeCssProgram,
 } from '../../nativeCssProgram';
 
-export { prepareNativeRootStyleProjection } from '../../sx';
+export { nativeAlternateDirectionStyle, prepareNativeRootStyleProjection } from '../../sx';
 
 export {
   reevaluateNativeStyle,

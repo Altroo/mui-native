@@ -21,6 +21,8 @@ function verifyStructuralInput(nativeRoot) {
       .update(readFileSync(join(root, path)))
       .digest('hex');
     if (actual === expected) continue;
+    if (path === baseline.forwardedViewPatch.file && actual === baseline.forwardedViewPatch.sha256)
+      continue;
     if (
       path === baseline.textMeasureCachePatch.file &&
       actual === baseline.textMeasureCachePatch.sha256

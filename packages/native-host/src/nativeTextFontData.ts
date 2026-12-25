@@ -34,6 +34,7 @@ export type NativeFontPresentation = Readonly<{
   binding: NativeFontBinding | undefined;
   ordinary: NativeFontState;
   alignmentDirections?: number;
+  directionalAlignment?: 'left' | 'right' | 'start' | 'end';
 }>;
 /** Native identities are bounded in UTF-8 bytes; JS code-unit length is insufficient. */
 export function nativeFontIdentityFits(value: string, limit: number): boolean {

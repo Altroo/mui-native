@@ -5,8 +5,8 @@ import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
 import { isDeepStrictEqual } from 'node:util';
 import { assertSystemDeclarationIsolation } from './system-declarations.mjs';
-const require = createRequire(import.meta.url);
 const consumer = resolve('.cache/consumer');
+const requireInstalled = createRequire(resolve(consumer, 'package.json'));
 const workspace = JSON.parse(await readFile('package.json', { encoding: 'utf8' }));
 const versions = workspace.devDependencies;
 execFileSync('pnpm', ['pack:all'], { stdio: 'inherit' });
@@ -116,8 +116,8 @@ const structuralFiles = [
   'native-input-baseline.json',
   'scripts/verify-native-input.cjs',
   'structural-observation-baseline.json',
-  'patches/react-native-0.88.1-text-cache.patch',
-  'patches/react-native-0.88.1-text-rendering.patch',
+  'patches/react-native-0.88.2-text-cache.patch',
+  'patches/react-native-0.88.2-text-rendering.patch',
   'scripts/verify-structural-input.cjs',
   'src/NativeAltrooStructuralObserver.ts',
   'src/structuralObserverClient.ts',
@@ -340,7 +340,7 @@ if (
     'AltrooStructuralObserverProvider'
 )
   throw new Error('Missing structural C++ module codegen registration');
-const hostConfig = require(resolve(nativeHost, 'react-native.config.js'));
+const hostConfig = requireInstalled(resolve(nativeHost, 'react-native.config.js'));
 if (hostConfig.dependency?.platforms?.android?.cxxModuleHeaderName !== 'AltrooStructuralObserver')
   throw new Error('Missing installed Android structural C++ provider');
 execFileSync(process.execPath, [resolve(nativeHost, 'scripts/verify-structural-input.cjs')], {
@@ -361,7 +361,7 @@ for (const notice of ['THIRD_PARTY_NOTICES.md', 'LICENSE.material-icons']) {
 }
 await writeFile(
   `${consumer}/tsconfig.native.json`,
-  JSON.stringify(require('../packages/compat/index.cjs').createNativeTsconfig(), null, 2),
+  JSON.stringify(requireInstalled('@altroo/mui-native-compat').createNativeTsconfig(), null, 2),
 );
 execFileSync(
   resolve(consumer, 'node_modules/.bin/tsc'),

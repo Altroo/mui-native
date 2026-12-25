@@ -113,14 +113,16 @@ public:
 };
 class AltrooStructuralObserver final:public NativeAltrooStructuralObserverCxxSpec<AltrooStructuralObserver>,private UIManagerCommitHook,private UIManagerMountHook{
 public:
- explicit AltrooStructuralObserver(std::shared_ptr<CallInvoker>,bool=linkedRendererSupportsDistinctDecoration());~AltrooStructuralObserver() override;
+ explicit AltrooStructuralObserver(std::shared_ptr<CallInvoker>,bool=linkedRendererSupportsDistinctDecoration(),bool=linkedRendererSupportsTextMeasureCache());~AltrooStructuralObserver() override;
  void connect(jsi::Runtime&,AsyncCallback<>);double observe(jsi::Runtime&,double,std::string,std::string);bool unobserve(jsi::Runtime&,double,std::string);std::vector<AltrooStructuralChange>takeRecords(jsi::Runtime&);void disconnect(jsi::Runtime&);AltrooStructuralDiagnostics getDiagnostics(jsi::Runtime&);
  void enablePrelayoutProbe(jsi::Runtime&);void disablePrelayoutProbe(jsi::Runtime&);std::string getPrelayoutReport(jsi::Runtime&);
  void armFirstOwnedCandidateWitness(jsi::Runtime&,double,std::string);void stopFirstOwnedCandidateWitness(jsi::Runtime&);std::string getFirstOwnedCandidateWitness(jsi::Runtime&);
- void enableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string,AsyncCallback<>);bool disableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string);std::string getStructuralStyleRuntimeStatus(jsi::Runtime&);std::string getStructuralStyleMetadata(jsi::Runtime&,std::optional<double>,std::optional<bool>);
+ void enableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string,AsyncCallback<>);bool disableStructuralStyleRuntime(jsi::Runtime&,std::string,std::string);std::string getStructuralStyleRuntimeStatus(jsi::Runtime&);std::string getStructuralStyleMetadata(jsi::Runtime&,std::optional<double>,std::optional<bool>,std::optional<bool>,std::optional<bool>,std::optional<bool>,std::optional<bool>);
 private:
  static bool linkedRendererSupportsDistinctDecoration();
+ static bool linkedRendererSupportsTextMeasureCache();
  const bool distinctTextDecoration_;
+ const bool textMeasureCache_;
  std::unique_ptr<AltrooPrelayoutProbe>prelayout_;AltrooPrelayoutProbe& prelayoutProbe();std::unique_ptr<AltrooStructuralStyleRuntime>styleRuntime_;AltrooStructuralStyleRuntime& styleRuntime();
  struct Shared;std::shared_ptr<Shared>shared_;std::shared_ptr<UIManagerBinding>binding_;UIManager*manager_=nullptr;bool commitRegistered_=false,mountRegistered_=false;
  void stop()noexcept;void scheduleNotification();
@@ -128,7 +130,11 @@ private:
  void shadowTreeDidUnmount(SurfaceId,HighResTimeStamp)noexcept override;
 };
 }
-namespace altroo::owned_channel {inline std::string structuralStyleMetadata(bool,bool,bool){throw std::logic_error("Unexpected style metadata");}}
+namespace altroo::owned_channel {
+inline std::string structuralStyleMetadata(bool,bool,bool,bool,bool,bool interactive,bool synchronized){
+ return !interactive ? "" : synchronized ? "synchronized" : "interactive";
+}
+}
 `;
 // C++ is compiled below by the host compiler; keep JS injection out of this literal.
 // language=TEXT
@@ -153,6 +159,18 @@ struct Fixture{
  ~Fixture(){observer.disconnect(rt);UIManagerBinding::current.reset();}
 };
 int main(){
+ {
+  jsi::Runtime runtime;
+  for (const auto linkedCache : {false, true}) {
+    // A decoration-only renderer has no measurement-cache capability.
+    AltrooStructuralObserver observer(std::make_shared<CallInvoker>(), true, linkedCache);
+    const auto legacy = observer.getStructuralStyleMetadata(runtime, 2, true, true, true, true, {});
+    const auto current = observer.getStructuralStyleMetadata(runtime, 2, true, true, true, true, true);
+    check(legacy == "interactive", "older JS receives the compatible interactive version");
+    check(current == (linkedCache ? "synchronized" : "interactive"),
+          "linked renderer cache and explicit negotiation enable synchronized direction");
+  }
+ }
  {
   Fixture f;
   const auto left = f.observer.observe(f.rt, 11, "left", "siblings");
@@ -230,5 +248,5 @@ test('actual C++ adapter rejects stale registration and obsolete commit/unmount 
   assert.equal(compile.status, 0, compile.error?.message ?? compile.stderr);
   const run = spawnSync(executable, [], { encoding: 'utf8', timeout: 10000 });
   assert.equal(run.status, 0, run.error?.message ?? run.stderr);
-  assert.match(run.stdout, /20 production-adapter interleaving assertions passed/);
+  assert.match(run.stdout, /24 production-adapter interleaving assertions passed/);
 });

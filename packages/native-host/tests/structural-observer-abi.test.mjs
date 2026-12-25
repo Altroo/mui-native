@@ -63,8 +63,8 @@ async function fixture(t) {
   };
 }
 const hash = (bytes) => createHash('sha256').update(bytes).digest('hex');
-const rendererPatch = join(host, 'patches/react-native-0.88.1-text-rendering.patch');
-const cachePatch = join(host, 'patches/react-native-0.88.1-text-cache.patch');
+const rendererPatch = join(host, 'patches/react-native-0.88.2-text-rendering.patch');
+const cachePatch = join(host, 'patches/react-native-0.88.2-text-cache.patch');
 
 function applyPeerPatch(fixture, patch, ...args) {
   const result = spawnSync('git', ['apply', ...args, patch], {
@@ -82,7 +82,9 @@ async function stockRendererSources(fixture) {
   const read = (name) => readFile(join(fixture.nativeRoot, name));
   const renderer = files.find((name) => name !== cache);
   if (hash(await read(renderer)) === structure.textRendererPatch[renderer]) {
-    applyPeerPatch(fixture, rendererPatch, '--reverse');
+    const path = structure.forwardedViewPatch.file;
+    const legacy = hash(await read(path)) === structure.files[path];
+    applyPeerPatch(fixture, rendererPatch, '--reverse', ...(legacy ? [`--exclude=${path}`] : []));
   } else if (hash(await read(cache)) === structure.textMeasureCachePatch.sha256) {
     applyPeerPatch(fixture, cachePatch, '--reverse');
   }
@@ -117,12 +119,24 @@ test('the text renderer patch must match in full', async (t) => {
   const stock = await stockRendererSources(f);
   // Package-manager patch parsers require Git file headers.
   const headers = (await readFile(rendererPatch, 'utf8')).match(/^diff --git /gm);
-  assert.equal(headers?.length, stock.size);
+  assert.equal(headers?.length, stock.size + 1);
   applyPeerPatch(f, rendererPatch);
   const complete = f.run();
   assert.equal(complete.status, 0, complete.stderr);
+  for (const [path, fingerprints] of Object.entries(structure.textMeasureCacheProbe)) {
+    assert.equal(hash(await readFile(join(f.nativeRoot, path))), fingerprints.full);
+  }
   const editorComplete = f.runEditor();
   assert.equal(editorComplete.status, 0, editorComplete.stderr);
+
+  const view = structure.forwardedViewPatch;
+  assert.equal(hash(await readFile(join(f.nativeRoot, view.file))), view.sha256);
+  // The JavaScript handoff is additive. Older renderer patches with the
+  // ordinary RN View maintain the same native ABI and retain their fallback.
+  applyPeerPatch(f, rendererPatch, '--reverse', `--include=${view.file}`);
+  const legacy = f.run();
+  assert.equal(legacy.status, 0, legacy.stderr);
+  applyPeerPatch(f, rendererPatch, `--include=${view.file}`);
 
   for (const [path, original] of stock) {
     const patched = await readFile(join(f.nativeRoot, path));
@@ -214,6 +228,9 @@ test('the exact measurement-cache patch separates shaping inputs and passes the 
   const patched = await readFile(header, 'utf8');
   assert.equal(hash(patched), sha256);
   await verifyLayoutKeys(f.folder, patched, false);
+  for (const [path, fingerprints] of Object.entries(structure.textMeasureCacheProbe)) {
+    assert.equal(hash(await readFile(join(f.nativeRoot, path))), fingerprints.cacheOnly);
+  }
   const accepted = f.run('--native-root', f.nativeRoot);
   assert.equal(accepted.status, 0, accepted.stderr);
 
@@ -221,6 +238,20 @@ test('the exact measurement-cache patch separates shaping inputs and passes the 
   const changed = f.run();
   assert.notEqual(changed.status, 0);
   assert.match(changed.stderr, /Structural observation peer source changed.*TextMeasureCache/);
+});
+
+test('both measurement probes must travel with the corrected cache, while the prior cache patch still works', async (t) => {
+  const f = await fixture(t);
+  const stock = await stockRendererSources(f);
+  applyPeerPatch(f, cachePatch);
+  const probes = Object.keys(structure.textMeasureCacheProbe);
+  await writeFile(join(f.nativeRoot, probes[0]), stock.get(probes[0]));
+  const incomplete = f.run();
+  assert.notEqual(incomplete.status, 0);
+  assert.match(incomplete.stderr, /incomplete text renderer patch/);
+  await writeFile(join(f.nativeRoot, probes[1]), stock.get(probes[1]));
+  const priorCache = f.run();
+  assert.equal(priorCache.status, 0, priorCache.stderr);
 });
 
 test('wrong peer version still requires a reviewed upgrade', async (t) => {

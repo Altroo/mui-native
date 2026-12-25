@@ -25,8 +25,13 @@ type Metadata = Readonly<{
   generatedTextOrigin: GeneratedTextOrigin | undefined;
   structuralCases: boolean;
   parentStructuralCases: boolean;
+  inheritedDirectionCases: boolean;
+  inheritedDirectionDescendants: boolean;
+  interactiveDirectionStyles: boolean;
+  synchronizedDirectionCases: boolean;
   peerStyleIdentity: boolean;
   inheritedTextColors: boolean;
+  androidStockTextMarker: boolean;
   inheritedTextMetrics: boolean;
   inheritedTextFonts: boolean;
   inheritedTextAlignment: boolean;
@@ -41,8 +46,13 @@ export type OwnedStyleBootstrap = Readonly<{
   requireGeneratedTextOrigin(): GeneratedTextOrigin;
   supportsStructuralCases(): boolean;
   supportsParentStructuralCases(): boolean;
+  supportsInheritedDirectionCases(): boolean;
+  supportsInheritedDirectionDescendants(): boolean;
+  supportsInteractiveDirectionStyles(): boolean;
+  supportsSynchronizedDirectionCases(): boolean;
   supportsPeerStyleIdentity(): boolean;
   supportsInheritedTextColors(): boolean;
+  supportsAndroidStockTextMarker(): boolean;
   supportsInheritedTextMetrics(): boolean;
   supportsInheritedTextFonts(): boolean;
   supportsInheritedTextAlignment(): boolean;
@@ -104,6 +114,9 @@ function parse(raw: unknown): Metadata {
           'generatedTextOrigin',
           'structuralCases',
           'parentStructuralCases',
+          'inheritedDirectionCases',
+          'inheritedDirectionDescendants',
+          'interactiveDirectionStyles',
           'inheritedTextColors',
           'inheritedTextMetrics',
           'distinctTextDecoration',
@@ -171,7 +184,12 @@ function parse(raw: unknown): Metadata {
         value.structuralCases === 'first-last-of-type-v2'),
     inheritedTextColors:
       Object.hasOwn(value, 'inheritedTextColors') &&
-      value.inheritedTextColors === 'stock-text-color-v1',
+      (value.inheritedTextColors === 'stock-text-color-v1' ||
+        (profile.platform === 'android' && value.inheritedTextColors === 'stock-text-color-v2')),
+    androidStockTextMarker:
+      profile.platform === 'android' &&
+      Object.hasOwn(value, 'inheritedTextColors') &&
+      value.inheritedTextColors === 'stock-text-color-v2',
     inheritedTextMetrics:
       Object.hasOwn(value, 'inheritedTextMetrics') &&
       (value.inheritedTextMetrics === 'stock-text-metrics-v2' ||
@@ -204,6 +222,19 @@ function parse(raw: unknown): Metadata {
     parentStructuralCases:
       Object.hasOwn(value, 'parentStructuralCases') &&
       value.parentStructuralCases === 'parent-structural-facts-v1',
+    inheritedDirectionCases:
+      Object.hasOwn(value, 'inheritedDirectionCases') &&
+      value.inheritedDirectionCases === 'owned-view-direction-v1',
+    inheritedDirectionDescendants:
+      Object.hasOwn(value, 'inheritedDirectionDescendants') &&
+      value.inheritedDirectionDescendants === 'owned-summary-paragraph-direction-v1',
+    interactiveDirectionStyles:
+      Object.hasOwn(value, 'interactiveDirectionStyles') &&
+      (value.interactiveDirectionStyles === 'owned-interactive-direction-styles-v1' ||
+        value.interactiveDirectionStyles === 'owned-interactive-direction-styles-v2'),
+    synchronizedDirectionCases:
+      Object.hasOwn(value, 'interactiveDirectionStyles') &&
+      value.interactiveDirectionStyles === 'owned-interactive-direction-styles-v2',
   });
 }
 function readOnce(native: unknown): Outcome {
@@ -218,9 +249,11 @@ function readOnce(native: unknown): Outcome {
     const method = (native as Record<string, unknown>).getStructuralStyleMetadata;
     if (typeof method !== 'function')
       throw fail('native metadata method is unavailable; rebuild the native app');
-    // The second argument opts into the extended v2 reply. V2 binaries
-    // ignore it and still return the fixed-color capability.
-    result = Object.freeze({ metadata: parse(method.call(native, 2, true)) });
+    // Each optional flag opts into a new reply on the same original protocol.
+    // Older C++ providers only read the arguments known to their generated spec.
+    result = Object.freeze({
+      metadata: parse(method.call(native, 2, true, true, true, true, true)),
+    });
   } catch (error) {
     result = Object.freeze({ error: toFailure(error) });
   }
@@ -237,8 +270,13 @@ export function createOwnedStyleBootstrap(
   let generatedTextOrigin: GeneratedTextOrigin | undefined;
   let structuralCases = false;
   let parentStructuralCases = false;
+  let inheritedDirectionCases = false;
+  let inheritedDirectionDescendants = false;
+  let interactiveDirectionStyles = false;
+  let synchronizedDirectionCases = false;
   let peerStyleIdentity = false;
   let inheritedTextColors = false;
+  let androidStockTextMarker = false;
   let inheritedTextMetrics = false;
   let inheritedTextFonts = false;
   let inheritedTextAlignment = false;
@@ -264,11 +302,21 @@ export function createOwnedStyleBootstrap(
     profile = observed;
     structuralCases = outcome.metadata.structuralCases;
     parentStructuralCases = structuralCases && outcome.metadata.parentStructuralCases;
+    inheritedDirectionCases = parentStructuralCases && outcome.metadata.inheritedDirectionCases;
     peerStyleIdentity = parentStructuralCases && outcome.metadata.peerStyleIdentity;
     inheritedTextColors = parentStructuralCases && outcome.metadata.inheritedTextColors;
+    androidStockTextMarker = inheritedTextColors && outcome.metadata.androidStockTextMarker;
     inheritedTextMetrics = inheritedTextColors && outcome.metadata.inheritedTextMetrics;
     inheritedTextFonts = inheritedTextMetrics && outcome.metadata.inheritedTextFonts;
     inheritedTextAlignment = inheritedTextFonts && outcome.metadata.inheritedTextAlignment;
+    inheritedDirectionDescendants =
+      inheritedDirectionCases &&
+      inheritedTextAlignment &&
+      outcome.metadata.inheritedDirectionDescendants;
+    interactiveDirectionStyles =
+      inheritedDirectionDescendants && outcome.metadata.interactiveDirectionStyles;
+    synchronizedDirectionCases =
+      interactiveDirectionStyles && outcome.metadata.synchronizedDirectionCases;
     distinctTextDecoration = inheritedTextColors && outcome.metadata.distinctTextDecoration;
     structuralTextDecoration = inheritedTextColors && outcome.metadata.structuralTextDecoration;
     structuralTextShadow = inheritedTextColors && outcome.metadata.structuralTextShadow;
@@ -280,8 +328,13 @@ export function createOwnedStyleBootstrap(
   return Object.freeze({
     supportsStructuralCases: () => structuralCases,
     supportsParentStructuralCases: () => parentStructuralCases,
+    supportsInheritedDirectionCases: () => inheritedDirectionCases,
+    supportsInheritedDirectionDescendants: () => inheritedDirectionDescendants,
+    supportsInteractiveDirectionStyles: () => interactiveDirectionStyles,
+    supportsSynchronizedDirectionCases: () => synchronizedDirectionCases,
     supportsPeerStyleIdentity: () => peerStyleIdentity,
     supportsInheritedTextColors: () => inheritedTextColors,
+    supportsAndroidStockTextMarker: () => androidStockTextMarker,
     supportsInheritedTextMetrics: () => inheritedTextMetrics,
     supportsInheritedTextFonts: () => inheritedTextFonts,
     supportsInheritedTextAlignment: () => inheritedTextAlignment,

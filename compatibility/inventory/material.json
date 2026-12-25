@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "8d81606ea2349b7dca4c4a22690b34a70c8708cf829720a9fcb3b0bcd76af3ba",
+  "nativeSourceSha256": "a7bf4520caa696978aa9fc953950a7a01ae326247fb3aaced9cda29192af7805",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -35339,7 +35339,7 @@
           "module": "@altroo/mui-native:src/buttonBase.tsx",
           "name": "ButtonBaseRootProps",
           "kind": "type",
-          "line": 102
+          "line": 110
         }
       ]
     },
@@ -35350,7 +35350,7 @@
           "module": "@altroo/mui-native:src/buttonBase.tsx",
           "name": "ButtonBaseState",
           "kind": "type",
-          "line": 89
+          "line": 97
         }
       ]
     },
@@ -35438,7 +35438,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "componentRootStyle",
           "kind": "value",
-          "line": 2042
+          "line": 2082
         }
       ]
     },
@@ -35449,7 +35449,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "componentStyle",
           "kind": "value",
-          "line": 1754
+          "line": 1790
         }
       ]
     },
@@ -35581,7 +35581,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "createNativeStyledStyle",
           "kind": "value",
-          "line": 1776
+          "line": 1812
         }
       ]
     },
@@ -35933,7 +35933,7 @@
           "module": "@altroo/mui-native:src/buttonBase.tsx",
           "name": "mergeNativeButtonStyle",
           "kind": "value",
-          "line": 171
+          "line": 224
         }
       ]
     },
@@ -35999,7 +35999,7 @@
           "module": "@altroo/mui-native:src/accordionTypes.ts",
           "name": "NativeAccordionSummaryComponent",
           "kind": "type",
-          "line": 396
+          "line": 397
         }
       ]
     },
@@ -36164,7 +36164,7 @@
           "module": "@altroo/mui-native:src/buttonBase.tsx",
           "name": "NativeButtonBaseStyleResult",
           "kind": "type",
-          "line": 98
+          "line": 106
         }
       ]
     },
@@ -36175,7 +36175,7 @@
           "module": "@altroo/mui-native:src/buttonBase.tsx",
           "name": "NativeButtonBaseStyleSheet",
           "kind": "type",
-          "line": 94
+          "line": 102
         }
       ]
     },
@@ -36362,7 +36362,7 @@
           "module": "@altroo/mui-native:src/collapse.tsx",
           "name": "NativeCollapseSlotProps",
           "kind": "type",
-          "line": 54
+          "line": 81
         }
       ]
     },
@@ -36637,7 +36637,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "NativeRootStyleResult",
           "kind": "type",
-          "line": 1897
+          "line": 1933
         }
       ]
     },
@@ -37308,7 +37308,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "resolveSx",
           "kind": "value",
-          "line": 1202
+          "line": 1213
         }
       ]
     },
@@ -37330,7 +37330,7 @@
           "module": "@altroo/mui-native-system:src/nativeStyledMetadata.ts",
           "name": "restoreNativeRootStyle",
           "kind": "value",
-          "line": 211
+          "line": 213
         }
       ]
     },
@@ -37440,7 +37440,7 @@
           "module": "@altroo/mui-native-system:src/nativeStyledMetadata.ts",
           "name": "separateNativeRootProps",
           "kind": "value",
-          "line": 161
+          "line": 163
         }
       ]
     },
@@ -38966,7 +38966,7 @@
         {
           "name": "AccordionActionsProps",
           "file": "src/accordionTypes.ts",
-          "line": 432,
+          "line": 433,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39045,7 +39045,7 @@
         {
           "name": "AccordionActionsProps",
           "file": "src/accordionTypes.ts",
-          "line": 432,
+          "line": 433,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39237,7 +39237,7 @@
         {
           "name": "AccordionDetailsProps",
           "file": "src/accordionTypes.ts",
-          "line": 424,
+          "line": 425,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39303,7 +39303,7 @@
         {
           "name": "AccordionDetailsProps",
           "file": "src/accordionTypes.ts",
-          "line": 424,
+          "line": 425,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39587,7 +39587,7 @@
           "line": 57,
           "kind": "property",
           "type": "SxProps<Theme> | undefined",
-          "native": "not-declared-directly",
+          "native": "declared-unverified",
           "verified": false
         }
       ],
@@ -39610,7 +39610,7 @@
         {
           "name": "AccordionSummaryProps",
           "file": "src/accordionTypes.ts",
-          "line": 346,
+          "line": 347,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39633,7 +39633,7 @@
         {
           "name": "AccordionSummaryTypeMap",
           "file": "src/accordionTypes.ts",
-          "line": 339,
+          "line": 340,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39653,7 +39653,7 @@
         {
           "name": "AccordionSummaryOwnerState",
           "file": "src/accordionTypes.ts",
-          "line": 415,
+          "line": 416,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39690,7 +39690,7 @@
         {
           "name": "AccordionSummaryProps",
           "file": "src/accordionTypes.ts",
-          "line": 346,
+          "line": 347,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39874,7 +39874,7 @@
           "line": 57,
           "kind": "property",
           "type": "SxProps<Theme> | undefined",
-          "native": "not-declared-directly",
+          "native": "declared-unverified",
           "verified": false
         }
       ],
@@ -39897,7 +39897,7 @@
         {
           "name": "AccordionSummaryProps",
           "file": "src/accordionTypes.ts",
-          "line": 346,
+          "line": 347,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39920,7 +39920,7 @@
         {
           "name": "AccordionSummaryTypeMap",
           "file": "src/accordionTypes.ts",
-          "line": 339,
+          "line": 340,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39940,7 +39940,7 @@
         {
           "name": "AccordionSummaryOwnerState",
           "file": "src/accordionTypes.ts",
-          "line": 415,
+          "line": 416,
           "package": "@altroo/mui-native"
         }
       ]
@@ -39977,7 +39977,7 @@
         {
           "name": "AccordionSummaryProps",
           "file": "src/accordionTypes.ts",
-          "line": 346,
+          "line": 347,
           "package": "@altroo/mui-native"
         }
       ]
@@ -53424,13 +53424,13 @@
         {
           "name": "ButtonBaseOwnProps",
           "file": "src/buttonBase.tsx",
-          "line": 108,
+          "line": 116,
           "package": "@altroo/mui-native"
         },
         {
           "name": "ButtonBaseProps",
           "file": "src/buttonBase.tsx",
-          "line": 152,
+          "line": 162,
           "package": "@altroo/mui-native"
         }
       ]
@@ -53568,7 +53568,7 @@
         {
           "name": "ButtonBaseProps",
           "file": "src/buttonBase.tsx",
-          "line": 152,
+          "line": 162,
           "package": "@altroo/mui-native"
         }
       ]
@@ -53599,7 +53599,7 @@
         {
           "name": "ButtonBaseActions",
           "file": "src/buttonBase.tsx",
-          "line": 86,
+          "line": 94,
           "package": "@altroo/mui-native"
         }
       ]
@@ -53852,13 +53852,13 @@
         {
           "name": "ButtonBaseOwnProps",
           "file": "src/buttonBase.tsx",
-          "line": 108,
+          "line": 116,
           "package": "@altroo/mui-native"
         },
         {
           "name": "ButtonBaseProps",
           "file": "src/buttonBase.tsx",
-          "line": 152,
+          "line": 162,
           "package": "@altroo/mui-native"
         }
       ]
@@ -53996,7 +53996,7 @@
         {
           "name": "ButtonBaseProps",
           "file": "src/buttonBase.tsx",
-          "line": 152,
+          "line": 162,
           "package": "@altroo/mui-native"
         }
       ]
@@ -54027,7 +54027,7 @@
         {
           "name": "ButtonBaseActions",
           "file": "src/buttonBase.tsx",
-          "line": 86,
+          "line": 94,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63608,7 +63608,7 @@
         {
           "name": "CollapseSlots",
           "file": "src/collapse.tsx",
-          "line": 64,
+          "line": 91,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63625,7 +63625,7 @@
         {
           "name": "CollapseRootSlotPropsOverrides",
           "file": "src/collapse.tsx",
-          "line": 51,
+          "line": 78,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63642,7 +63642,7 @@
         {
           "name": "CollapseWrapperSlotPropsOverrides",
           "file": "src/collapse.tsx",
-          "line": 52,
+          "line": 79,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63659,7 +63659,7 @@
         {
           "name": "CollapseWrapperInnerSlotPropsOverrides",
           "file": "src/collapse.tsx",
-          "line": 53,
+          "line": 80,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63684,7 +63684,7 @@
         {
           "name": "CollapseSlotsAndSlotProps",
           "file": "src/collapse.tsx",
-          "line": 69,
+          "line": 96,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63868,7 +63868,7 @@
         {
           "name": "CollapseProps",
           "file": "src/collapse.tsx",
-          "line": 83,
+          "line": 110,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63902,7 +63902,7 @@
         {
           "name": "CollapseOwnerState",
           "file": "src/collapse.tsx",
-          "line": 98,
+          "line": 125,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63961,7 +63961,7 @@
         {
           "name": "CollapseSlots",
           "file": "src/collapse.tsx",
-          "line": 64,
+          "line": 91,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63978,7 +63978,7 @@
         {
           "name": "CollapseRootSlotPropsOverrides",
           "file": "src/collapse.tsx",
-          "line": 51,
+          "line": 78,
           "package": "@altroo/mui-native"
         }
       ]
@@ -63995,7 +63995,7 @@
         {
           "name": "CollapseWrapperSlotPropsOverrides",
           "file": "src/collapse.tsx",
-          "line": 52,
+          "line": 79,
           "package": "@altroo/mui-native"
         }
       ]
@@ -64012,7 +64012,7 @@
         {
           "name": "CollapseWrapperInnerSlotPropsOverrides",
           "file": "src/collapse.tsx",
-          "line": 53,
+          "line": 80,
           "package": "@altroo/mui-native"
         }
       ]
@@ -64037,7 +64037,7 @@
         {
           "name": "CollapseSlotsAndSlotProps",
           "file": "src/collapse.tsx",
-          "line": 69,
+          "line": 96,
           "package": "@altroo/mui-native"
         }
       ]
@@ -64221,7 +64221,7 @@
         {
           "name": "CollapseProps",
           "file": "src/collapse.tsx",
-          "line": 83,
+          "line": 110,
           "package": "@altroo/mui-native"
         }
       ]
@@ -64255,7 +64255,7 @@
         {
           "name": "CollapseOwnerState",
           "file": "src/collapse.tsx",
-          "line": 98,
+          "line": 125,
           "package": "@altroo/mui-native"
         }
       ]
@@ -143593,6 +143593,12 @@
       "nativeCandidates": [
         {
           "name": "Direction",
+          "file": "src/nativeControlStyles.ts",
+          "line": 99,
+          "package": "@altroo/mui-native"
+        },
+        {
+          "name": "Direction",
           "file": "src/useNativeAutocomplete.ts",
           "line": 63,
           "package": "@altroo/mui-native"
@@ -143816,6 +143822,12 @@
       "references": [],
       "inheritanceResolved": false,
       "nativeCandidates": [
+        {
+          "name": "Direction",
+          "file": "src/nativeControlStyles.ts",
+          "line": 99,
+          "package": "@altroo/mui-native"
+        },
         {
           "name": "Direction",
           "file": "src/useNativeAutocomplete.ts",
@@ -182637,7 +182649,7 @@
     {
       "name": "ExpansionContext",
       "file": "src/accordion.tsx",
-      "line": 123,
+      "line": 134,
       "kind": "type",
       "members": [
         {
@@ -182647,7 +182659,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "expanded: boolean;",
-          "line": 124,
+          "line": 135,
           "kind": "property",
           "type": "boolean"
         },
@@ -182658,7 +182670,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disabled: boolean;",
-          "line": 125,
+          "line": 136,
           "kind": "property",
           "type": "boolean"
         },
@@ -182669,7 +182681,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableGutters: boolean;",
-          "line": 126,
+          "line": 137,
           "kind": "property",
           "type": "boolean"
         },
@@ -182680,7 +182692,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "toggle: (event: ButtonBaseActivationEvent) => void;",
-          "line": 127,
+          "line": 138,
           "kind": "property",
           "type": "(event: ButtonBaseActivationEvent) => void"
         }
@@ -182694,7 +182706,7 @@
     {
       "name": "FrameProps",
       "file": "src/accordion.tsx",
-      "line": 227,
+      "line": 240,
       "kind": "type",
       "members": [
         {
@@ -182704,7 +182716,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "name: string;",
-          "line": 228,
+          "line": 241,
           "kind": "property",
           "type": "string"
         },
@@ -182715,7 +182727,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string;",
-          "line": 229,
+          "line": 242,
           "kind": "property",
           "type": "string"
         },
@@ -182726,7 +182738,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slot?: string;",
-          "line": 230,
+          "line": 243,
           "kind": "slot",
           "type": "string"
         },
@@ -182737,7 +182749,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ownerState: object;",
-          "line": 231,
+          "line": 244,
           "kind": "property",
           "type": "object"
         },
@@ -182748,7 +182760,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "resolved?: AccordionInnerSlotProps<any>;",
-          "line": 232,
+          "line": 245,
           "kind": "property",
           "type": "AccordionInnerSlotProps<any>"
         },
@@ -182759,7 +182771,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: React.ComponentType<any> | 'div';",
-          "line": 233,
+          "line": 246,
           "kind": "property",
           "type": "React.ComponentType<any> | 'div'"
         },
@@ -182770,7 +182782,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "base?: SxProps;",
-          "line": 234,
+          "line": 247,
           "kind": "property",
           "type": "SxProps"
         },
@@ -182781,7 +182793,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "states?: string[];",
-          "line": 235,
+          "line": 248,
           "kind": "property",
           "type": "string[]"
         },
@@ -182792,7 +182804,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "overrideKeys?: string[];",
-          "line": 236,
+          "line": 249,
           "kind": "property",
           "type": "string[]"
         },
@@ -182803,7 +182815,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "children?: React.ReactNode;",
-          "line": 237,
+          "line": 250,
           "kind": "property",
           "type": "React.ReactNode"
         }
@@ -182820,7 +182832,7 @@
     {
       "name": "NativeAccordionDetailsComponent",
       "file": "src/accordion.tsx",
-      "line": 1725,
+      "line": 1826,
       "kind": "type",
       "members": [
         {
@@ -182830,7 +182842,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionDetailsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;",
-          "line": 1732,
+          "line": 1833,
           "kind": "signature",
           "type": "(props: AccordionDetailsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;"
         }
@@ -182850,7 +182862,7 @@
     {
       "name": "NativeAccordionActionsComponent",
       "file": "src/accordion.tsx",
-      "line": 1825,
+      "line": 1926,
       "kind": "type",
       "members": [
         {
@@ -182860,7 +182872,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;",
-          "line": 1829,
+          "line": 1930,
           "kind": "signature",
           "type": "(props: AccordionActionsProps & React.RefAttributes<ViewInstance>): React.JSX.Element;"
         }
@@ -183156,6 +183168,19 @@
       "package": "@altroo/mui-native"
     },
     {
+      "name": "ForwardedViewComposition",
+      "file": "src/accordionForwardedViewStyle.ts",
+      "line": 34,
+      "kind": "type",
+      "members": [],
+      "references": [
+        "NativeStyle",
+        "Readonly"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
       "name": "AccordionMotionProperty",
       "file": "src/accordionMotion.ts",
       "line": 23,
@@ -183366,7 +183391,7 @@
     {
       "name": "Input",
       "file": "src/accordionStructuralRoot.tsx",
-      "line": 101,
+      "line": 122,
       "kind": "type",
       "members": [],
       "references": [
@@ -183376,6 +183401,108 @@
         "StyleContext",
         "StyleProp",
         "Theme"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
+      "name": "DirectionPresentation",
+      "file": "src/accordionStructuralRoot.tsx",
+      "line": 511,
+      "kind": "type",
+      "members": [],
+      "references": [
+        "Readonly",
+        "Record"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
+      "name": "RegisterForwardedView",
+      "file": "src/accordionStructuralRoot.tsx",
+      "line": 522,
+      "kind": "type",
+      "members": [],
+      "references": [
+        "ForwardedViewComposition",
+        "NativeStyle",
+        "Ref",
+        "ViewInstance"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
+      "name": "ForwardedView",
+      "file": "src/accordionStructuralRoot.tsx",
+      "line": 537,
+      "kind": "type",
+      "members": [],
+      "references": [
+        "NativePreparedStyle",
+        "NativeStyle",
+        "Readonly",
+        "ReturnType"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
+      "name": "ForwardedInlineDirection",
+      "file": "src/accordionStructuralRoot.tsx",
+      "line": 544,
+      "kind": "type",
+      "members": [
+        {
+          "name": "presentation",
+          "optional": false,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "presentation: DirectionPresentation | undefined;",
+          "line": 545,
+          "kind": "property",
+          "type": "DirectionPresentation | undefined"
+        },
+        {
+          "name": "view",
+          "optional": false,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "view: ForwardedView | undefined;",
+          "line": 546,
+          "kind": "property",
+          "type": "ForwardedView | undefined"
+        },
+        {
+          "name": "ordinary",
+          "optional": false,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "ordinary: readonly unknown[];",
+          "line": 547,
+          "kind": "property",
+          "type": "readonly unknown[]"
+        },
+        {
+          "name": "composedOrdinary",
+          "optional": false,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "composedOrdinary: NativeStyle | undefined;",
+          "line": 548,
+          "kind": "property",
+          "type": "NativeStyle | undefined"
+        }
+      ],
+      "references": [
+        "DirectionPresentation",
+        "ForwardedView",
+        "NativeStyle"
       ],
       "inheritanceResolved": false,
       "package": "@altroo/mui-native"
@@ -185065,13 +185192,24 @@
           "type": "React.ReactNode"
         },
         {
+          "name": "sx",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "sx?: SxProps | undefined;",
+          "line": 329,
+          "kind": "property",
+          "type": "SxProps | undefined"
+        },
+        {
           "name": "aria-controls",
           "optional": true,
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "'aria-controls'?: string | undefined;",
-          "line": 329,
+          "line": 330,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -185082,7 +185220,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "theme?: Theme | undefined;",
-          "line": 330,
+          "line": 331,
           "kind": "property",
           "type": "Theme | undefined"
         }
@@ -185093,6 +185231,7 @@
         "AccordionWrapperRoot",
         "Partial",
         "React.ReactNode",
+        "SxProps",
         "Theme"
       ],
       "inheritanceResolved": false,
@@ -185101,7 +185240,7 @@
     {
       "name": "ConfiguredSummaryRoot",
       "file": "src/accordionTypes.ts",
-      "line": 332,
+      "line": 333,
       "kind": "type",
       "members": [],
       "references": [
@@ -185116,7 +185255,7 @@
     {
       "name": "AccordionSummaryBaseProps",
       "file": "src/accordionTypes.ts",
-      "line": 335,
+      "line": 336,
       "kind": "type",
       "members": [
         {
@@ -185126,7 +185265,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "children?: React.ReactNode;",
-          "line": 337,
+          "line": 338,
           "kind": "property",
           "type": "React.ReactNode"
         }
@@ -185143,7 +185282,7 @@
     {
       "name": "AccordionSummaryTypeMap",
       "file": "src/accordionTypes.ts",
-      "line": 339,
+      "line": 340,
       "kind": "type",
       "members": [
         {
@@ -185153,7 +185292,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "props: AdditionalProps & AccordionSummaryBaseProps;",
-          "line": 343,
+          "line": 344,
           "kind": "property",
           "type": "AdditionalProps & AccordionSummaryBaseProps"
         },
@@ -185164,7 +185303,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "defaultComponent: NativeRoot<RootComponent>;",
-          "line": 344,
+          "line": 345,
           "kind": "property",
           "type": "NativeRoot<RootComponent>"
         }
@@ -185182,7 +185321,7 @@
     {
       "name": "AccordionSummaryProps",
       "file": "src/accordionTypes.ts",
-      "line": 346,
+      "line": 347,
       "kind": "type",
       "members": [],
       "references": [
@@ -185201,7 +185340,7 @@
     {
       "name": "AccordionSummaryDivSlotProps",
       "file": "src/accordionTypes.ts",
-      "line": 360,
+      "line": 361,
       "kind": "type",
       "members": [
         {
@@ -185211,7 +185350,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "as?: ConfiguredSummaryRoot | undefined;",
-          "line": 361,
+          "line": 362,
           "kind": "slot",
           "type": "ConfiguredSummaryRoot | undefined"
         },
@@ -185222,7 +185361,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slots: AccordionSummarySlots & { root: 'div' };",
-          "line": 362,
+          "line": 363,
           "kind": "slot",
           "type": "AccordionSummarySlots & { root: 'div' }"
         },
@@ -185233,7 +185372,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root: 'div'",
-          "line": 362,
+          "line": 363,
           "kind": "slot",
           "type": "'div'"
         },
@@ -185244,7 +185383,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slotProps?: Omit<NonNullable<AccordionSummarySlotsAndSlotProps['slotProps']>, 'root'> & {\n    root?: SlotProps<\n      Omit<AccordionSummaryRootSlotProps, 'component'> &\n        AccordionSummaryRootSlotPropsOverrides & {\n          component?: ConfiguredSummaryRoot | undefined;\n        },\n      AccordionSummaryOwnerState\n    >;\n  };",
-          "line": 363,
+          "line": 364,
           "kind": "slot",
           "type": "Omit<NonNullable<AccordionSummarySlotsAndSlotProps['slotProps']>, 'root'> & {\n    root?: SlotProps<\n      Omit<AccordionSummaryRootSlotProps, 'component'> &\n        AccordionSummaryRootSlotPropsOverrides & {\n          component?: ConfiguredSummaryRoot | undefined;\n        },\n      AccordionSummaryOwnerState\n    >;\n  }"
         },
@@ -185255,7 +185394,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root?: SlotProps<\n      Omit<AccordionSummaryRootSlotProps, 'component'> &\n        AccordionSummaryRootSlotPropsOverrides & {\n          component?: ConfiguredSummaryRoot | undefined;\n        },\n      AccordionSummaryOwnerState\n    >;",
-          "line": 364,
+          "line": 365,
           "kind": "slot",
           "type": "SlotProps<\n      Omit<AccordionSummaryRootSlotProps, 'component'> &\n        AccordionSummaryRootSlotPropsOverrides & {\n          component?: ConfiguredSummaryRoot | undefined;\n        },\n      AccordionSummaryOwnerState\n    >"
         }
@@ -185278,7 +185417,7 @@
     {
       "name": "OrdinarySummaryProps",
       "file": "src/accordionTypes.ts",
-      "line": 373,
+      "line": 374,
       "kind": "type",
       "members": [
         {
@@ -185288,7 +185427,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: undefined",
-          "line": 373,
+          "line": 374,
           "kind": "property",
           "type": "undefined"
         }
@@ -185303,7 +185442,7 @@
     {
       "name": "InferredSummaryProps",
       "file": "src/accordionTypes.ts",
-      "line": 375,
+      "line": 376,
       "kind": "type",
       "members": [],
       "references": [
@@ -185321,7 +185460,7 @@
     {
       "name": "ContextualSummaryRootProps",
       "file": "src/accordionTypes.ts",
-      "line": 386,
+      "line": 387,
       "kind": "type",
       "members": [],
       "references": [
@@ -185337,7 +185476,7 @@
     {
       "name": "KeysOf",
       "file": "src/accordionTypes.ts",
-      "line": 391,
+      "line": 392,
       "kind": "type",
       "members": [],
       "references": [
@@ -185349,7 +185488,7 @@
     {
       "name": "InferredSummaryKeys",
       "file": "src/accordionTypes.ts",
-      "line": 392,
+      "line": 393,
       "kind": "type",
       "members": [],
       "references": [
@@ -185364,7 +185503,7 @@
     {
       "name": "NativeAccordionSummaryComponent",
       "file": "src/accordionTypes.ts",
-      "line": 396,
+      "line": 397,
       "kind": "type",
       "members": [
         {
@@ -185374,7 +185513,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: AccordionSummaryDivSlotProps): React.JSX.Element;",
-          "line": 399,
+          "line": 400,
           "kind": "signature",
           "type": "(props: AccordionSummaryDivSlotProps): React.JSX.Element;"
         },
@@ -185385,7 +185524,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "<R extends AccordionRoot = typeof Pressable>(\n    props: AccordionSummaryProps<NoInfer<R>> & {\n      component?: (R & NativeRoot<NoInfer<R>>) | undefined;\n    },\n  ): React.JSX.Element;",
-          "line": 401,
+          "line": 402,
           "kind": "signature",
           "type": "<R extends AccordionRoot = typeof Pressable>(\n    props: AccordionSummaryProps<NoInfer<R>> & {\n      component?: (R & NativeRoot<NoInfer<R>>) | undefined;\n    },\n  ): React.JSX.Element;"
         },
@@ -185396,7 +185535,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "(props: OrdinarySummaryProps): React.JSX.Element;",
-          "line": 406,
+          "line": 407,
           "kind": "signature",
           "type": "(props: OrdinarySummaryProps): React.JSX.Element;"
         },
@@ -185407,7 +185546,7 @@
           "computed": false,
           "memberKind": "TSCallSignatureDeclaration",
           "declaration": "<P extends AccordionSummaryProps, C extends ConfiguredSummaryRoot | undefined>(\n    props: P & { component?: C | P['component'] } & NoInfer<InferredSummaryProps<P>> &\n      NoInfer<ContextualSummaryRootProps<P, C>> &\n      Record<Exclude<keyof P, NoInfer<InferredSummaryKeys<P>>>, never>,\n  ): React.JSX.Element;",
-          "line": 409,
+          "line": 410,
           "kind": "signature",
           "type": "<P extends AccordionSummaryProps, C extends ConfiguredSummaryRoot | undefined>(\n    props: P & { component?: C | P['component'] } & NoInfer<InferredSummaryProps<P>> &\n      NoInfer<ContextualSummaryRootProps<P, C>> &\n      Record<Exclude<keyof P, NoInfer<InferredSummaryKeys<P>>>, never>,\n  ): React.JSX.Element;"
         }
@@ -185438,7 +185577,7 @@
     {
       "name": "AccordionSummaryOwnerState",
       "file": "src/accordionTypes.ts",
-      "line": 415,
+      "line": 416,
       "kind": "type",
       "members": [
         {
@@ -185448,7 +185587,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "expanded?: boolean | undefined;",
-          "line": 417,
+          "line": 418,
           "kind": "property",
           "type": "boolean | undefined"
         },
@@ -185459,7 +185598,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disabled: boolean;",
-          "line": 418,
+          "line": 419,
           "kind": "property",
           "type": "boolean"
         },
@@ -185470,7 +185609,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableGutters?: boolean | undefined;",
-          "line": 419,
+          "line": 420,
           "kind": "property",
           "type": "boolean | undefined"
         }
@@ -185485,7 +185624,7 @@
     {
       "name": "AccordionWrapperRoot",
       "file": "src/accordionTypes.ts",
-      "line": 421,
+      "line": 422,
       "kind": "type",
       "members": [],
       "references": [
@@ -185500,7 +185639,7 @@
     {
       "name": "AccordionDetailsProps",
       "file": "src/accordionTypes.ts",
-      "line": 424,
+      "line": 425,
       "kind": "type",
       "members": [
         {
@@ -185510,7 +185649,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<AccordionDetailsClasses> | undefined;",
-          "line": 425,
+          "line": 426,
           "kind": "property",
           "type": "Partial<AccordionDetailsClasses> | undefined"
         },
@@ -185521,7 +185660,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 426,
+          "line": 427,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -185532,7 +185671,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps | undefined;",
-          "line": 427,
+          "line": 428,
           "kind": "property",
           "type": "SxProps | undefined"
         },
@@ -185543,7 +185682,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: AccordionWrapperRoot | undefined;",
-          "line": 428,
+          "line": 429,
           "kind": "property",
           "type": "AccordionWrapperRoot | undefined"
         },
@@ -185554,7 +185693,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "as?: AccordionWrapperRoot | 'div' | undefined;",
-          "line": 429,
+          "line": 430,
           "kind": "property",
           "type": "AccordionWrapperRoot | 'div' | undefined"
         },
@@ -185565,7 +185704,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "theme?: Theme | undefined;",
-          "line": 430,
+          "line": 431,
           "kind": "property",
           "type": "Theme | undefined"
         }
@@ -185585,7 +185724,7 @@
     {
       "name": "AccordionActionsProps",
       "file": "src/accordionTypes.ts",
-      "line": 432,
+      "line": 433,
       "kind": "type",
       "members": [
         {
@@ -185595,7 +185734,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: React.ComponentType<any> | undefined;",
-          "line": 433,
+          "line": 434,
           "kind": "property",
           "type": "React.ComponentType<any> | undefined"
         },
@@ -185606,7 +185745,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "as?: AccordionWrapperRoot | 'div' | undefined;",
-          "line": 434,
+          "line": 435,
           "kind": "property",
           "type": "AccordionWrapperRoot | 'div' | undefined"
         },
@@ -185617,7 +185756,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "theme?: Theme | undefined;",
-          "line": 435,
+          "line": 436,
           "kind": "property",
           "type": "Theme | undefined"
         },
@@ -185628,7 +185767,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<AccordionActionsClasses> | undefined;",
-          "line": 436,
+          "line": 437,
           "kind": "property",
           "type": "Partial<AccordionActionsClasses> | undefined"
         },
@@ -185639,7 +185778,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 437,
+          "line": 438,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -185650,7 +185789,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableSpacing?: boolean | undefined;",
-          "line": 438,
+          "line": 439,
           "kind": "property",
           "type": "boolean | undefined"
         }
@@ -187952,7 +188091,7 @@
     {
       "name": "ButtonBaseActions",
       "file": "src/buttonBase.tsx",
-      "line": 86,
+      "line": 94,
       "kind": "type",
       "members": [
         {
@@ -187962,7 +188101,7 @@
           "computed": false,
           "memberKind": "TSMethodSignature",
           "declaration": "focusVisible(): void;",
-          "line": 87,
+          "line": 95,
           "kind": "property",
           "type": "focusVisible(): void;"
         }
@@ -187974,7 +188113,7 @@
     {
       "name": "ButtonBaseState",
       "file": "src/buttonBase.tsx",
-      "line": 89,
+      "line": 97,
       "kind": "type",
       "members": [
         {
@@ -187984,7 +188123,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focusVisible: boolean;",
-          "line": 90,
+          "line": 98,
           "kind": "property",
           "type": "boolean"
         },
@@ -187995,7 +188134,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disabled: boolean;",
-          "line": 91,
+          "line": 99,
           "kind": "property",
           "type": "boolean"
         }
@@ -188009,7 +188148,7 @@
     {
       "name": "NativeButtonBaseStyleSheet",
       "file": "src/buttonBase.tsx",
-      "line": 94,
+      "line": 102,
       "kind": "type",
       "members": [
         {
@@ -188019,7 +188158,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "readonly sourcePrepared?: NativePreparedStyle;",
-          "line": 96,
+          "line": 104,
           "kind": "property",
           "type": "NativePreparedStyle"
         }
@@ -188035,7 +188174,7 @@
     {
       "name": "NativeButtonBaseStyleResult",
       "file": "src/buttonBase.tsx",
-      "line": 98,
+      "line": 106,
       "kind": "type",
       "members": [
         {
@@ -188045,7 +188184,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "computed: NativeStyle;",
-          "line": 99,
+          "line": 107,
           "kind": "property",
           "type": "NativeStyle"
         },
@@ -188056,7 +188195,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "authored: StyleProp<NativeStyle>;",
-          "line": 100,
+          "line": 108,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         }
@@ -188071,7 +188210,7 @@
     {
       "name": "ButtonBaseRootProps",
       "file": "src/buttonBase.tsx",
-      "line": 102,
+      "line": 110,
       "kind": "type",
       "members": [
         {
@@ -188081,7 +188220,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 103,
+          "line": 111,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -188092,7 +188231,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ref?: React.Ref<ViewInstance>;",
-          "line": 104,
+          "line": 112,
           "kind": "property",
           "type": "React.Ref<ViewInstance>"
         },
@@ -188103,7 +188242,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "href?: string;",
-          "line": 105,
+          "line": 113,
           "kind": "property",
           "type": "string"
         },
@@ -188114,7 +188253,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "to?: unknown;",
-          "line": 106,
+          "line": 114,
           "kind": "property",
           "type": "unknown"
         }
@@ -188130,7 +188269,7 @@
     {
       "name": "ButtonBaseOwnProps",
       "file": "src/buttonBase.tsx",
-      "line": 108,
+      "line": 116,
       "kind": "type",
       "members": [
         {
@@ -188140,7 +188279,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<ButtonBaseClasses> | undefined;",
-          "line": 109,
+          "line": 117,
           "kind": "property",
           "type": "Partial<ButtonBaseClasses> | undefined"
         },
@@ -188151,7 +188290,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string | undefined;",
-          "line": 110,
+          "line": 118,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -188162,7 +188301,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focusVisibleClassName?: string | undefined;",
-          "line": 111,
+          "line": 119,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -188173,7 +188312,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "_muiNativeItemState?: { focused: boolean; focusVisible: boolean; selected: boolean };",
-          "line": 113,
+          "line": 121,
           "kind": "property",
           "type": "{ focused: boolean; focusVisible: boolean; selected: boolean }"
         },
@@ -188184,7 +188323,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focused: boolean;",
-          "line": 113,
+          "line": 121,
           "kind": "property",
           "type": "boolean"
         },
@@ -188195,7 +188334,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focusVisible: boolean;",
-          "line": 113,
+          "line": 121,
           "kind": "property",
           "type": "boolean"
         },
@@ -188206,7 +188345,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "selected: boolean",
-          "line": 113,
+          "line": 121,
           "kind": "property",
           "type": "boolean"
         },
@@ -188217,7 +188356,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "_muiNativeClassName?: string;",
-          "line": 115,
+          "line": 123,
           "kind": "property",
           "type": "string"
         },
@@ -188228,7 +188367,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "_muiNativeClassMetadata?: { root: string; focusVisible?: string | undefined };",
-          "line": 117,
+          "line": 125,
           "kind": "property",
           "type": "{ root: string; focusVisible?: string | undefined }"
         },
@@ -188239,7 +188378,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root: string;",
-          "line": 117,
+          "line": 125,
           "kind": "property",
           "type": "string"
         },
@@ -188250,7 +188389,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focusVisible?: string | undefined",
-          "line": 117,
+          "line": 125,
           "kind": "property",
           "type": "string | undefined"
         },
@@ -188261,7 +188400,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "internalDisabledThemeFocusVisible?: boolean;",
-          "line": 119,
+          "line": 127,
           "kind": "property",
           "type": "boolean"
         },
@@ -188272,9 +188411,20 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "_muiNativeSourceStyle?: (base: NativeButtonBaseStyleSheet) => NativePreparedStyle;",
-          "line": 122,
+          "line": 130,
           "kind": "property",
           "type": "(base: NativeButtonBaseStyleSheet) => NativePreparedStyle"
+        },
+        {
+          "name": "_muiNativeInheritedDirection",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "_muiNativeInheritedDirection?: NativePressableDirection | undefined;",
+          "line": 132,
+          "kind": "property",
+          "type": "NativePressableDirection | undefined"
         },
         {
           "name": "_muiNativeStyle",
@@ -188283,7 +188433,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "_muiNativeStyle?: (\n    state: ButtonBaseState,\n    base: NativeButtonBaseStyleSheet,\n    hovered?: boolean,\n  ) => NativeButtonBaseStyleResult;",
-          "line": 123,
+          "line": 133,
           "kind": "property",
           "type": "(\n    state: ButtonBaseState,\n    base: NativeButtonBaseStyleSheet,\n    hovered?: boolean,\n  ) => NativeButtonBaseStyleResult"
         },
@@ -188294,7 +188444,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disabled?: boolean;",
-          "line": 128,
+          "line": 138,
           "kind": "property",
           "type": "boolean"
         },
@@ -188305,7 +188455,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "autoFocus?: boolean;",
-          "line": 129,
+          "line": 139,
           "kind": "property",
           "type": "boolean"
         },
@@ -188316,7 +188466,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ref?: React.Ref<ViewInstance>;",
-          "line": 130,
+          "line": 140,
           "kind": "property",
           "type": "React.Ref<ViewInstance>"
         },
@@ -188327,7 +188477,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "action?: React.Ref<ButtonBaseActions>;",
-          "line": 131,
+          "line": 141,
           "kind": "property",
           "type": "React.Ref<ButtonBaseActions>"
         },
@@ -188338,7 +188488,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "children?: React.ReactNode | ((state: ButtonBaseState) => React.ReactNode);",
-          "line": 132,
+          "line": 142,
           "kind": "property",
           "type": "React.ReactNode | ((state: ButtonBaseState) => React.ReactNode)"
         },
@@ -188349,7 +188499,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps;",
-          "line": 133,
+          "line": 143,
           "kind": "property",
           "type": "SxProps"
         },
@@ -188360,7 +188510,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style?: StyleProp<NativeStyle> | ((state: ButtonBaseState) => StyleProp<NativeStyle>);",
-          "line": 134,
+          "line": 144,
           "kind": "property",
           "type": "StyleProp<NativeStyle> | ((state: ButtonBaseState) => StyleProp<NativeStyle>)"
         },
@@ -188371,7 +188521,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: React.ComponentType<ButtonBaseRootProps> | typeof View | 'div' | undefined;",
-          "line": 135,
+          "line": 145,
           "kind": "property",
           "type": "React.ComponentType<ButtonBaseRootProps> | typeof View | 'div' | undefined"
         },
@@ -188382,7 +188532,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "LinkComponent?: React.ComponentType<ButtonBaseRootProps> | typeof View;",
-          "line": 136,
+          "line": 146,
           "kind": "property",
           "type": "React.ComponentType<ButtonBaseRootProps> | typeof View"
         },
@@ -188393,7 +188543,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "href?: string;",
-          "line": 137,
+          "line": 147,
           "kind": "property",
           "type": "string"
         },
@@ -188404,7 +188554,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "to?: unknown;",
-          "line": 138,
+          "line": 148,
           "kind": "property",
           "type": "unknown"
         },
@@ -188415,7 +188565,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "onClick?: (event: ButtonBaseActivationEvent) => void;",
-          "line": 139,
+          "line": 149,
           "kind": "event",
           "type": "(event: ButtonBaseActivationEvent) => void"
         },
@@ -188426,7 +188576,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "onPress?: (event: ButtonBaseActivationEvent) => void;",
-          "line": 140,
+          "line": 150,
           "kind": "event",
           "type": "(event: ButtonBaseActivationEvent) => void"
         },
@@ -188437,7 +188587,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "onKeyDown?: (event: ButtonBaseKeyEvent) => void;",
-          "line": 141,
+          "line": 151,
           "kind": "event",
           "type": "(event: ButtonBaseKeyEvent) => void"
         },
@@ -188448,7 +188598,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "onKeyUp?: (event: ButtonBaseKeyEvent) => void;",
-          "line": 142,
+          "line": 152,
           "kind": "event",
           "type": "(event: ButtonBaseKeyEvent) => void"
         },
@@ -188459,7 +188609,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "onFocusVisible?: PressableProps['onFocus'];",
-          "line": 143,
+          "line": 153,
           "kind": "event",
           "type": "PressableProps['onFocus']"
         },
@@ -188470,7 +188620,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableRipple?: boolean;",
-          "line": 144,
+          "line": 154,
           "kind": "property",
           "type": "boolean"
         },
@@ -188481,7 +188631,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "disableTouchRipple?: boolean;",
-          "line": 145,
+          "line": 155,
           "kind": "property",
           "type": "boolean"
         },
@@ -188492,7 +188642,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focusRipple?: boolean;",
-          "line": 146,
+          "line": 156,
           "kind": "property",
           "type": "boolean"
         },
@@ -188503,7 +188653,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "focusableWhenDisabled?: boolean;",
-          "line": 148,
+          "line": 158,
           "kind": "property",
           "type": "boolean"
         },
@@ -188514,7 +188664,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "suppressFocusVisible?: boolean;",
-          "line": 150,
+          "line": 160,
           "kind": "property",
           "type": "boolean"
         }
@@ -188529,6 +188679,7 @@
         "NativeButtonBaseStyleResult",
         "NativeButtonBaseStyleSheet",
         "NativePreparedStyle",
+        "NativePressableDirection",
         "NativeStyle",
         "Partial",
         "PressableProps",
@@ -188545,7 +188696,7 @@
     {
       "name": "ButtonBaseProps",
       "file": "src/buttonBase.tsx",
-      "line": 152,
+      "line": 162,
       "kind": "type",
       "members": [],
       "references": [
@@ -194343,7 +194494,7 @@
     {
       "name": "CollapseRootSlotPropsOverrides",
       "file": "src/collapse.tsx",
-      "line": 51,
+      "line": 78,
       "kind": "type",
       "members": [],
       "references": [],
@@ -194353,7 +194504,7 @@
     {
       "name": "CollapseWrapperSlotPropsOverrides",
       "file": "src/collapse.tsx",
-      "line": 52,
+      "line": 79,
       "kind": "type",
       "members": [],
       "references": [],
@@ -194363,7 +194514,7 @@
     {
       "name": "CollapseWrapperInnerSlotPropsOverrides",
       "file": "src/collapse.tsx",
-      "line": 53,
+      "line": 80,
       "kind": "type",
       "members": [],
       "references": [],
@@ -194373,7 +194524,7 @@
     {
       "name": "NativeCollapseSlotProps",
       "file": "src/collapse.tsx",
-      "line": 54,
+      "line": 81,
       "kind": "type",
       "members": [
         {
@@ -194383,7 +194534,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style?: StyleProp<NativeStyle>;",
-          "line": 57,
+          "line": 84,
           "kind": "slot",
           "type": "StyleProp<NativeStyle>"
         },
@@ -194394,7 +194545,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps;",
-          "line": 58,
+          "line": 85,
           "kind": "slot",
           "type": "SxProps"
         },
@@ -194405,7 +194556,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ownerState?: CollapseOwnerState;",
-          "line": 59,
+          "line": 86,
           "kind": "slot",
           "type": "CollapseOwnerState"
         },
@@ -194416,7 +194567,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: React.ComponentType<any>;",
-          "line": 60,
+          "line": 87,
           "kind": "slot",
           "type": "React.ComponentType<any>"
         },
@@ -194427,7 +194578,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "as?: React.ComponentType<any>;",
-          "line": 61,
+          "line": 88,
           "kind": "slot",
           "type": "React.ComponentType<any>"
         },
@@ -194438,7 +194589,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "id?: string;",
-          "line": 62,
+          "line": 89,
           "kind": "slot",
           "type": "string"
         }
@@ -194460,7 +194611,7 @@
     {
       "name": "CollapseSlots",
       "file": "src/collapse.tsx",
-      "line": 64,
+      "line": 91,
       "kind": "type",
       "members": [
         {
@@ -194470,7 +194621,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root?: React.ComponentType<NativeCollapseSlotProps>;",
-          "line": 65,
+          "line": 92,
           "kind": "slot",
           "type": "React.ComponentType<NativeCollapseSlotProps>"
         },
@@ -194481,7 +194632,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "wrapper?: React.ComponentType<NativeCollapseSlotProps>;",
-          "line": 66,
+          "line": 93,
           "kind": "slot",
           "type": "React.ComponentType<NativeCollapseSlotProps>"
         },
@@ -194492,7 +194643,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "wrapperInner?: React.ComponentType<NativeCollapseSlotProps>;",
-          "line": 67,
+          "line": 94,
           "kind": "slot",
           "type": "React.ComponentType<NativeCollapseSlotProps>"
         }
@@ -194507,7 +194658,7 @@
     {
       "name": "CollapseSlotsAndSlotProps",
       "file": "src/collapse.tsx",
-      "line": 69,
+      "line": 96,
       "kind": "type",
       "members": [
         {
@@ -194517,7 +194668,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slots?: CollapseSlots;",
-          "line": 70,
+          "line": 97,
           "kind": "slot",
           "type": "CollapseSlots"
         },
@@ -194528,7 +194679,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "slotProps?: {\n    root?: SlotProps<NativeCollapseSlotProps & CollapseRootSlotPropsOverrides, CollapseOwnerState>;\n    wrapper?: SlotProps<\n      NativeCollapseSlotProps & CollapseWrapperSlotPropsOverrides,\n      CollapseOwnerState\n    >;\n    wrapperInner?: SlotProps<\n      NativeCollapseSlotProps & CollapseWrapperInnerSlotPropsOverrides,\n      CollapseOwnerState\n    >;\n  };",
-          "line": 71,
+          "line": 98,
           "kind": "slot",
           "type": "{\n    root?: SlotProps<NativeCollapseSlotProps & CollapseRootSlotPropsOverrides, CollapseOwnerState>;\n    wrapper?: SlotProps<\n      NativeCollapseSlotProps & CollapseWrapperSlotPropsOverrides,\n      CollapseOwnerState\n    >;\n    wrapperInner?: SlotProps<\n      NativeCollapseSlotProps & CollapseWrapperInnerSlotPropsOverrides,\n      CollapseOwnerState\n    >;\n  }"
         },
@@ -194539,7 +194690,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root?: SlotProps<NativeCollapseSlotProps & CollapseRootSlotPropsOverrides, CollapseOwnerState>;",
-          "line": 72,
+          "line": 99,
           "kind": "slot",
           "type": "SlotProps<NativeCollapseSlotProps & CollapseRootSlotPropsOverrides, CollapseOwnerState>"
         },
@@ -194550,7 +194701,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "wrapper?: SlotProps<\n      NativeCollapseSlotProps & CollapseWrapperSlotPropsOverrides,\n      CollapseOwnerState\n    >;",
-          "line": 73,
+          "line": 100,
           "kind": "slot",
           "type": "SlotProps<\n      NativeCollapseSlotProps & CollapseWrapperSlotPropsOverrides,\n      CollapseOwnerState\n    >"
         },
@@ -194561,7 +194712,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "wrapperInner?: SlotProps<\n      NativeCollapseSlotProps & CollapseWrapperInnerSlotPropsOverrides,\n      CollapseOwnerState\n    >;",
-          "line": 77,
+          "line": 104,
           "kind": "slot",
           "type": "SlotProps<\n      NativeCollapseSlotProps & CollapseWrapperInnerSlotPropsOverrides,\n      CollapseOwnerState\n    >"
         }
@@ -194581,7 +194732,7 @@
     {
       "name": "CollapseProps",
       "file": "src/collapse.tsx",
-      "line": 83,
+      "line": 110,
       "kind": "type",
       "members": [
         {
@@ -194591,7 +194742,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "children?: React.ReactNode;",
-          "line": 86,
+          "line": 113,
           "kind": "property",
           "type": "React.ReactNode"
         },
@@ -194602,7 +194753,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "collapsedSize?: string | number;",
-          "line": 87,
+          "line": 114,
           "kind": "property",
           "type": "string | number"
         },
@@ -194613,7 +194764,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "component?: React.ComponentType<any>;",
-          "line": 88,
+          "line": 115,
           "kind": "property",
           "type": "React.ComponentType<any>"
         },
@@ -194624,7 +194775,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "as?: React.ComponentType<any> | undefined;",
-          "line": 89,
+          "line": 116,
           "kind": "property",
           "type": "React.ComponentType<any> | undefined"
         },
@@ -194635,7 +194786,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: Partial<CollapseClasses>;",
-          "line": 90,
+          "line": 117,
           "kind": "property",
           "type": "Partial<CollapseClasses>"
         },
@@ -194646,7 +194797,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "className?: string;",
-          "line": 91,
+          "line": 118,
           "kind": "property",
           "type": "string"
         },
@@ -194657,7 +194808,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "id?: string;",
-          "line": 92,
+          "line": 119,
           "kind": "property",
           "type": "string"
         },
@@ -194668,7 +194819,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "orientation?: 'horizontal' | 'vertical';",
-          "line": 93,
+          "line": 120,
           "kind": "property",
           "type": "'horizontal' | 'vertical'"
         },
@@ -194679,7 +194830,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style?: StyleProp<NativeStyle>;",
-          "line": 94,
+          "line": 121,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -194690,7 +194841,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "sx?: SxProps;",
-          "line": 95,
+          "line": 122,
           "kind": "property",
           "type": "SxProps"
         },
@@ -194701,7 +194852,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "timeout?: TransitionProps['timeout'] | 'auto';",
-          "line": 96,
+          "line": 123,
           "kind": "property",
           "type": "TransitionProps['timeout'] | 'auto'"
         }
@@ -194724,7 +194875,7 @@
     {
       "name": "CollapseOwnerState",
       "file": "src/collapse.tsx",
-      "line": 98,
+      "line": 125,
       "kind": "type",
       "members": [
         {
@@ -194734,7 +194885,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "state: TransitionStatus;",
-          "line": 99,
+          "line": 126,
           "kind": "property",
           "type": "TransitionStatus"
         }
@@ -194749,7 +194900,7 @@
     {
       "name": "Geometry",
       "file": "src/collapse.tsx",
-      "line": 101,
+      "line": 128,
       "kind": "type",
       "members": [
         {
@@ -194759,7 +194910,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "width: number;",
-          "line": 101,
+          "line": 128,
           "kind": "property",
           "type": "number"
         },
@@ -194770,7 +194921,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "height: number",
-          "line": 101,
+          "line": 128,
           "kind": "property",
           "type": "number"
         }
@@ -194782,7 +194933,7 @@
     {
       "name": "SurfaceProps",
       "file": "src/collapse.tsx",
-      "line": 205,
+      "line": 393,
       "kind": "type",
       "members": [
         {
@@ -194792,9 +194943,20 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "props: CollapseProps;",
-          "line": 206,
+          "line": 394,
           "kind": "property",
           "type": "CollapseProps"
+        },
+        {
+          "name": "inheritAccordionDirection",
+          "optional": false,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "inheritAccordionDirection: boolean;",
+          "line": 395,
+          "kind": "property",
+          "type": "boolean"
         },
         {
           "name": "status",
@@ -194803,7 +194965,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "status: Exclude<TransitionStatus, 'unmounted'>;",
-          "line": 207,
+          "line": 396,
           "kind": "property",
           "type": "Exclude<TransitionStatus, 'unmounted'>"
         },
@@ -194814,7 +194976,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "phase: number;",
-          "line": 208,
+          "line": 397,
           "kind": "property",
           "type": "number"
         },
@@ -194825,7 +194987,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "identity: symbol;",
-          "line": 209,
+          "line": 398,
           "kind": "property",
           "type": "symbol"
         },
@@ -194836,7 +194998,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ready: boolean;",
-          "line": 210,
+          "line": 399,
           "kind": "property",
           "type": "boolean"
         },
@@ -194847,7 +195009,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "paused: boolean;",
-          "line": 211,
+          "line": 400,
           "kind": "property",
           "type": "boolean"
         },
@@ -194858,7 +195020,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "geometry: Geometry;",
-          "line": 212,
+          "line": 401,
           "kind": "property",
           "type": "Geometry"
         },
@@ -194869,7 +195031,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "timing: NativeOpacityTiming;",
-          "line": 213,
+          "line": 402,
           "kind": "property",
           "type": "NativeOpacityTiming"
         },
@@ -194880,7 +195042,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "resolved: {\n    root: NativeCollapseSlotProps;\n    wrapper: NativeCollapseSlotProps;\n    inner: NativeCollapseSlotProps;\n  };",
-          "line": 214,
+          "line": 403,
           "kind": "property",
           "type": "{\n    root: NativeCollapseSlotProps;\n    wrapper: NativeCollapseSlotProps;\n    inner: NativeCollapseSlotProps;\n  }"
         },
@@ -194891,7 +195053,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "root: NativeCollapseSlotProps;",
-          "line": 215,
+          "line": 404,
           "kind": "property",
           "type": "NativeCollapseSlotProps"
         },
@@ -194902,7 +195064,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "wrapper: NativeCollapseSlotProps;",
-          "line": 216,
+          "line": 405,
           "kind": "property",
           "type": "NativeCollapseSlotProps"
         },
@@ -194913,7 +195075,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "inner: NativeCollapseSlotProps;",
-          "line": 217,
+          "line": 406,
           "kind": "property",
           "type": "NativeCollapseSlotProps"
         },
@@ -194924,7 +195086,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "reduce: boolean;",
-          "line": 219,
+          "line": 408,
           "kind": "property",
           "type": "boolean"
         },
@@ -194935,7 +195097,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "rootRef: React.Ref<ViewInstance>;",
-          "line": 220,
+          "line": 409,
           "kind": "property",
           "type": "React.Ref<ViewInstance>"
         },
@@ -194946,7 +195108,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "wrapperRef: React.RefObject<ViewInstance | null>;",
-          "line": 221,
+          "line": 410,
           "kind": "property",
           "type": "React.RefObject<ViewInstance | null>"
         },
@@ -194957,7 +195119,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "captureWrapper: React.Ref<ViewInstance>;",
-          "line": 222,
+          "line": 411,
           "kind": "property",
           "type": "React.Ref<ViewInstance>"
         },
@@ -194968,7 +195130,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "terminalCurrent?: () => boolean;",
-          "line": 223,
+          "line": 412,
           "kind": "property",
           "type": "() => boolean"
         },
@@ -194979,7 +195141,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "measure: (value: Geometry, identity: symbol) => void;",
-          "line": 224,
+          "line": 413,
           "kind": "property",
           "type": "(value: Geometry, identity: symbol) => void"
         },
@@ -194990,7 +195152,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "resolveCollapsed: (value: string | number, axis: 'width' | 'height') => number;",
-          "line": 225,
+          "line": 414,
           "kind": "property",
           "type": "(value: string | number, axis: 'width' | 'height') => number"
         }
@@ -205148,9 +205310,33 @@
       "package": "@altroo/mui-native"
     },
     {
+      "name": "Direction",
+      "file": "src/nativeControlStyles.ts",
+      "line": 99,
+      "kind": "type",
+      "members": [],
+      "references": [],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
+      "name": "InlineDirections",
+      "file": "src/nativeControlStyles.ts",
+      "line": 100,
+      "kind": "type",
+      "members": [],
+      "references": [
+        "Direction",
+        "NativeStyle",
+        "Readonly"
+      ],
+      "inheritanceResolved": false,
+      "package": "@altroo/mui-native"
+    },
+    {
       "name": "NativeSide",
       "file": "src/nativeInlineBorders.ts",
-      "line": 5,
+      "line": 34,
       "kind": "type",
       "members": [],
       "references": [],
@@ -219259,13 +219445,24 @@
           "type": "boolean | undefined"
         },
         {
+          "name": "alternateParentDirection",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "alternateParentDirection?: 'ltr' | 'rtl' | undefined;",
+          "line": 159,
+          "kind": "property",
+          "type": "'ltr' | 'rtl' | undefined"
+        },
+        {
           "name": "classes",
           "optional": true,
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: readonly string[];",
-          "line": 159,
+          "line": 161,
           "kind": "property",
           "type": "readonly string[]"
         },
@@ -219276,7 +219473,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "lastChild?: boolean | undefined;",
-          "line": 161,
+          "line": 163,
           "kind": "property",
           "type": "boolean | undefined"
         },
@@ -219287,7 +219484,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "firstOfType?: boolean | undefined;",
-          "line": 163,
+          "line": 165,
           "kind": "property",
           "type": "boolean | undefined"
         },
@@ -219298,7 +219495,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "lastOfType?: boolean | undefined;",
-          "line": 164,
+          "line": 166,
           "kind": "property",
           "type": "boolean | undefined"
         },
@@ -219309,7 +219506,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ancestors?: readonly {\n    theme: Theme;\n    name: string;\n    props: Record<string, unknown>;\n    sx?: SxProps;\n    context: Omit<StyleContext, 'ancestors'>;\n    /** @internal Recollect retained CSS without rerunning owning callbacks. */\n    prepared?: import('./nativeStyledMetadata').NativePreparedStyle;\n    /** @internal A composed implementation sheet shares this physical root. */\n    sameRoot?: boolean;\n  }[];",
-          "line": 166,
+          "line": 168,
           "kind": "property",
           "type": "readonly {\n    theme: Theme;\n    name: string;\n    props: Record<string, unknown>;\n    sx?: SxProps;\n    context: Omit<StyleContext, 'ancestors'>;\n    /** @internal Recollect retained CSS without rerunning owning callbacks. */\n    prepared?: import('./nativeStyledMetadata').NativePreparedStyle;\n    /** @internal A composed implementation sheet shares this physical root. */\n    sameRoot?: boolean;\n  }[]"
         },
@@ -219320,7 +219517,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "logicalInsets?: {\n    parentDirection: 'ltr' | 'rtl';\n    direction?: 'ltr' | 'rtl' | 'inherit';\n  };",
-          "line": 177,
+          "line": 179,
           "kind": "property",
           "type": "{\n    parentDirection: 'ltr' | 'rtl';\n    direction?: 'ltr' | 'rtl' | 'inherit';\n  }"
         },
@@ -219331,7 +219528,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "parentDirection: 'ltr' | 'rtl';",
-          "line": 178,
+          "line": 180,
           "kind": "property",
           "type": "'ltr' | 'rtl'"
         },
@@ -219342,7 +219539,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "direction?: 'ltr' | 'rtl' | 'inherit';",
-          "line": 179,
+          "line": 181,
           "kind": "property",
           "type": "'ltr' | 'rtl' | 'inherit'"
         },
@@ -219353,7 +219550,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "mode?: 'sx' | 'css';",
-          "line": 181,
+          "line": 183,
           "kind": "property",
           "type": "'sx' | 'css'"
         }
@@ -219380,7 +219577,7 @@
     {
       "name": "NativeRootStyleResult",
       "file": "src/sx.ts",
-      "line": 1897,
+      "line": 1933,
       "kind": "type",
       "members": [
         {
@@ -219390,7 +219587,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "programme?: StyleProp<NativeStyle>;",
-          "line": 1899,
+          "line": 1935,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -219401,7 +219598,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "computed: NativeStyle;",
-          "line": 1900,
+          "line": 1936,
           "kind": "property",
           "type": "NativeStyle"
         },
@@ -219412,7 +219609,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "authored: StyleProp<NativeStyle>;",
-          "line": 1901,
+          "line": 1937,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -219423,7 +219620,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "prepared: import('./nativeStyledMetadata').NativePreparedStyle;",
-          "line": 1903,
+          "line": 1939,
           "kind": "property",
           "type": "import('./nativeStyledMetadata').NativePreparedStyle"
         }

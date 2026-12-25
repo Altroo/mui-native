@@ -11,6 +11,7 @@ import {
   type ButtonBaseProps,
   type ButtonBaseRootProps,
 } from '@altroo/mui-native';
+import { NativePressable } from '@altroo/mui-native-host';
 import { nativeButtonModality } from '../packages/material/src/nativeButtonModality';
 import reference from './fixtures/mui-button-base-9.5.0.json';
 import { Commands } from '../packages/native-host/src/AltrooMUIInteractiveViewNativeComponent';
@@ -295,6 +296,20 @@ test('focus feedback uses a native outline without changing layout dimensions', 
     outlineColor: createTheme().palette.primary.main,
     borderWidth: 0,
   });
+});
+
+test('direct disabled pressables only remain focusable when explicitly requested', () => {
+  const { rerender } = render(<NativePressable disabled testID="pressable" />);
+  expect(screen.getByTestId('pressable').props.nativeFocusable).toBe(false);
+
+  rerender(<NativePressable disabled focusable testID="pressable" />);
+  expect(screen.getByTestId('pressable').props.nativeFocusable).toBe(true);
+
+  rerender(<NativePressable aria-disabled testID="pressable" />);
+  expect(screen.getByTestId('pressable').props.nativeFocusable).toBe(false);
+
+  rerender(<NativePressable testID="pressable" />);
+  expect(screen.getByTestId('pressable').props.nativeFocusable).toBe(true);
 });
 
 test('disabled focusable controls reserve disabled accessibility over an authored aria alias', () => {

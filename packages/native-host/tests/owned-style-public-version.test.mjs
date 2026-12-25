@@ -22,7 +22,7 @@ vm.runInNewContext(
   transformSync(fontDataSource, { loader: 'ts', format: 'cjs', target: 'esnext' }).code,
   { module: fontData, exports: fontData.exports },
 );
-const profile = (rn = '0.88.1') => ({
+const profile = (rn = '0.88.2') => ({
   rn,
   platform: 'ios',
   styleKeys: vocabulary.sha256,
@@ -37,7 +37,7 @@ function load(source, options = {}) {
           getVersionString() {
             assert.equal(this, api);
             reads++;
-            return Object.hasOwn(options, 'version') ? options.version : '0.88.1';
+            return Object.hasOwn(options, 'version') ? options.version : '0.88.2';
           },
         };
   const Platform = { OS: 'ios' };
@@ -109,15 +109,15 @@ for (const [name, path] of [
     m.encode(profile(), {}, {});
     assert.equal(m.reads(), 1);
   });
-  for (const version of ['0.88.2', '0.88.1-rc.0'])
+  for (const version of ['0.88.1', '0.88.2-rc.0'])
     test(name + ': rejects full-version mismatch ' + version, () => {
       const m = load(source, { version });
       assert.throws(() => m.encode(profile(), {}, {}), /profile mismatch/);
       assert.equal(m.calls.length, 0);
     });
   test(name + ': preserves exact prerelease comparison', () => {
-    const m = load(source, { version: '0.88.1-rc.0' });
-    m.encode(profile('0.88.1-rc.0'), {}, {});
+    const m = load(source, { version: '0.88.2-rc.0' });
+    m.encode(profile('0.88.2-rc.0'), {}, {});
     assert.equal(m.calls.length, 2);
   });
   for (const [kind, api] of [

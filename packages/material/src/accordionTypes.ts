@@ -326,6 +326,7 @@ export interface AccordionSummaryOwnProps extends AccordionSummarySlotsAndSlotPr
   className?: string | undefined;
   focusVisibleClassName?: string | undefined;
   expandIcon?: React.ReactNode;
+  sx?: SxProps | undefined;
   'aria-controls'?: string | undefined;
   theme?: Theme | undefined;
 }

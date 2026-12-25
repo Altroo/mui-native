@@ -12,7 +12,7 @@ Experimental native SVG icons for MUI Native.
 npm install @altroo/mui-native-icons@latest @altroo/mui-native-host@latest
 ```
 
-The matched development baseline is React 19.3 / React Native 0.88.1 (Expo SDK 58). Review the [installation guide](https://github.com/Altroo/mui-native/blob/main/docs/installation.md) before using another runtime. Keep `@altroo/mui-native-host` as a direct application dependency when using Material or X components. Rebuild the native application after installing/updating native code; Expo Go does not contain these hosts.
+The matched development baseline is React 19.3 / React Native 0.88.2 (Expo SDK 58.1.4). Review the [installation guide](https://github.com/Altroo/mui-native/blob/main/docs/installation.md) before using another runtime. Keep `@altroo/mui-native-host` as a direct application dependency when using Material or X components. Rebuild the native application after installing/updating native code; Expo Go does not contain these hosts.
 
 Charts/icons also need `react-native-svg` as a direct app dependency. In the matched Expo app, run `npx expo install react-native-svg`, then rebuild.
 

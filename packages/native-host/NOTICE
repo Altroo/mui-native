@@ -128,7 +128,7 @@ CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE SOFTWARE.
 Native structural observation
 -----------------------------
 
-Internal structural observation uses React Native 0.88.1 Fabric UIManager,
+Internal structural observation uses React Native 0.88.2 Fabric UIManager,
 ShadowNodeFamily and runtime-aware callback interfaces. The family-ancestry
 lookup follows the MIT-licensed React Native mutation observer implementation.
 Copyright (c) Meta Platforms, Inc. and affiliates. The React Native MIT license
@@ -140,13 +140,15 @@ retaining stock prop-derived view and stacking boundaries on creation/cloning. T
 owned JS host also adapts View.js alias normalization and its text-ancestry
 boundary. The same pinned source and MIT notice apply.
 
-The optional React Native 0.88.1 text renderer patch adapts MIT-licensed
-BaseTextShadowNode, TextMeasureCache and the iOS and Android text layout managers.
+The optional React Native 0.88.2 text renderer patch adapts MIT-licensed
+BaseTextShadowNode, TextMeasureCache, the iOS and Android text layout managers,
+and View.js for the Collapse handoff.
 Copyright (c) Meta Platforms, Inc. and affiliates. Upstream source headers and
 the React Native license listed above apply to the adapted portions.
 
-The optional React Native 0.88.1 measurement-cache patch adapts
+The optional React Native 0.88.2 measurement-cache patch adapts
 ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h.
+It also adapts the iOS and Android text layout managers.
 Copyright (c) Meta Platforms, Inc. and affiliates. The React Native MIT
 license above applies. The exact stock and patched source hashes are in
 structural-observation-baseline.json.

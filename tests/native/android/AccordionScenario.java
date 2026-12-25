@@ -35,7 +35,7 @@ public final class AccordionScenario {
   private final Instrumentation driver;
   private Activity activity;
   private UiAutomation automation;
-  private int tagId;
+  private int tagId, nativeIdTag;
   private File directory;
   private final JSONArray stages=new JSONArray(), pictures=new JSONArray(), samples=new JSONArray(), touches=new JSONArray(), diagnostics=new JSONArray();
   private boolean helpInputCaptured;
@@ -52,7 +52,11 @@ public final class AccordionScenario {
       Intent launch=driver.getTargetContext().getPackageManager().getLaunchIntentForPackage("dev.altroo.muinative.catalog");
       require(launch!=null,"Catalog must be installed"); launch.addFlags(Intent.FLAG_ACTIVITY_NEW_TASK|Intent.FLAG_ACTIVITY_CLEAR_TASK);
       activity=driver.startActivitySync(launch);
-      tagId=driver.getTargetContext().getResources().getIdentifier("react_test_id","id","dev.altroo.muinative.catalog");
+      // Resolve merged resource IDs from the target APK. Release builds can
+      // inline library R fields and omit the React Native R class itself.
+      tagId=activity.getResources().getIdentifier("react_test_id","id",activity.getPackageName());
+      nativeIdTag=activity.getResources().getIdentifier("view_tag_native_id","id",activity.getPackageName());
+      require(tagId!=0&&nativeIdTag!=0,"Catalog must include React Native view tag resources");
       await(()->ui(()->find("catalog-tabs") instanceof HorizontalScrollView && ((HorizontalScrollView)view("catalog-tabs")).getChildCount()>0&&((HorizontalScrollView)view("catalog-tabs")).getChildAt(0).getWidth()>0),"Catalog tabs must finish layout");
       tap("catalog-tab-Accordion");
       await(()->expanded("delivery")&&ui(()->find("accordion-note-value")!=null),"Accordion scene must render and measure");
@@ -172,7 +176,7 @@ public final class AccordionScenario {
   }
   /** Warning/error notifications share a native ID; inspect every instance. */
   private void logBoxNotifications(View root, List<View> matches) {
-    if ("logbox_notification".equals(root.getTag(com.facebook.react.R.id.view_tag_native_id))) matches.add(root);
+    if ("logbox_notification".equals(root.getTag(nativeIdTag))) matches.add(root);
     if (root instanceof ViewGroup) for (int index=0; index<((ViewGroup)root).getChildCount(); index++) logBoxNotifications(((ViewGroup)root).getChildAt(index), matches);
   }
   private View blockingLogBox(float x, float y) {

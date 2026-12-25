@@ -25,6 +25,7 @@ const sources = {
 #include <limits>
 namespace facebook::yoga {
 enum class Edge { Bottom, Vertical, All };
+enum class Direction { Inherit, LTR, RTL };
 struct FloatOptional { float number; float unwrap() const {return number;} };
 struct StyleLength {
  float number{};bool defined{};
@@ -38,6 +39,9 @@ struct Style {
  using Length=StyleLength;
  std::array<Length,3> values{};
  bool hidden{};float width{40},height{40};
+ Direction localDirection{Direction::Inherit};
+ Direction direction()const{return localDirection;}
+ void setDirection(Direction value){localDirection=value;}
  Length padding(Edge edge)const{return values[static_cast<int>(edge)];}
  void setPadding(Edge edge,Length value){values[static_cast<int>(edge)]=value;}
 };
@@ -153,6 +157,7 @@ struct ShadowNode {
         children(fragment.children ? fragment.children : source.children),
         family(source.family), traits(source.traits), scrollState(source.scrollState) {}
   virtual ~ShadowNode() = default;
+  void ensureUnsealed() const { if(sealed) throw std::logic_error("mutated sealed node"); }
   const auto &getChildren() const {
     observedChildEntries += children->size();
     return *children;
@@ -240,7 +245,12 @@ traits.set(ShadowNodeTraits::Trait::FormsView);
 return traits;}};
 struct ArbitraryViewKindShadowNode final : ConcreteViewShadowNode<traitName> {using ConcreteViewShadowNode::ConcreteViewShadowNode;};
 inline const char interactiveName[]="AltrooMUIInteractiveView",pickerName[]="AltrooMUINativePicker",editorName[]="AltrooMUITextInput",svgName[]="RNSVGSvgView",svgAndroidName[]="RNSVGSvgViewAndroid",virtualName[]="VirtualView",virtualCopyName[]="VirtualView",modalName[]="ModalHostView",accessoryName[]="InputAccessory",layoutOnlyName[]="LayoutConformance";
-struct InteractiveHost final : ConcreteViewShadowNode<interactiveName>{using ConcreteViewShadowNode::ConcreteViewShadowNode;};
+struct AltrooMUIInteractiveViewProps : ViewProps {std::string muiDirectionOwner; bool muiDirectionFallbackRtl{}; std::optional<float> leftBorder,rightBorder;};
+struct AltrooMUIInteractiveViewShadowNode : ConcreteViewShadowNode<interactiveName,AltrooMUIInteractiveViewProps>{
+ using ConcreteViewShadowNode::ConcreteViewShadowNode;
+};
+class AltrooInteractiveViewShadowNode;
+using InteractiveHost=AltrooInteractiveViewShadowNode;
 struct PickerHost final : ConcreteViewShadowNode<pickerName>{using ConcreteViewShadowNode::ConcreteViewShadowNode;};
 struct EditorHost final : ConcreteViewShadowNode<editorName>{using ConcreteViewShadowNode::ConcreteViewShadowNode;};
 struct SvgHost final : ConcreteViewShadowNode<svgName>{using ConcreteViewShadowNode::ConcreteViewShadowNode;};
@@ -269,7 +279,7 @@ namespace altroo::owned_transport_proof {
 struct PeerClass {std::string cacheKey,css;bool eligible{};};
 struct PeerIdentity {bool expanded{};std::vector<PeerClass> classes;};
 struct PeerObservation {int surface{},subject{},parent{},previous{};bool expanded{};};
-enum class Programme {Numeric,ExplicitPair,PeerOnly};
+enum class Programme {Numeric,ExplicitPair,PeerOnly,InheritedDirection};
 struct Pair {
  std::shared_ptr<const facebook::react::ViewProps> normal,last;
  std::vector<std::shared_ptr<const facebook::react::ViewProps>> cases{std::size_t(8)};
@@ -278,7 +288,7 @@ struct Pair {
  std::uint8_t ordinaryIndex()const{return static_cast<std::uint8_t>(count());}
  const auto& at(std::uint8_t facts)const{return structural()?cases.at(facts):(facts&1?last:normal);}
 };
-struct Prepared {std::shared_ptr<const facebook::react::ViewProps> unselected;Pair candidates;bool parentSelector{};std::string owner;std::shared_ptr<const PeerIdentity> peer;std::optional<PeerObservation> observation;Programme programme{Programme::Numeric};std::shared_ptr<const altroo::text_color::ColorBank> textColors;std::uint16_t textColorBarriers{511};std::shared_ptr<const altroo::text_metrics::Bank> textMetrics;std::shared_ptr<const altroo::text_fonts::Bank> textFonts;std::string textDecoration,textShadow;};
+struct Prepared {std::shared_ptr<const facebook::react::ViewProps> unselected;Pair candidates;bool parentSelector{},directionSource{};std::string owner;std::shared_ptr<const PeerIdentity> peer;std::optional<PeerObservation> observation;Programme programme{Programme::Numeric};std::shared_ptr<const altroo::text_color::ColorBank> textColors;std::uint16_t textColorBarriers{511};std::shared_ptr<const altroo::text_metrics::Bank> textMetrics;std::shared_ptr<const altroo::text_fonts::Bank> textFonts;std::string textDecoration,textShadow;};
 using PreparedData=Prepared;
 struct OwnedProps : facebook::react::ViewProps {
  double normalPaddingBottom{16},lastPaddingBottom{24};bool selectedLast{};std::uint8_t selectedCase{};
@@ -334,6 +344,29 @@ struct ColorMarkerProps : facebook::react::ViewProps {
  void applyDecorationEffect(const folly::dynamic &effect){effectProps=effect;}
 };
 using MarkerProps=ColorMarkerProps;
+#ifdef ANDROID
+struct EffectPayload {
+ std::optional<folly::dynamic> paint;
+ const folly::dynamic *get_ptr(std::string_view) const { return paint ? &*paint : nullptr; }
+ folly::dynamic &operator[](std::string_view) { return paint ? *paint : paint.emplace(); }
+};
+}
+namespace facebook::react {
+struct TextEffectProps : ViewProps {
+ altroo::text_color::EffectPayload effectProps;
+ std::shared_ptr<const altroo::text_color::ColorMarkerProps> marker;
+};
+}
+namespace altroo::text_color {
+inline const facebook::react::TextEffectProps *stockMarker(const facebook::react::ShadowNode &node) {
+ const auto *props=dynamic_cast<const facebook::react::TextEffectProps *>(node.getProps().get());
+ return props && props->marker ? props : nullptr;
+}
+inline std::shared_ptr<const ColorMarkerProps> prepareStockMarker(
+    const facebook::react::ShadowNode &, const facebook::react::TextEffectProps &stock) {
+ return stock.marker;
+}
+#endif
 struct ColorMarkerShadowNode : facebook::react::ConcreteViewShadowNode<facebook::react::AltrooTextColorMarkerName,MarkerProps> {
  using ConcreteViewShadowNode::ConcreteViewShadowNode;
  static facebook::react::ShadowNodeTraits BaseTraits(){return {};}
@@ -362,6 +395,9 @@ struct ColorMarkerShadowNode : facebook::react::ConcreteViewShadowNode<facebook:
 `,
   // language=TEXT
   'adapter/react/renderer/components/view/ViewShadowNode.h': String.raw`#pragma once
+#include "Framework.h"
+`,
+  'adapter/react/renderer/components/AltrooMuiNativeHostSpec/ShadowNodes.h': String.raw`#pragma once
 #include "Framework.h"
 `,
   // C++ is compiled below; this is not a JavaScript code fragment.
@@ -518,6 +554,44 @@ int main(){try{
  check(nested.decisions.back().bottom==77,"a pseudo cannot impersonate its source parent");
  auto unsupported=resolve(root({pseudo(98)}));
  check(unsupported.decisions.front().bottom==77,"root/projection parent retains ordinary pseudo presentation");
+ // Only an admitted physical owner supplies directions to a prepared child.
+ using Direction=facebook::yoga::Direction;
+ const auto directionChild=[](Tag tag){
+  auto child=structuralTarget(tag,2);auto props=std::const_pointer_cast<Owned>(std::static_pointer_cast<const Owned>(child->getProps()));
+  auto prepared=std::const_pointer_cast<altroo::owned_transport_proof::Prepared>(props->prepared);
+  prepared->owner="direction-panel";prepared->programme=altroo::owned_transport_proof::Programme::InheritedDirection;
+  props->selectedCase=2;props->yogaStyle=prepared->unselected->yogaStyle;
+  return child;
+ };
+ const auto directionOwner=[&](Tag tag,std::vector<Node> children){
+  auto owner=panel(tag,std::move(children),"direction-panel");
+  auto prepared=std::const_pointer_cast<altroo::owned_transport_proof::Prepared>(owner->getConcreteProps().prepared);
+  prepared->directionSource=true;
+  for(std::uint8_t index=0;index<8;++index)
+   std::const_pointer_cast<ViewProps>(prepared->candidates.at(index))->yogaStyle.localDirection=index&2?Direction::RTL:Direction::LTR;
+  std::const_pointer_cast<ViewProps>(prepared->unselected)->yogaStyle.localDirection=Direction::LTR;
+  return owner;
+ };
+ const auto chosenDirectionCase=[](const Node &child){return static_cast<const AltrooStructuralViewShadowNode&>(*child).getConcreteProps().selectedCase;};
+ auto direct=directionChild(1101);
+ auto inherited=directionChild(1102);
+ auto explicitProps=std::make_shared<ViewProps>();explicitProps->yogaStyle.localDirection=Direction::LTR;
+ auto explicitView=node<ViewShadowNode>(1103,explicitProps,{inherited});
+ auto inactive=directionChild(1104);
+ auto portalDirection=node<PortalCanvas>(1105,std::make_shared<ViewProps>(),{inactive});
+ auto directionTree=root({directionOwner(1100,{direct,explicitView,portalDirection})});
+ directionTree->sealRecursive();
+ auto rtl=resolve(directionTree);
+ auto activeRoot=rtl.root->getChildren().front();
+ check(chosenDirectionCase(activeRoot->getChildren()[0])==1,"direct child follows selected ancestor RTL");
+ check(chosenDirectionCase(activeRoot->getChildren()[1]->getChildren()[0])==0,"physical LTR override wins for descendants");
+ check(chosenDirectionCase(activeRoot->getChildren()[2]->getChildren()[0])==2,"physical portal boundary preserves ordinary props");
+ check(resolve(rtl.root).root==rtl.root,"stable inherited direction produces no new clones");
+ auto reparented=resolve(root({activeRoot->getChildren()[0]}));
+ check(chosenDirectionCase(reparented.root->getChildren()[0])==2,"detached prepared descendant restores ordinary props");
+ auto sibling=node<ViewShadowNode>(1106,std::make_shared<ViewProps>());
+ auto ltr=resolve(root({sibling,activeRoot}));
+ check(chosenDirectionCase(ltr.root->getChildren()[1]->getChildren()[0])==0,"retained child restores LTR when its owner changes case");
  // Candidate-bound peer matching and explicitly observed fallback are separate.
  const auto peer=[](auto n,std::string key,std::string css,bool expanded,bool eligible){
   auto p=std::const_pointer_cast<altroo::owned_transport_proof::Prepared>(n->getConcreteProps().prepared);
@@ -742,9 +816,9 @@ int preservedSiblingControls(){try{
  }
  auto rootBoundary=node<ViewShadowNode>(8,std::make_shared<ViewProps>());rootBoundary->traits.set(ShadowNodeTraits::Trait::RootNodeKind);
  rejectWithoutClone([&]{resolve(region({a,rootBoundary}));},"RootNodeKind is rejected before a controlled View fast path");
- auto unnamed=node<InteractiveHost>(8,std::make_shared<ViewProps>());std::const_pointer_cast<ShadowNodeFamily>(unnamed->family)->handle=nullptr;
+ auto unnamed=node<InteractiveHost>(8,std::make_shared<AltrooMUIInteractiveViewProps>());std::const_pointer_cast<ShadowNodeFamily>(unnamed->family)->handle=nullptr;
  rejectWithoutClone([&]{resolve(region({a,unnamed}));},"null component name fails closed without constructing string_view");
- auto flattened=node<InteractiveHost>(8,std::make_shared<ViewProps>());flattened->traits.set(ShadowNodeTraits::Trait::Hidden);
+ auto flattened=node<InteractiveHost>(8,std::make_shared<AltrooMUIInteractiveViewProps>());flattened->traits.set(ShadowNodeTraits::Trait::Hidden);
  check(!flattened->getTraits().check(ShadowNodeTraits::Trait::FormsView),"model host has no physical FormsView requirement");
  decision(resolve(region({a,flattened})),0,2,false);
  auto fakeExplicit=node<FakeParagraph>(8,std::make_shared<ViewProps>());decision(resolve(region({a,fakeExplicit})),0,2,false);
@@ -957,8 +1031,8 @@ int preservedMetricControls(){try{
 namespace font=altroo::text_fonts;
 font::State ordinaryFont(){font::State value;value.attributes.fontFamily="System";value.attributes.fontWeight=400;value.attributes.fontStyle=0;value.attributes.fontVariant=0;value.attributes.fontVariationSettings="'wght' 400";value.attributes.alignment=TextAlignment::Left;return value;}
 font::Step selectedFont(){font::Step step;step.owns=font::allFields;step.state=ordinaryFont();step.state.attributes.fontFamily="Times New Roman";step.state.attributes.fontWeight=700;step.state.attributes.fontStyle=1;step.state.attributes.fontVariant=1;step.state.attributes.fontVariationSettings="'wght' 700";step.state.cssAlignment=font::CssAlignment::End;return step;}
-auto fontMarker(Tag tag=6,std::vector<font::Step> steps={},std::string owner="source",std::string key="fonts",std::uint8_t blocked=0,std::uint8_t alignmentDirections=0){
- auto packet=std::make_shared<font::Presentation>();packet->binding={std::move(owner),std::move(key),std::move(steps)};packet->ordinary=ordinaryFont();packet->ordinary.blocked=blocked;packet->alignmentDirections=alignmentDirections;
+auto fontMarker(Tag tag=6,std::vector<font::Step> steps={},std::string owner="source",std::string key="fonts",std::uint8_t blocked=0,std::uint8_t alignmentDirections=0,std::optional<font::DirectionAlignment> direction={}){
+ auto packet=std::make_shared<font::Presentation>();packet->binding={std::move(owner),std::move(key),std::move(steps)};packet->ordinary=ordinaryFont();packet->ordinary.blocked=blocked;packet->alignmentDirections=alignmentDirections;packet->directionalAlignment=std::move(direction);
  auto props=std::make_shared<altroo::text_color::MarkerProps>();props->fonts=packet;return node<ColorMarker>(tag,props);
 }
 auto fontGlyph(std::vector<Node> children){auto props=std::make_shared<ViewProps>();props->textAttributes=ordinaryFont().attributes;props->textAttributes.fontSize=19;props->textAttributes.lineHeight=27;props->textAttributes.letterSpacing=2;props->textAttributes.foregroundColor=0x0000ffu;props->nativeId="font-glyph";return node<ParagraphShadowNode>(4,props,std::move(children));}
@@ -1038,6 +1112,78 @@ int preservedFontAndEarlierControls(){try{
  auto nearest=resolve(root({fontSource({inner}),other}));
  check(static_cast<const ParagraphShadowNode&>(*nearest.root->getChildren()[0]->getChildren()[0]->getChildren()[0]).getConcreteProps().textAttributes.fontFamily=="System","a marker cannot skip the nearest source for a matching outer key");
  rejectWithoutClone([&]{resolve(root({fontSource({fontGlyph({raw(5),fontMarker(6),fontMarker(7)})}),other}));},"duplicate font markers reject before mutation");
+ using Direction=facebook::yoga::Direction;
+ auto inlineFont=[](font::CssAlignment value,std::string owner="source"){
+  return fontGlyph({raw(5),fontMarker(6,{},"","",0,0,font::DirectionAlignment{std::move(owner),value})});
+ };
+ auto mountRtl=[](Node child){
+  auto source=fontSource({std::move(child)});
+  auto data=std::const_pointer_cast<altroo::owned_transport_proof::Prepared>(source->getConcreteProps().prepared);
+  data->directionSource=true;
+  for(unsigned index=0;index<8;++index)
+   std::const_pointer_cast<ViewProps>(data->candidates.at(index))->yogaStyle.setDirection(Direction::RTL);
+  return source;
+ };
+ auto summary=[](Node child,std::string owner="source"){
+  auto props=std::make_shared<AltrooMUIInteractiveViewProps>();
+  props->muiDirectionOwner=std::move(owner);
+  props->yogaStyle.setDirection(Direction::LTR);
+  props->rightBorder=5;
+  auto result=node<InteractiveHost>(21,props,{std::move(child)});
+  if(!props->muiDirectionOwner.empty()){
+   auto opposite=std::make_shared<AltrooMUIInteractiveViewProps>(*props);
+   opposite->yogaStyle.setDirection(Direction::RTL);
+   opposite->leftBorder=4;
+   opposite->rightBorder.reset();
+   opposite->seal();
+   result->retainDirections(props,opposite);
+  }
+  return result;
+ };
+ auto summaryDirection=[](const Node &node){
+  return static_cast<const InteractiveHost&>(*node).getConcreteProps().yogaStyle.direction();
+ };
+ auto align=[](const Node &node){
+  return static_cast<const ParagraphShadowNode&>(*node).getConcreteProps().textAttributes.alignment;
+ };
+ auto generatedProps=std::make_shared<AltrooMUIInteractiveViewProps>();
+ generatedProps->muiDirectionOwner="source";
+ generatedProps->yogaStyle.setDirection(Direction::LTR);
+ auto generatedSummary=node<AltrooMUIInteractiveViewShadowNode>(21,generatedProps,{inlineFont(font::CssAlignment::Left)});
+ auto generatedResult=resolve(root({mountRtl(generatedSummary)})).root->getChildren()[0]->getChildren()[0];
+ check(generatedSummary->getComponentHandle()==InteractiveHost::Handle()&&generatedResult==generatedSummary,
+       "the generated host has the same handle and keeps ordinary layout without prepared storage");
+ auto inputSummary=summary(inlineFont(font::CssAlignment::Left));
+ auto directionCandidate=root({mountRtl(inputSummary)});
+ directionCandidate->sealRecursive();
+ auto directionResult=resolve(directionCandidate);
+ auto rtlSummary=directionResult.root->getChildren()[0]->getChildren()[0];
+ check(summaryDirection(rtlSummary)==Direction::RTL&&align(rtlSummary->getChildren()[0])==TextAlignment::Right,"physical Summary and CSS left share the selected RTL commit");
+ check(summaryDirection(inputSummary)==Direction::LTR&&align(inputSummary->getChildren()[0])==TextAlignment::Left,"accepted Summary and Paragraph props remain ordinary");
+ const auto &rtlBorders=static_cast<const InteractiveHost&>(*rtlSummary).getConcreteProps();
+ check(rtlBorders.leftBorder==4&&!rtlBorders.rightBorder,"the selected direction retains the matching whole View props");
+ check(rtlSummary->getFamilyShared()==inputSummary->getFamilyShared()&&rtlSummary->getChildren()[0]->getFamilyShared()==inputSummary->getChildren()[0]->getFamilyShared(),"Summary and Paragraph keep their original Fabric families");
+ check(resolve(directionResult.root).root==directionResult.root,"selected native direction is idempotent");
+ auto restoredSummary=resolve(root({rtlSummary})).root->getChildren()[0];
+ check(summaryDirection(restoredSummary)==Direction::LTR&&align(restoredSummary->getChildren()[0])==TextAlignment::Left,"detaching restores both ordinary directions");
+ const auto &restoredBorders=static_cast<const InteractiveHost&>(*restoredSummary).getConcreteProps();
+ check(!restoredBorders.leftBorder&&restoredBorders.rightBorder==5,"detaching restores the ordinary edge fields too");
+ auto portal=node<PortalCanvas>(22,std::make_shared<ViewProps>(),{rtlSummary});
+ auto portalResult=resolve(root({mountRtl(portal)})).root->getChildren()[0]->getChildren()[0]->getChildren()[0];
+ check(summaryDirection(portalResult)==Direction::LTR&&align(portalResult->getChildren()[0])==TextAlignment::Left,"a portal blocks both owned directions");
+ auto unrelated=resolve(root({mountRtl(summary(inlineFont(font::CssAlignment::Left,"foreign"),"foreign"))})).root->getChildren()[0]->getChildren()[0];
+ check(summaryDirection(unrelated)==Direction::LTR&&align(unrelated->getChildren()[0])==TextAlignment::Left,"foreign owner cannot claim a physical direction");
+ auto explicitLtr=resolve(root({mountRtl(summary(inlineFont(font::CssAlignment::Left),""))})).root->getChildren()[0]->getChildren()[0];
+ check(summaryDirection(explicitLtr)==Direction::LTR&&align(explicitLtr->getChildren()[0])==TextAlignment::Left,"explicit native Summary LTR still wins");
+ auto authoredParagraph=inlineFont(font::CssAlignment::Left);
+ std::const_pointer_cast<ViewProps>(std::static_pointer_cast<const ViewProps>(authoredParagraph->getProps()))->yogaStyle.setDirection(Direction::LTR);
+ auto paragraphOverride=resolve(root({mountRtl(summary(authoredParagraph))})).root->getChildren()[0]->getChildren()[0];
+ check(summaryDirection(paragraphOverride)==Direction::RTL&&align(paragraphOverride->getChildren()[0])==TextAlignment::Left,"explicit native Paragraph LTR wins at the Text host");
+ auto retainedBankMarker=fontMarker(6,{},"source","fonts",0,1,font::DirectionAlignment{"source",font::CssAlignment::Native});
+ auto bankWithDirection=resolve(root({mountRtl(summary(fontGlyph({raw(5),retainedBankMarker}))),other})).root->getChildren()[0]->getChildren()[0];
+ check(align(bankWithDirection->getChildren()[0])==TextAlignment::Right,"the selected CSS end uses the same actual paragraph direction");
+ auto nativeOnly=resolve(root({mountRtl(summary(inlineFont(font::CssAlignment::Native)))})).root->getChildren()[0]->getChildren()[0];
+ check(align(nativeOnly->getChildren()[0])==TextAlignment::Left,"genuine native alignment stays unchanged under a CSS owner");
  check(rawParses==0,"font evaluation performs no raw conversion");
  std::cout<<"{\"fontAssertions\":"<<assertions-before<<",\"nativeExecution\":false}\n";return 0;
 }catch(const std::exception&e){std::cerr<<"text font finite failure: "<<e.what()<<'\n';return 1;}}
@@ -1174,7 +1320,14 @@ int main(){try{
   auto props=std::make_shared<altroo::text_color::ColorMarkerProps>();
   props->shadow=current;
   if(followsSource)props->prepared=colorMarker(tag)->getConcreteProps().prepared;
+#ifdef ANDROID
+  auto stock=std::make_shared<TextEffectProps>();
+  stock->marker=props;
+  stock->effectProps.paint=props->effectProps;
+  return node<TextEffectShadowNode>(tag,stock);
+#else
   return node<DecorationMarker>(tag,props);
+#endif
  };
  auto inheritedText=node<TextShadowNode>(7,std::make_shared<TextProps>(),{raw(8),currentMarker(9,false)});
  auto effectTextRun=node<TextEffectShadowNode>(10,std::make_shared<ViewProps>(),{inheritedText});
@@ -1183,7 +1336,7 @@ int main(){try{
  auto localColorText=node<TextShadowNode>(12,localProps,{raw(13),currentMarker(14,false)});
  auto detachedText=painted(15,{raw(16),currentMarker(17,false)},std::nullopt);
  auto attachment=node<ViewShadowNode>(18,std::make_shared<ViewProps>(),{detachedText});
- auto currentGlyph=painted(4,{raw(5),currentMarker(6,true),effectTextRun,localColorText,attachment});
+ auto currentGlyph=painted(4,{raw(5),effectTextRun,localColorText,attachment,currentMarker(6,true)});
  auto currentSource=colorSource({currentGlyph});
  auto currentData=std::const_pointer_cast<altroo::owned_transport_proof::Prepared>(
      currentSource->getConcreteProps().prepared);
@@ -1197,13 +1350,13 @@ int main(){try{
        atomicAttrs.textShadowColor==0xff0000u&&atomicAttrs.textShadowOffset==Size{7,5},
        "A currentColor shadow reads the candidate foreground, never the stale ordinary props");
  const auto &children=atomicText.getChildren();
- const auto &inheritedRun=static_cast<const TextShadowNode&>(*children[2]->getChildren()[0]);
+ const auto &inheritedRun=static_cast<const TextShadowNode&>(*children[1]->getChildren()[0]);
  check(!inheritedRun.getConcreteProps().textAttributes.foregroundColor&&
        inheritedRun.getConcreteProps().textAttributes.textShadowColor==0xff0000u,
        "Virtual Text inherits effective Paragraph foreground through the effect");
- check(static_cast<const TextShadowNode&>(*children[3]).getConcreteProps().textAttributes.textShadowColor==0x008000u,
+ check(static_cast<const TextShadowNode&>(*children[2]).getConcreteProps().textAttributes.textShadowColor==0x008000u,
        "An authored virtual Text foreground wins");
- check(static_cast<const ParagraphShadowNode&>(*children[4]->getChildren()[0]).getConcreteProps().textAttributes.textShadowColor==0x333333u,
+ check(static_cast<const ParagraphShadowNode&>(*children[3]->getChildren()[0]).getConcreteProps().textAttributes.textShadowColor==0x333333u,
        "A new paragraph behind a View attachment starts with its own fallback");
  check(resolve(atomic.root).root==atomic.root,"CurrentColor replay is idempotent");
  auto ordinaryCurrent=resolve(root({other,atomic.root->getChildren()[0]}));
@@ -1234,6 +1387,7 @@ for (const [profile, defines] of [
         await mkdir(isolatedProduction);
         for (const header of [
           'PrelayoutResolver.h',
+          'AltrooInteractiveViewShadowNode.h',
           'NativeMetricData.h',
           'NativeFontData.h',
           'NativeTextShadowPaint.h',

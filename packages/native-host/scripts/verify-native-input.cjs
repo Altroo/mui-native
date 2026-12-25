@@ -11,24 +11,33 @@ function sourceDigest(root, relative) {
     .digest('hex');
 }
 function verifyTextRendererSources(root) {
-  let patched = 0;
-  let cachePatched = false;
-  for (const [path, expected] of rendererSources) {
-    const digest = sourceDigest(root, path);
-    if (digest === expected) {
-      patched++;
-      cachePatched ||= path === structural.textMeasureCachePatch.file;
-    } else if (digest !== structural.files[path])
-      throw Error(
-        'Structural observation peer source changed: react-native/' +
-          path +
-          '. Upgrade the reviewed adapter and rebuild; do not bypass this ABI check.',
-      );
-  }
-  if (patched !== 0 && patched !== rendererSources.length && !(patched === 1 && cachePatched))
+  const renderer = structural.textRendererPatch;
+  const measurement = structural.textMeasureCachePatch;
+  const probe = structural.textMeasureCacheProbe;
+  const candidates = [
+    (path) => structural.files[path],
+    (path) => (path === measurement.file ? measurement.sha256 : structural.files[path]),
+    (path) => renderer[path],
+    (path) =>
+      probe[path]?.cacheOnly ??
+      (path === measurement.file ? measurement.sha256 : structural.files[path]),
+    (path) => probe[path]?.full ?? renderer[path],
+  ];
+  const digests = rendererSources.map(([path]) => [path, sourceDigest(root, path)]);
+  if (candidates.some((expected) => digests.every(([path, digest]) => digest === expected(path))))
+    return;
+  const unknown = digests.find(([path, digest]) =>
+    candidates.every((expected) => digest !== expected(path)),
+  );
+  if (unknown)
     throw Error(
-      'React Native has an incomplete text renderer patch. Use the exact full patch, the measurement-cache patch, or stock sources.',
+      'Structural observation peer source changed: react-native/' +
+        unknown[0] +
+        '. Upgrade the reviewed adapter and rebuild; do not bypass this ABI check.',
     );
+  throw Error(
+    'React Native has an incomplete text renderer patch. Use the exact full patch, the measurement-cache patch, or stock sources.',
+  );
 }
 /** Verify actual peer sources, including private helpers, before native compilation. */
 function verifyNativeInput(nativeRoot) {

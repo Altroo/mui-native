@@ -16,8 +16,10 @@ test('native editor provenance locks the peer sources and license', async () => 
   const record = JSON.parse(
     await readFile('upstream/native-text-input.json', { encoding: 'utf8' }),
   );
-  assert.equal(record.package.version, baseline.reactNativeVersion);
+  assert.equal(record.package.name, 'react-native');
   assert.equal(record.package.licenseSha256, baseline.files.LICENSE);
+  // The original MIT sources and the currently reviewed ABI can be from
+  // different releases. Check the exact source bytes independently below.
   // The verifier admits exact variants and checks the renderer sources together.
   verifyNativeInput();
   for (const [file, expected] of Object.entries(baseline.files)) {

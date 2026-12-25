@@ -15,7 +15,7 @@ Source implements both orientations, numeric/phase/auto timeouts, appear/enter/e
 
 ## Layout and slots
 
-The Collapse surface inherits direction from its parent style scope. Without a parent scope, it uses the theme direction. Explicit styles can override this default.
+The Collapse surface inherits direction from its parent style scope. Without a parent scope, it uses the theme direction. Explicit styles can override this default. When Accordion supplies a retained direction on a compatible native host, its Collapse transition follows the actual native parent through the default root or a ref-forwarding root. Preserve `style`, `ref`, and `onLayout` when replacing the animated root. Native inline declarations take precedence over the matching CSS edges on the surface, wrapper and wrapperInner. On a compatible Accordion host, those slots can use the inherited native direction to update their paint before the JavaScript refresh. This includes the built-in Views and replacements that keep the supplied style as a layer when forwarding to Box or Paper. Both components keep their own explicit direction and apply later native overrides. The same rules apply when the forwarded style is the only effective layer. With the current full React Native patch and the matching native peer, a slot can forward the original style directly to React Native View or retain it as a layer in a plain style array. Forward the same ref for an array. Styles after the forwarded layer can override the selector’s generated edges, and a remapped edge still masks any earlier value it replaced. Copied styles and arrays with opaque direction fields use the ordinary native cascade. The View keeps its native ref and children through style changes. With the stock or earlier View implementation, a plain forwarded View inherits Yoga layout direction and repaints mixed borders on the ordinary style update.
 
 While clipped, one absolute wrapper supplies natural content measurements. It returns to normal layout when expanded so content can grow naturally. Initial native appearance waits for layout. Auto duration uses the measured height or width and the theme's `getAutoHeightDuration`. No second offscreen content tree is mounted. Horizontal content needs an intrinsic or explicit width; percentage collapsed sizing requires a measurable containing block.
 
@@ -23,7 +23,7 @@ Use `slots.root`, `slots.wrapper` and `slots.wrapperInner` with corresponding `s
 
 Numeric sizes are native points. Strings use the native length resolver, including px/rem and supported percentages. CSS selectors and DOM component strings require native styles, sx, theme overrides and native ref-forwarding components. Utility names identify slots. Callback nodes cannot mutate `HTMLElement.style`.
 
-In development, a Collapse that finishes closing to `0` or `'0px'` releases focus from a text input inside its native root. Retained input values survive reopening. A nonzero collapsed size keeps its normal focus behavior.
+A Collapse that finishes closing to `0` or `'0px'` releases focus from an editor inside its native root. Retained editors keep their values when reopened, and an editor outside the collapsed root keeps its current focus. A Release check on the iPhone 18 Pro simulator also verified that an interrupted close keeps focus and a forwarded panel configured to collapse to 44 points still accepts typing in its visible editor. [Accordion focus evidence](accordion.md#expansion-and-events)
 
 ## Motion and validation
 

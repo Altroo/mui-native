@@ -26,7 +26,7 @@ const fixture = {
   cases: inputs.map((input) => ({ input, output: original.border({ border: input, theme: {} }) })),
 };
 const peer = JSON.parse(await readFile('node_modules/react-native/package.json', 'utf8'));
-if (peer.version !== '0.88.1' || peer.license !== 'MIT')
+if (peer.version !== '0.88.2' || peer.license !== 'MIT')
   throw Error('The reviewed native border peer changed.');
 const nativeFiles = ['LICENSE', 'ReactCommon/react/renderer/components/view/conversions.h'];
 const hashes = Object.fromEntries(

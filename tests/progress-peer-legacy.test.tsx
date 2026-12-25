@@ -14,6 +14,8 @@ jest.mock('react-native', () => {
 });
 jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => ({
   supportsInheritedTextColors: () => false,
+  supportsInheritedDirectionCases: () => false,
+  supportsInheritedDirectionDescendants: () => false,
   supportsPeerStyleIdentity: () => false,
   supportsStructuralCases: () => true,
   supportsParentStructuralCases: () => false,
@@ -23,7 +25,7 @@ jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => ({
   }),
   requireOwnedStyleProfile: () => ({
     schema: 1,
-    rn: '0.88.1',
+    rn: '0.88.2',
     platform: 'ios',
     styleKeys: require('../packages/native-host/src/ownedStyleVocabulary').ownedStyleVocabulary
       .sha256,

@@ -3,6 +3,9 @@
 // This is a public-prop convention, not authentication. No RTTI or registry is used.
 #pragma once
 #include "StructuralComponentName.h"
+#ifdef ANDROID
+#include "AltrooTextColorMarker.h"
+#endif
 #include <react/renderer/core/ShadowNode.h>
 #include <cstddef>
 #include <stdexcept>
@@ -51,7 +54,11 @@ inline ParagraphRole classifyParagraph(const facebook::react::ShadowNode &node,
     const auto &child = children[index];
     // The canonical empty marker is appended, never placed between RawText
     // siblings. It emits neither a fragment nor an inline attachment.
-    if (child && child->getComponentHandle() == facebook::react::ComponentHandle(facebook::react::AltrooTextColorMarkerName)) {
+    if (child && (child->getComponentHandle() == facebook::react::ComponentHandle(facebook::react::AltrooTextColorMarkerName)
+#ifdef ANDROID
+        || altroo::text_color::stockMarker(*child)
+#endif
+        )) {
       if (index + 1 != children.size() || !child->getChildren().empty())
         throw std::invalid_argument("Generated paragraph requires an empty trailing color marker");
       continue;

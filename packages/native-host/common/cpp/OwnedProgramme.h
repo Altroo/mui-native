@@ -16,7 +16,7 @@ namespace altroo::owned_channel {
 inline constexpr std::array<std::string_view, 130> styleKeys{"alignContent","alignItems","alignSelf","aspectRatio","backfaceVisibility","backgroundColor","backgroundImage","backgroundPosition","backgroundRepeat","backgroundSize","borderBlockColor","borderBlockEndColor","borderBlockStartColor","borderBottomColor","borderBottomEndRadius","borderBottomLeftRadius","borderBottomRightRadius","borderBottomStartRadius","borderBottomWidth","borderColor","borderCurve","borderEndColor","borderEndEndRadius","borderEndStartRadius","borderEndWidth","borderLeftColor","borderLeftWidth","borderRadius","borderRightColor","borderRightWidth","borderStartColor","borderStartEndRadius","borderStartStartRadius","borderStartWidth","borderStyle","borderTopColor","borderTopEndRadius","borderTopLeftRadius","borderTopRightRadius","borderTopStartRadius","borderTopWidth","borderWidth","bottom","boxShadow","boxSizing","color","columnGap","cursor","direction","display","elevation","end","experimental_backgroundImage","experimental_backgroundPosition","experimental_backgroundRepeat","experimental_backgroundSize","filter","flex","flexBasis","flexDirection","flexGrow","flexShrink","flexWrap","gap","height","inset","insetBlock","insetBlockEnd","insetBlockStart","insetInline","insetInlineEnd","insetInlineStart","isolation","justifyContent","left","margin","marginBlock","marginBlockEnd","marginBlockStart","marginBottom","marginEnd","marginHorizontal","marginInline","marginInlineEnd","marginInlineStart","marginLeft","marginRight","marginStart","marginTop","marginVertical","maxHeight","maxWidth","minHeight","minWidth","mixBlendMode","opacity","outlineColor","outlineOffset","outlineStyle","outlineWidth","overflow","padding","paddingBlock","paddingBlockEnd","paddingBlockStart","paddingBottom","paddingEnd","paddingHorizontal","paddingInline","paddingInlineEnd","paddingInlineStart","paddingLeft","paddingRight","paddingStart","paddingTop","paddingVertical","pointerEvents","position","right","rowGap","shadowColor","shadowOffset","shadowOpacity","shadowRadius","start","top","transform","transformOrigin","width","zIndex"};
 inline folly::dynamic nativeProfile() {
   using F = facebook::react::ReactNativeFeatureFlags;
-  return folly::dynamic::object("schema", 1.0)("rn", "0.88.1")
+  return folly::dynamic::object("schema", 1.0)("rn", "0.88.2")
 #ifdef ANDROID
     ("platform", "android")
 #else
@@ -95,6 +95,9 @@ inline std::optional<PeerObservation> peerObservation(const folly::dynamic &prog
   const auto &value = programme.at("observation");requirePeerObservation(value);
   return PeerObservation{static_cast<std::int32_t>(value.at("surface").asDouble()), static_cast<std::int32_t>(value.at("subject").asDouble()), static_cast<std::int32_t>(value.at("parent").asDouble()), static_cast<std::int32_t>(value.at("previous").asDouble()), value.at("expanded").asBool()};
 }
+inline bool validOwner(const folly::dynamic &value) {
+  return value.isString() && !value.getString().empty() && value.getString().size() <= 256;
+}
 inline bool fullProgramme(const folly::dynamic &programme) {
   if (programme.isNull()) return false;
   if (!programme.isObject() || !programme.count("schema") ||
@@ -107,6 +110,16 @@ inline bool fullProgramme(const folly::dynamic &programme) {
     if (programme.size() != 3 || !programme.count("peer"))
       throw std::invalid_argument("CSS peer host requires its identity");
     requirePeerStyleIdentity(programme.at("peer"));
+  } else if (schema == 5.0) {
+    const bool peer = programme.count("peer") != 0;
+    if (programme.size() != 4 + std::size_t(peer) || !programme.count("owner") ||
+        !validOwner(programme.at("owner")) || !programme.count("cases"))
+      throw std::invalid_argument("Directional programme requires its source owner");
+    if (peer) requirePeerStyleIdentity(programme.at("peer"));
+    const auto &cases = programme.at("cases");
+    if (!cases.isArray() || cases.size() != 2)
+      throw std::invalid_argument("Directional programme requires two cases");
+    for (const auto &value : cases) requireStyleMap(value);
   } else if (schema == 1.0 && programme.size() == 4 &&
       programme.count("normal") && programme.count("last")) {
     requireStyleMap(programme.at("normal"));
@@ -129,8 +142,11 @@ inline bool fullProgramme(const folly::dynamic &programme) {
       return schema == 2.0 && owner && !parent && key.isString() &&
           !key.getString().empty() && key.getString().size() <= 4096;
     };
+    const bool directionSource = programme.count("directionSource") != 0;
     const bool textBarriers = programme.count("textColorBarriers") != 0;
-    if (programme.size() != 3 + std::size_t(owner) + std::size_t(parent) + std::size_t(peer) + std::size_t(observation) + std::size_t(textColors) + std::size_t(textBarriers) + std::size_t(textMetrics) + std::size_t(textFonts) + std::size_t(textDecoration) + std::size_t(textShadow) ||
+    if (programme.size() != 3 + std::size_t(owner) + std::size_t(parent) + std::size_t(peer) + std::size_t(observation) + std::size_t(textColors) + std::size_t(textBarriers) + std::size_t(textMetrics) + std::size_t(textFonts) + std::size_t(textDecoration) + std::size_t(textShadow) + std::size_t(directionSource) ||
+        (directionSource && (schema != 2.0 || !owner || parent ||
+          !programme.at("directionSource").isBool() || !programme.at("directionSource").asBool())) ||
         (textBarriers && (schema != 2.0 || !owner || parent || !programme.at("textColorBarriers").isNumber() ||
           !std::isfinite(programme.at("textColorBarriers").asDouble()) ||
           std::floor(programme.at("textColorBarriers").asDouble()) != programme.at("textColorBarriers").asDouble() ||
@@ -140,9 +156,7 @@ inline bool fullProgramme(const folly::dynamic &programme) {
         (textFonts && (schema != 2.0 || !owner || parent)) ||
         (textDecoration && !validPaintKey("textDecoration")) ||
         (textShadow && !validPaintKey("textShadow")) ||
-        (owner && (!programme.at("owner").isString() ||
-                   programme.at("owner").getString().empty() ||
-                   programme.at("owner").getString().size() > 256)) ||
+        (owner && !validOwner(programme.at("owner"))) ||
         (parent && (!owner || !programme.at("basis").isString() ||
                     programme.at("basis").getString() != "parent")))
       throw std::invalid_argument("Invalid structural owner projection");

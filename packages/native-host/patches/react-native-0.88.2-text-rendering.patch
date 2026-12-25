@@ -1,17 +1,20 @@
 diff --git a/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp b/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp
 --- a/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp
 +++ b/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp
-@@ -6,6 +6,9 @@
-  */
+@@ -7,6 +7,12 @@
  
  #include "BaseTextShadowNode.h"
-+
-+#include <algorithm>
-+#include <optional>
  
++#include <algorithm>
++#include <cmath>
++#include <cstdint>
++#include <limits>
++#include <optional>
++
  #include <react/renderer/components/text/RawTextProps.h>
  #include <react/renderer/components/text/RawTextShadowNode.h>
-@@ -25,13 +28,47 @@
+ #include <react/renderer/components/text/TextEffectShadowNode.h>
+@@ -25,13 +31,73 @@
    return shadowView;
  }
  
@@ -25,6 +28,7 @@ diff --git a/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp b
      AttributedString& outAttributedString,
      Attachments& outAttachments) {
 +  constexpr auto markerName = "AltrooMUIDistinctDecorationMarkerV1";
++  constexpr auto stockMarkerName = "AltrooMUITextPresentationV1";
 +  constexpr auto effectName = "AltrooMUIDistinctDecorationV1";
 +  const auto& children = parentNode.getChildren();
 +  const auto* marker = children.empty()
@@ -34,18 +38,43 @@ diff --git a/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp b
 +    return effect.name == effectName;
 +  };
 +  std::optional<TextAttributes> decorated;
-+  if (marker && marker->getChildren().empty() &&
-+      marker->getConcreteProps().effectName == markerName) {
-+    const auto& paint = marker->getConcreteProps().effectProps;
-+    const bool setsPaint = paint.isObject();
-+    const bool clearsPaint = paint.isBool() && !paint.getBool();
++  const folly::dynamic* paint = nullptr;
++  if (marker && marker->getChildren().empty()) {
++    const auto& props = marker->getConcreteProps();
++    if (props.effectName == markerName) {
++      paint = &props.effectProps;
++    } else if (props.effectName == stockMarkerName && props.effectProps.isObject()) {
++      const auto* candidate = props.effectProps.get_ptr("paint");
++      const auto validStroke = [](const folly::dynamic* stroke) {
++        if (!stroke || !stroke->isObject() || stroke->size() != 2) return false;
++        const auto* color = stroke->get_ptr("color");
++        const auto* style = stroke->get_ptr("style");
++        if (!color || !color->isNumber() || !style || !style->isString()) return false;
++        const auto value = color->asDouble();
++        const auto& pattern = style->getString();
++        return std::isfinite(value) && value >= 0 &&
++            value <= std::numeric_limits<uint32_t>::max() && std::floor(value) == value &&
++            (pattern == "solid" || pattern == "double" || pattern == "dotted" ||
++             pattern == "dashed" || pattern == "wavy");
++      };
++      if (candidate && ((candidate->isBool() && !candidate->getBool()) ||
++          (candidate->isObject() && candidate->size() == 2 &&
++           validStroke(candidate->get_ptr("underline")) &&
++           validStroke(candidate->get_ptr("line-through"))))) {
++        paint = candidate;
++      }
++    }
++  }
++  if (paint) {
++    const bool setsPaint = paint->isObject();
++    const bool clearsPaint = paint->isBool() && !paint->getBool();
 +    if (setsPaint || clearsPaint) {
 +      const auto& inherited = inheritedTextAttributes.textEffects;
 +      if (setsPaint || std::any_of(inherited.begin(), inherited.end(), isOwnPaint)) {
 +        decorated = inheritedTextAttributes;
 +        auto& effects = decorated->textEffects;
 +        std::erase_if(effects, isOwnPaint);
-+        if (setsPaint) effects.push_back({effectName, paint});
++        if (setsPaint) effects.push_back({effectName, *paint});
 +      }
 +    } else {
 +      marker = nullptr;
@@ -61,7 +90,7 @@ diff --git a/ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp b
      // RawShadowNode
      auto rawTextShadowNode =
          dynamic_cast<const RawTextShadowNode*>(childNode.get());
-@@ -61,8 +98,14 @@
+@@ -61,8 +127,14 @@
      auto textShadowNode = dynamic_cast<const TextShadowNode*>(childNode.get());
      if (textShadowNode != nullptr) {
        auto localTextAttributes = baseTextAttributes;
@@ -186,7 +215,7 @@ diff --git a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/ren
 diff --git a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm b/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm
 --- a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm
 +++ b/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm
-@@ -36,6 +36,12 @@
+@@ -36,6 +36,18 @@
      case EllipsizeMode::Middle:
        return NSLineBreakByTruncatingMiddle;
    }
@@ -196,10 +225,16 @@ diff --git a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/ren
 ++ (NSUInteger)altrooMuiNativeDistinctDecorationVersion
 +{
 +  return 1;
++}
++
++// The native host reads this version from the renderer linked into the app.
+++ (NSUInteger)altrooMuiNativeTextMeasureCacheVersion
++{
++  return 1;
  }
  
  - (TextMeasurement)measureNSAttributedString:(NSAttributedString *)attributedString
-@@ -171,118 +177,121 @@
+@@ -171,118 +183,121 @@
                      if (attrs == nil) {
                        return;
                      }
@@ -613,20 +648,32 @@ diff --git a/ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayout
 diff --git a/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp b/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp
 --- a/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp
 +++ b/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp
-@@ -19,6 +19,13 @@
- #include <react/renderer/telemetry/TransactionTelemetry.h>
+@@ -20,6 +20,25 @@
  #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
  #include <react/renderer/textlayoutmanager/TextLayoutManagerExtended.h>
-+
+ 
 +// Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 +// The Android host can detect a source-built renderer across shared-library boundaries.
 +extern "C" __attribute__((visibility("default"))) int
 +altrooMuiNativeAndroidDistinctDecorationVersion() {
 +  return 1;
 +}
- 
++
++// The stock TextEffect envelope needs corresponding BaseText renderer support.
++extern "C" __attribute__((visibility("default"))) int
++altrooMuiNativeAndroidStockMarkerDecorationVersion() {
++  return 1;
++}
++
++// The native host checks the renderer across Android shared libraries.
++extern "C" __attribute__((visibility("default"))) int
++altrooMuiNativeAndroidTextMeasureCacheVersion() {
++  return 1;
++}
++
  namespace facebook::react {
  
+ static_assert(TextLayoutManagerExtended::supportsLineMeasurement());
 diff --git a/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h b/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
 --- a/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
 +++ b/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h
@@ -673,3 +720,87 @@ diff --git a/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h b/R
        textAttributes.alignment);
    return seed;
  }
+diff --git a/Libraries/Components/View/View.js b/Libraries/Components/View/View.js
+--- a/Libraries/Components/View/View.js
++++ b/Libraries/Components/View/View.js
+@@ -14,9 +14,18 @@
+ import TextAncestorContext from '../../Text/TextAncestorContext';
+ import ViewNativeComponent from './ViewNativeComponent';
+ import * as React from 'react';
+-import {use} from 'react';
++import {use, useRef} from 'react';
+ 
+ export type ViewInstance = HostInstance;
++
++// Exact handed-off objects use the direct path. An opted-in ref can also
++// resolve the same registered layer inside a native style composition.
++const altrooForwardedView = Symbol.for('altroo.mui-native.forwarded-view.v1');
++const altrooViewHosts: WeakMap<Object, React.ComponentType<any>> = new WeakMap();
++const altrooViewComposers: WeakMap<
++  Object,
++  {compose: (mixed, (Object) => boolean) => any, styles: WeakSet<Object>},
++> = new WeakMap();
+ 
+ /**
+  * The most fundamental component for building a UI. `View` is a container that
+@@ -115,8 +124,35 @@
+     };
+   }
+ 
++  // Keep the initially selected native leaf, even when a custom wrapper
++  // withdraws the registered style or replaces it with ordinary declarations.
++  const mountedView = useRef<any>(null);
++  const style = resolvedProps.style;
++  const registered =
++    mountedView.current !== ViewNativeComponent && ref != null && Array.isArray(style)
++      ? altrooViewComposers.get(ref)
++      : undefined;
++  const composition = registered?.compose(style, value => registered.styles.has(value));
++  const inline = composition?.inline ?? style;
++  const forwardedHost =
++    mountedView.current !== ViewNativeComponent &&
++    inline !== null &&
++    typeof inline === 'object'
++      ? altrooViewHosts.get(inline)
++      : undefined;
++  if (mountedView.current == null) {
++    mountedView.current = forwardedHost ?? ViewNativeComponent;
++  }
++  const Host = mountedView.current;
+   const actualView =
+-    ref == null ? (
++    Host !== ViewNativeComponent ? (
++      <Host
++        {...resolvedProps}
++        ref={ref}
++        altrooForwardedStyle={forwardedHost === Host ? inline : undefined}
++        altrooForwardedComposition={forwardedHost === Host ? composition : undefined}
++      />
++    ) : ref == null ? (
+       <ViewNativeComponent {...resolvedProps} />
+     ) : (
+       <ViewNativeComponent {...resolvedProps} ref={ref} />
+@@ -131,5 +167,23 @@
+ }
+ 
+ View.displayName = 'View';
++Object.defineProperty(View, altrooForwardedView, {
++  value: (
++    style: Object,
++    host: React.ComponentType<any>,
++    ref?: React.RefSetter<ViewInstance>,
++    compose?: (mixed, (Object) => boolean) => any,
++  ) => {
++    altrooViewHosts.set(style, host);
++    if (ref != null && compose != null) {
++      const registered = altrooViewComposers.get(ref);
++      if (registered) {
++        registered.styles.add(style);
++      } else {
++        altrooViewComposers.set(ref, {compose, styles: new WeakSet([style])});
++      }
++    }
++  },
++});
+ 
+ export default View;

@@ -64,8 +64,8 @@ inline PreparedViewCandidates prepareStructural(
     const std::shared_ptr<const AltrooMUIStructuralViewProps> &baseline,
     const folly::dynamic &payloads) {
   using CoreDescriptor = altroo::owned_channel::ConversionDescriptor;
-  if (!payloads.isArray() || (payloads.size() != 8 && payloads.size() != 16))
-    throw std::invalid_argument("Owned structural programme requires eight or sixteen cases");
+  if (!payloads.isArray() || (payloads.size() != 2 && payloads.size() != 8 && payloads.size() != 16))
+    throw std::invalid_argument("Invalid prepared view case count");
   PreparedViewCandidates result;
   result.cases.resize(payloads.size());
   for (std::size_t index = 0; index < result.cases.size(); ++index) {

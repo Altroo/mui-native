@@ -1,6 +1,6 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
-// Empty TextEffect-derived nodes carry immutable color provenance. Stock RN
-// recurses them without an attachment; an empty marker emits no text fragment.
+// A virtual TextEffect carries immutable text presentation metadata. Android
+// uses RN's stock node because its renderer and app library can have separate RTTI.
 #pragma once
 #include "NativeTextColors.h"
 #include "NativeTextMetrics.h"
@@ -18,6 +18,7 @@
 #include <memory>
 #include <stdexcept>
 #include <string>
+#include <string_view>
 
 #include "StructuralComponentName.h"
 namespace altroo::text_color {
@@ -99,6 +100,31 @@ class ColorMarkerShadowNode final : public ConcreteShadowNode<
   using ConcreteShadowNode::ConcreteShadowNode;
 };
 using ColorMarkerComponentDescriptor = ConcreteComponentDescriptor<ColorMarkerShadowNode>;
+#ifdef ANDROID
+inline constexpr std::string_view stockMarkerName = "AltrooMUITextPresentationV1";
+inline const TextEffectProps *stockMarker(const ShadowNode &node) {
+  if (node.getComponentHandle() != TextEffectShadowNode::Handle() || !node.getProps()) return nullptr;
+  const auto &props = static_cast<const TextEffectProps &>(*node.getProps());
+  return props.effectName == stockMarkerName ? &props : nullptr;
+}
+inline std::shared_ptr<const ColorMarkerProps> prepareStockMarker(
+    const ShadowNode &node, const TextEffectProps &props) {
+  static const auto parser = [] {
+    RawPropsParser result;
+    result.prepare<ColorMarkerProps>();
+    return result;
+  }();
+  auto context = node.getComponentDescriptor().getContextContainer();
+  if (!context || !props.effectProps.isObject()) throw std::invalid_argument("Invalid native text marker");
+  const auto *paint = props.effectProps.get_ptr("paint");
+  if (!paint || !text_decoration::validEffect(*paint))
+    throw std::invalid_argument("Invalid native text marker paint");
+  auto raw = RawProps(props.effectProps);
+  raw.parse(parser);
+  return std::make_shared<const ColorMarkerProps>(
+      PropsParserContext(node.getSurfaceId(), *context), ColorMarkerProps{}, raw);
+}
+#endif
 } // namespace altroo::text_color
 namespace facebook::react {
 using AltrooTextColorMarkerComponentDescriptor = altroo::text_color::ColorMarkerComponentDescriptor;

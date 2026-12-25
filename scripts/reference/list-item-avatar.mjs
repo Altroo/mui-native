@@ -1,8 +1,7 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import assert from 'node:assert/strict';
 import { readFile, writeFile } from 'node:fs/promises';
-import prettier from 'prettier';
-const { format, resolveConfig } = prettier;
+import { format, resolveConfig } from 'prettier';
 import { loadReference } from './load.mjs';
 const files = [
   'package.json',

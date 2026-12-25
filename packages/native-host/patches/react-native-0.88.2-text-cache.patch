@@ -44,3 +44,36 @@ diff --git a/ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h b/R
        textAttributes.alignment);
    return seed;
  }
+diff --git a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm b/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm
+--- a/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm
++++ b/ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm
+@@ -36,6 +36,12 @@
+     case EllipsizeMode::Middle:
+       return NSLineBreakByTruncatingMiddle;
+   }
++}
++
++// The native host reads this version from the renderer linked into the app.
+++ (NSUInteger)altrooMuiNativeTextMeasureCacheVersion
++{
++  return 1;
+ }
+ 
+ - (TextMeasurement)measureNSAttributedString:(NSAttributedString *)attributedString
+diff --git a/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp b/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp
+--- a/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp
++++ b/ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp
+@@ -19,7 +19,13 @@
+ #include <react/renderer/telemetry/TransactionTelemetry.h>
+ #include <react/renderer/textlayoutmanager/TextLayoutManager.h>
+ #include <react/renderer/textlayoutmanager/TextLayoutManagerExtended.h>
++
++// The native host checks the renderer across Android shared libraries.
++extern "C" __attribute__((visibility("default"))) int
++altrooMuiNativeAndroidTextMeasureCacheVersion() {
++  return 1;
++}
+ 
+ namespace facebook::react {
+ 
+ static_assert(TextLayoutManagerExtended::supportsLineMeasurement());

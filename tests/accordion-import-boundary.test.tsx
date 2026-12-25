@@ -1,5 +1,22 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 // An ordinary Accordion must not initialize optional native compiler internals.
+jest.mock('react-native', () => {
+  const actual = jest.requireActual('react-native');
+  const View = new Proxy(actual.View, {
+    getOwnPropertyDescriptor(target, key) {
+      if (key === Symbol.for('altroo.mui-native.forwarded-view.v1'))
+        throw Error('A JS-only bridge cannot enroll a View without the native peer backend');
+      return Reflect.getOwnPropertyDescriptor(target, key);
+    },
+  });
+  return Object.defineProperties(
+    {},
+    {
+      ...Object.getOwnPropertyDescriptors(actual),
+      View: { value: View, enumerable: true, configurable: true },
+    },
+  );
+});
 jest.mock('../packages/native-host/src/ownedStyleEncoding', () => {
   throw Error('Accordion eagerly loaded the unrelated native style compiler');
 });

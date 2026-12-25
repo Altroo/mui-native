@@ -15,7 +15,7 @@ for (const initiallySupported of [false, true]) {
         reads = 0,
         profiles = 0;
       const loads = [];
-      const profile = Object.freeze({ schema: 1, rn: '0.88.1' });
+      const profile = Object.freeze({ schema: 1, rn: '0.88.2' });
       const module = { exports: {} };
       vm.runInNewContext(code, {
         module,

@@ -40,7 +40,8 @@ class AltrooStructuralObserver final
       private UIManagerMountHook {
 public:
   explicit AltrooStructuralObserver(std::shared_ptr<CallInvoker> jsInvoker,
-                                    bool distinctTextDecoration = linkedRendererSupportsDistinctDecoration());
+                                    bool distinctTextDecoration = linkedRendererSupportsDistinctDecoration(),
+                                    bool textMeasureCache = linkedRendererSupportsTextMeasureCache());
   ~AltrooStructuralObserver() override;
   void connect(jsi::Runtime &runtime, AsyncCallback<> notify);
   double observe(jsi::Runtime &runtime, double tag, std::string lease,
@@ -63,12 +64,18 @@ public:
                                      std::string generation);
   std::string getStructuralStyleRuntimeStatus(jsi::Runtime &runtime);
   std::string getStructuralStyleMetadata(jsi::Runtime &runtime, std::optional<double> version,
-                                         std::optional<bool> currentColorShadow);
+                                         std::optional<bool> currentColorShadow,
+                                         std::optional<bool> directionCases,
+                                         std::optional<bool> directionDescendants,
+                                         std::optional<bool> interactiveDirectionStyles,
+                                         std::optional<bool> synchronizedDirectionCases);
 
 private:
   static bool linkedRendererSupportsDistinctDecoration();
+  static bool linkedRendererSupportsTextMeasureCache();
   // Lazy and separate ownership: disconnect stops observation, not this probe.
   const bool distinctTextDecoration_;
+  const bool textMeasureCache_;
   std::unique_ptr<AltrooPrelayoutProbe> prelayout_;
   AltrooPrelayoutProbe &prelayoutProbe();
   std::unique_ptr<AltrooStructuralStyleRuntime> styleRuntime_;

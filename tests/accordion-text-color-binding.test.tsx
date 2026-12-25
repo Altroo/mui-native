@@ -18,7 +18,7 @@ jest.mock('../packages/native-host/src/AltrooMUITextColorMarkerNativeComponent',
 jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => {
   const profile = {
     schema: 1,
-    rn: '0.88.1',
+    rn: '0.88.2',
     get platform() {
       return require('react-native').Platform.OS;
     },

@@ -23,7 +23,7 @@ export function assertNativeInputBaseline(
 ) {
   const native =
     nativeVersion && `${nativeVersion.major}.${nativeVersion.minor}.${nativeVersion.patch}`;
-  if (jsVersion !== '0.88.1' || native !== '0.88.1' || nativeVersion.prerelease != null) {
+  if (jsVersion !== '0.88.2' || native !== '0.88.2' || nativeVersion.prerelease != null) {
     throw new Error(
       `NativeTextInput requires a reviewed React Native editor adapter. Found JS ${jsVersion}, native ${native || 'unknown'}. Upgrade MUI Native to an adapter for your React Native version and rebuild the app.`,
     );

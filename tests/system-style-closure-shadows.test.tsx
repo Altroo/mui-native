@@ -2,6 +2,7 @@ import originalPaper from './fixtures/mui-paper-9.5.0.json';
 import { Platform, PlatformColor } from 'react-native';
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import {
+  componentRootStyle,
   componentStyle,
   configureDiagnostics,
   createTheme,
@@ -80,6 +81,19 @@ test('semantic native currentColor retains a native color object rather than str
   ).toEqual({
     boxShadow: [{ offsetX: 0, offsetY: 1, blurRadius: 2, spreadDistance: 0, color, inset: false }],
   });
+});
+
+test('prepared root styles preserve a platform foreground for currentColor paint', () => {
+  const color = PlatformColor('labelColor');
+  const { computed } = componentRootStyle(
+    createTheme(),
+    'MuiProbe',
+    {},
+    { color, borderColor: 'currentColor', textShadow: '3px 2px 1px currentColor' },
+    undefined,
+  );
+
+  expect(computed).toMatchObject({ color, borderColor: color, textShadowColor: color });
 });
 
 test('invalid indices and unsupported shadow syntax diagnose without erasing earlier valid styling', () => {

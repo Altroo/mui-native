@@ -140,3 +140,16 @@ A Release run on the iPhone 18 Pro simulator repeated both directions with 100 e
 | Accordion    | Toward start |         2.201, 1.602, 2.136 |      2.136 |
 
 The simulator emitted no hitch samples. The first Accordion case ran alongside local build validation. These duration samples describe the individual gestures. Calibrated frame pacing and performance on physical devices remain open.
+
+### Memory across Accordion cohorts
+
+Four fresh Release processes on the iPhone 18 Pro simulator ran five 100-panel cycles each. Each cycle mounted the panels, expanded them, and unmounted them. The optimized sibling scan ran first and last. Both builds used the same React Native 0.88.2 native executable and verified 100 distinct roots through expansion, 48- and 88-point endpoint heights, and all 100 root detachments per cycle. The teardown medians exclude the first cycle of each process.
+
+| Measurement in MiB             |       Previous scan |      Optimized scan |
+| ------------------------------ | ------------------: | ------------------: |
+| Cumulative Hermes allocation   | 8,590.404–8,590.412 | 8,526.903–8,526.950 |
+| Median allocation per teardown |             156.442 |     152.853–152.854 |
+| Sampled mounted process peak   |     266.674–267.284 |     266.377–266.596 |
+| Final idle process footprint   |     218.049–218.643 |     215.877–221.377 |
+
+The optimized scan saved about 63.5 MiB over five cycles and reduced teardown allocation by 2.3%. Final idle measurements varied across runs. The matched comparison covers process footprint and allocation on this simulator. Physical-device memory performance remains open. [Accordion allocation issue](https://github.com/Altroo/mui-native/issues/170)

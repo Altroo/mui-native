@@ -36,6 +36,9 @@ type DescendantKeyData = Readonly<{
 }>;
 type FocusData = Readonly<{ target: CodegenTypes.Int32; muiFocusSource: string }>;
 export interface NativeProps extends ViewProps {
+  muiDirectionOwner?: string;
+  muiDirectionFallbackRtl?: CodegenTypes.WithDefault<boolean, false>;
+  muiDirectionStyles?: CodegenTypes.UnsafeMixed;
   nativeFocusable?: CodegenTypes.WithDefault<boolean, true>;
   nativeTabIndex?: CodegenTypes.WithDefault<CodegenTypes.Int32, 0>;
   managedKeys?: ReadonlyArray<string>;

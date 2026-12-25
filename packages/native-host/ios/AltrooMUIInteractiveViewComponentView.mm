@@ -1,7 +1,7 @@
 /* Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT */
 #import "AltrooMUIInteractiveViewComponentView.h"
 #import "AltrooPortalLogicalParent.h"
-#import <react/renderer/components/AltrooMuiNativeHostSpec/ComponentDescriptors.h>
+#include "AltrooInteractiveViewDescriptor.h"
 #import <react/renderer/components/AltrooMuiNativeHostSpec/EventEmitters.h>
 #import <react/renderer/components/AltrooMuiNativeHostSpec/Props.h>
 #import <react/renderer/components/AltrooMuiNativeHostSpec/RCTComponentViewHelpers.h>

@@ -204,7 +204,8 @@ const utilitySlots = [
 const require = createRequire(import.meta.url),
   rnRoot = resolve(require.resolve('react-native/package.json'), '..');
 const rn = JSON.parse(await readFile(resolve(rnRoot, 'package.json'), 'utf8'));
-assert.equal(rn.version, '0.88.1');
+assert.equal(rn.version, '0.88.2');
+assert.equal(rn.license, 'MIT');
 const nativeFiles = [
   'types_generated/Libraries/StyleSheet/StyleSheetTypes.d.ts',
   'Libraries/Components/View/ReactNativeStyleAttributes.js',

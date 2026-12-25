@@ -1,5 +1,14 @@
 import React, { forwardRef, useImperativeHandle, useRef, StrictMode } from 'react';
-import { Animated, StyleSheet, View, Text, TextInput, type ViewInstance } from 'react-native';
+import {
+  Animated,
+  I18nManager,
+  Platform,
+  StyleSheet,
+  View,
+  Text,
+  TextInput,
+  type ViewInstance,
+} from 'react-native';
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react-native';
 import {
   Box,
@@ -7,6 +16,7 @@ import {
   collapseClasses,
   getCollapseUtilityClass,
   ThemeProvider,
+  Typography,
   createTheme,
   configureDiagnostics,
   type CollapseProps,
@@ -76,6 +86,233 @@ test('Collapse publishes the pinned utility vocabulary and auto marker', () => {
   expect(Collapse.muiSupportAuto).toBe(reference.muiSupportAuto);
   expect(collapseClasses).toEqual(reference.classes);
   expect(getCollapseUtilityClass('disabled')).toBe(reference.globalDisabled);
+});
+
+test.each(['ltr', 'rtl'] as const)(
+  'native logical borders replace conflicting CSS paint on the animated root in %s',
+  (direction) => {
+    const selected = direction === 'ltr' ? 'Left' : 'Right';
+    const opposite = direction === 'ltr' ? 'Right' : 'Left';
+    const theme = createTheme({ direction });
+    render(
+      <ThemeProvider theme={theme}>
+        <Collapse
+          in
+          orientation="horizontal"
+          sx={{
+            borderLeftWidth: 4,
+            borderLeftColor: 'red',
+            borderRightWidth: 5,
+            borderRightColor: 'blue',
+          }}
+          style={{ borderStartWidth: 6, borderStartColor: 'green', width: 120 }}
+          slotProps={{
+            root: { testID: 'surface', style: { borderStartWidth: 9, borderStartColor: 'purple' } },
+          }}
+        >
+          <View />
+        </Collapse>
+      </ThemeProvider>,
+    );
+    const flat = StyleSheet.flatten(surface().props.style);
+    expect(flat).toMatchObject({
+      borderStartColor: 'purple',
+      borderStartWidth: 9,
+      [`border${opposite}Width`]: direction === 'ltr' ? 5 : 4,
+      width: 'auto',
+    });
+    expect(flat).not.toHaveProperty(`border${selected}Color`);
+    expect(flat).not.toHaveProperty(`border${selected}Width`);
+  },
+);
+
+test.each(['ltr', 'rtl'] as const)(
+  'the named Collapse wrappers keep native border and inset precedence in %s',
+  (direction) => {
+    const selected = direction === 'ltr' ? 'Left' : 'Right';
+    const opposite = direction === 'ltr' ? 'Right' : 'Left';
+    const sx = {
+      borderLeftWidth: 4,
+      borderLeftColor: 'red',
+      borderRightWidth: 5,
+      borderRightColor: 'blue',
+      paddingLeft: '3px',
+      paddingRight: '6px',
+    };
+    const style = [{ borderStartWidth: 9, borderStartColor: 'purple' }, { paddingStart: 8 }];
+    render(
+      <ThemeProvider theme={createTheme({ direction })}>
+        <Collapse
+          in
+          slotProps={{
+            wrapper: { testID: 'wrapper', sx, style },
+            wrapperInner: {
+              testID: 'inner',
+              sx: { ...sx, lineHeight: 1.5 },
+              style: [style, { fontSize: 20 }],
+            },
+          }}
+        >
+          Inherited text
+        </Collapse>
+      </ThemeProvider>,
+    );
+    for (const id of ['wrapper', 'inner']) {
+      const flat = StyleSheet.flatten(screen.getByTestId(id).props.style);
+      expect(flat).toMatchObject({
+        borderStartColor: 'purple',
+        borderStartWidth: 9,
+        paddingStart: 8,
+        [`border${opposite}Width`]: direction === 'ltr' ? 5 : 4,
+        [`padding${opposite}`]: direction === 'ltr' ? 6 : 3,
+      });
+      expect(flat).not.toHaveProperty(`border${selected}Color`);
+      expect(flat).not.toHaveProperty(`border${selected}Width`);
+      expect(flat).not.toHaveProperty(`padding${selected}`);
+    }
+    expect(screen.getByText('Inherited text')).toHaveStyle({ fontSize: 20, lineHeight: 30 });
+  },
+);
+
+describe('stock Android Collapse wrapper direction', () => {
+  beforeEach(() => {
+    jest.replaceProperty(Platform, 'OS', 'android');
+    jest.replaceProperty(I18nManager, 'isRTL', false);
+    jest.replaceProperty(I18nManager, 'doLeftAndRightSwapInRTL', true);
+  });
+
+  const RtlBox = forwardRef<ViewInstance, NativeCollapseSlotProps>(function RtlBox(
+    { ownerState: _owner, component: _component, as: _as, style, ...props },
+    ref,
+  ) {
+    return (
+      <Box
+        {...props}
+        ref={ref}
+        className="receiver"
+        style={[{ borderEndColor: 'orange' }, style]}
+        sx={{ direction: 'rtl', '&.receiver': { backgroundColor: 'red' } }}
+      />
+    );
+  });
+
+  test('projects wrapper edges at the native or forwarding host', () => {
+    const sx = {
+      borderLeftWidth: 4,
+      borderLeftColor: 'red',
+      borderRightWidth: 5,
+      borderRightColor: 'blue',
+      paddingStart: '12px',
+      paddingEnd: '5px',
+      backgroundColor: 'blue',
+    };
+    const style = { borderStartWidth: 9, borderStartColor: 'purple' };
+    const scene = (direction: 'ltr' | 'rtl') => (
+      <ThemeProvider theme={createTheme({ direction })}>
+        <Collapse
+          in
+          slotProps={{
+            wrapper: { sx, style, testID: 'wrapper' },
+            wrapperInner: { sx, style, component: RtlBox, testID: 'inner' },
+          }}
+        >
+          <Text>Retained</Text>
+        </Collapse>
+      </ThemeProvider>
+    );
+    const styles = (id: string) => StyleSheet.flatten(screen.getByTestId(id).props.style);
+    const tree = render(scene('ltr'));
+    expect(styles('wrapper')).toMatchObject({
+      borderStartWidth: 9,
+      borderStartColor: 'purple',
+      borderEndWidth: 5,
+      borderEndColor: 'blue',
+      paddingLeft: 12,
+      paddingRight: 5,
+    });
+    expect(styles('inner')).toMatchObject({
+      direction: 'rtl',
+      borderStartWidth: 9,
+      borderStartColor: 'purple',
+      borderEndWidth: 4,
+      borderEndColor: 'red',
+      paddingLeft: 5,
+      paddingRight: 12,
+      backgroundColor: 'blue',
+    });
+    tree.rerender(scene('rtl'));
+    expect(styles('wrapper')).toMatchObject({
+      borderStartWidth: 9,
+      borderStartColor: 'purple',
+      borderEndWidth: 4,
+      borderEndColor: 'red',
+      paddingLeft: 5,
+      paddingRight: 12,
+    });
+  });
+
+  test('resolves native suffix direction and keeps the suffix physical border override', () => {
+    const Forwarded = forwardRef<ViewInstance, NativeCollapseSlotProps>(function Forwarded(
+      { ownerState: _owner, component: _component, as: _as, style, ...props },
+      ref,
+    ) {
+      return (
+        <Box
+          {...props}
+          ref={ref}
+          style={[style, { direction: 'ltr', borderLeftWidth: 11, borderLeftColor: 'purple' }]}
+        />
+      );
+    });
+    const tree = render(
+      <Collapse
+        in
+        slotProps={{
+          wrapperInner: {
+            component: Forwarded,
+            testID: 'receiver',
+            sx: {
+              borderLeftWidth: 4,
+              borderLeftColor: 'red',
+              borderRightWidth: 5,
+              borderRightColor: 'blue',
+            },
+            style: { direction: 'rtl' },
+          },
+        }}
+      >
+        <Text>Retained</Text>
+      </Collapse>,
+    );
+    const style = StyleSheet.flatten(tree.getByTestId('receiver').props.style);
+    expect(style).toMatchObject({
+      direction: 'ltr',
+      borderLeftWidth: 11,
+      borderStartWidth: 11,
+      borderStartColor: 'purple',
+      borderEndWidth: 5,
+      borderEndColor: 'blue',
+    });
+  });
+
+  test('keeps the resolved relative font inside the original Collapse scope', () => {
+    render(
+      <Box sx={{ fontSize: '10px' }}>
+        <Collapse
+          in
+          slotProps={{
+            wrapperInner: {
+              component: RtlBox,
+              sx: { fontSize: '2em', borderLeftWidth: 4 },
+            },
+          }}
+        >
+          <Typography variant="inherit">Body font</Typography>
+        </Collapse>
+      </Box>,
+    );
+    expect(screen.getByText('Body font')).toHaveStyle({ fontSize: 20 });
+  });
 });
 
 test.each(reference.fixtures)(

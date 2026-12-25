@@ -1,6 +1,6 @@
 {
   "schemaVersion": 1,
-  "reactNativeVersion": "0.88.1",
+  "reactNativeVersion": "0.88.2",
   "role": "Internal Fabric structural-observation prototype ABI",
   "files": {
     "ReactCommon/react/renderer/uimanager/UIManager.h": "a791101424ac7b67235f6ac9d34af1ea0c07afb1fbfd384fe86d28fe36a2ab2e",
@@ -23,10 +23,10 @@
     "ReactCommon/react/renderer/observers/mutation/MutationObserver.cpp": "6de5a5920b58beaf8b15c04d8c6f09dccff3f3d1210d7406295ab915f2f6a0b3",
     "ReactCommon/react/renderer/mounting/ShadowTreeRegistry.cpp": "1807c3f984c308382cd44236ea82a93653e275cbc91125d4613c77488709fdfa",
     "ReactAndroid/src/main/jni/react/fabric/FabricMountingManager.cpp": "38fa551d4fdfe91b1c5e03f483740da7a8e57c4faa6f127bcda687d615f41fb6",
-    "ReactAndroid/src/main/java/com/facebook/react/fabric/mounting/SurfaceMountingManager.kt": "9fe64c96f15ce00489339372b1ad71a9065613997e5efccfec4c9227a0786116",
+    "ReactAndroid/src/main/java/com/facebook/react/fabric/mounting/SurfaceMountingManager.kt": "09582b2337003b81a0466bea48ec1c18402dc8375d2c3c91bbb2ba72de1b1eca",
     "ReactAndroid/src/main/java/com/facebook/react/uimanager/ViewManager.java": "0f5ff6079bdef12b51971f74315e4ead78f9986f65530d5f834931f2ae2ecf51",
     "ReactAndroid/src/main/java/com/facebook/react/views/view/ReactViewManager.kt": "a321720d13d27e2998cfe7309e9903461f67bd7e5424dd4310366ee8e23c005c",
-    "ReactAndroid/src/main/java/com/facebook/react/uimanager/BaseViewManager.java": "d2d80d4a3a3a69dc464d8cfcdfeb21b1bcfc13de6acb12f984c4fa193c5c3b23",
+    "ReactAndroid/src/main/java/com/facebook/react/uimanager/BaseViewManager.java": "51c1fd3d482adef82d015e7969bd5d8f81ddc9609b97b946f2723c9d1c062895",
     "ReactCommon/react/renderer/core/ConcreteState.h": "bb7ebc054cbd9abf753f0068ee0604d7af7930f9038810e88e24510ed1d7da42",
     "ReactCommon/react/renderer/core/State.h": "71dbe18555279de974f2c1152924f989ab4ae0634370e5f778d99f13c498be0f",
     "ReactCommon/react/renderer/core/State.cpp": "62c41f07b41b1a51ec5ae344226922598a02a45da8f6487bfbf3789f18ada0a6",
@@ -105,15 +105,29 @@
     "ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h": "1656f733b47e7866dc79dcd9846fdab3a3fbb7796dd79df18709b114d61ac640"
   },
   "textRendererPatch": {
-    "ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp": "040f3c52f1ebb524203ea9ae5add8503f85832cde0e42e2c0f281e207ae720f4",
+    "ReactCommon/react/renderer/components/text/BaseTextShadowNode.cpp": "ae00b3ec16778bc006c9e4bfe1cda118cf4ad2527dd090bf029ed9cf4d8ac5b5",
     "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTAttributedTextUtils.mm": "5f58cb1170e4033723b423f4b0cda3c895e38414db8788448bfa63cbbafd6700",
     "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm": "db5ebf4d929f59f7750867bf934c94af2329c867f33bfa775e5a926f25ef67e3",
     "ReactAndroid/src/main/java/com/facebook/react/views/text/TextLayoutManager.kt": "97f3e4e36601ec41459b0dc53365479629781cff851ac8d14b449c0e7d69c08e",
     "ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp": "eae81e4a347a626f02511c6e288c9c971f1ae6aa01c07614420e8ac667709138",
     "ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h": "db03ff1e9e2c2e796dcc00ee19ec06459128c258b3c1deb074843b8883534609"
   },
+  "forwardedViewPatch": {
+    "file": "Libraries/Components/View/View.js",
+    "sha256": "33805d8ef36b0fbbb4fe376e1bf7dc17e7d6807e5c850bae9869f71892eefc2f"
+  },
   "textMeasureCachePatch": {
     "file": "ReactCommon/react/renderer/textlayoutmanager/TextMeasureCache.h",
     "sha256": "db03ff1e9e2c2e796dcc00ee19ec06459128c258b3c1deb074843b8883534609"
+  },
+  "textMeasureCacheProbe": {
+    "ReactCommon/react/renderer/textlayoutmanager/platform/ios/react/renderer/textlayoutmanager/RCTTextLayoutManager.mm": {
+      "cacheOnly": "3c5628ba3b4f498ba212c68199b712c1353d4a583382de93b4ae85de0cfcfc48",
+      "full": "17328fe335873fc7ba0301d6c86595853c45ee1acb98e8e7c45ced49a9eeefb3"
+    },
+    "ReactCommon/react/renderer/textlayoutmanager/platform/android/react/renderer/textlayoutmanager/TextLayoutManager.cpp": {
+      "cacheOnly": "175eb1f19bad1e772468f6770336d777b1f0b4868b8dcaf07431b94e05f3d54f",
+      "full": "1cce3cef64ea13bdf01866156303d1ecb899209c88e4bac6138dc062a5398be9"
+    }
   }
 }

@@ -22,7 +22,7 @@ import {
 import { GENERATED_TEXT_ORIGIN_CONTRACT } from '@altroo/mui-native-system/internal/generated-paragraph';
 const profile: OwnedStyleProfile = Object.freeze({
   schema: 1,
-  rn: '0.88.1',
+  rn: '0.88.2',
   platform: 'ios',
   styleKeys: 'a7c54eb9011d822990f62b846cc6f333e1fbce23343e2426611925edcacac578',
   nativeCSSParsing: false,

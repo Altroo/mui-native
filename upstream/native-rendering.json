@@ -77,6 +77,13 @@
       "ReactCommon/react/renderer/core/RawValue.h": "631e3d717a14c61c2faa5817a134ad328e295314442759cba144cf0de8baacd6"
     }
   },
+  "reviewedPeer": {
+    "version": "0.88.2",
+    "changedSourceFiles": {
+      "React/Fabric/Mounting/ComponentViews/View/RCTViewComponentView.mm": "17146a1250ef62ecb543d615abc8dba23aa88d9b943fa5e40d7725156fd2fe81",
+      "ReactAndroid/src/main/java/com/facebook/react/fabric/mounting/SurfaceMountingManager.kt": "09582b2337003b81a0466bea48ec1c18402dc8375d2c3c91bbb2ba72de1b1eca"
+    }
+  },
   "localFiles": [
     "packages/native-host/android/src/main/java/com/altroo/muinativehost/AltrooMUIPortalHost.kt",
     "packages/native-host/android/src/main/java/com/altroo/muinativehost/PortalLogicalParent.kt",

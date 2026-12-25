@@ -1,7 +1,10 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import React, { forwardRef, useRef, useState, useCallback, useMemo, useContext } from 'react';
 import { usePressability, type PressableProps, type ViewInstance } from 'react-native';
-import { NativePressablePresentationContext } from './pressablePresentation';
+import {
+  NativePressablePresentationContext,
+  nativePressableDirection,
+} from './pressablePresentation';
 import { InteractiveView, setInteractiveHotspot, setInteractivePressed } from './interactiveView';
 export const NativePressable: React.ForwardRefExoticComponent<
   PressableProps & React.RefAttributes<ViewInstance>
@@ -129,6 +132,7 @@ export const NativePressable: React.ForwardRefExoticComponent<
   // The optional boundary receives owned values and the actual host ref, so a
   // transparent custom root keeps native state and animation in the same place.
   const resolvedStyle = typeof style === 'function' ? style(state) : style;
+  const direction = nativePressableDirection(resolvedStyle);
   const content = typeof children === 'function' ? children(state) : children;
   const render = (nativeStyle: typeof resolvedStyle) => (
     <InteractiveView
@@ -140,8 +144,18 @@ export const NativePressable: React.ForwardRefExoticComponent<
       accessibilityState={
         disabled == null ? props.accessibilityState : { ...props.accessibilityState, disabled }
       }
-      focusable={props.focusable !== false}
+      focusable={
+        props.focusable ??
+        (disabled ?? props['aria-disabled'] ?? props.accessibilityState?.disabled) !== true
+      }
       hitSlop={hitSlop}
+      {...(direction
+        ? {
+            muiDirectionOwner: direction.owner,
+            muiDirectionFallbackRtl: direction.ordinary === 'rtl',
+            ...(direction.styles ? { muiDirectionStyles: direction.styles } : {}),
+          }
+        : {})}
       rippleEnabled={android_ripple != null}
       rippleColor={android_ripple?.color}
       rippleRadius={android_ripple?.radius}

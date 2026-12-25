@@ -1,7 +1,7 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 // Binary readiness is immutable. The marker is an empty child of actual Text;
 // no wrapper, host replacement, nativeID change or late runtime discovery.
-import { useRef } from 'react';
+import { createContext, useContext, useRef, type ComponentType } from 'react';
 import { processColor, type ColorValue, type TextStyle } from 'react-native';
 import {
   nativeFontKeys,
@@ -13,6 +13,7 @@ import {
 } from './nativeTextFontData';
 import type { NativeMetricPresentation } from './nativeTextMetricData';
 import {
+  supportsAndroidStockTextMarker,
   supportsInheritedTextColors,
   supportsInheritedTextMetrics,
   supportsInheritedTextFonts,
@@ -32,20 +33,33 @@ import {
   encodeShadowForegroundFallback,
   type NativeShadowBinding,
 } from './nativeTextShadowData';
+type TextEffectProps = { effectName: string; effectProps: Record<string, unknown> };
 function capture() {
   if (!supportsInheritedTextColors() || !ownedStructuralCases) return;
   const Native = (
     require('./AltrooMUITextColorMarkerNativeComponent') as typeof import('./AltrooMUITextColorMarkerNativeComponent')
   ).default;
+  // React Native's own virtual node shares the Android renderer's type identity.
+  // Earlier binaries still use the marker transport they understand.
+  const AndroidTextEffect =
+    typeof supportsAndroidStockTextMarker === 'function' && supportsAndroidStockTextMarker()
+      ? (
+          require('react-native/Libraries/Text/TextEffectNativeComponent') as {
+            default: ComponentType<TextEffectProps>;
+          }
+        ).default
+      : undefined;
   const { encodeStylePair, encodeStructuralCases, encodeNativeFontValues } =
     require('./ownedStyleEncoding') as typeof import('./ownedStyleEncoding');
   return Object.freeze({
     Native,
+    AndroidTextEffect,
     encodeStylePair,
     encodeStructuralCases,
     encodeNativeFontValues,
     profile: requireOwnedStyleProfile(),
     activation: ownedStructuralCases.activation,
+    directionDescendants: ownedStructuralCases.directionDescendants,
   });
 }
 const runtime = capture();
@@ -200,6 +214,10 @@ export function encodeNativeFontBank(value: NativeFontBank) {
     parent: value.parent ? encodeFontBinding(value.parent) : null,
   };
 }
+// React scopes the binding to first-party Text. The commit resolver also
+// requires this owner to be the nearest physical direction source.
+export const NativeDirectionOwnerContext = createContext<string | null>(null);
+
 export function NativeTextColorMarker({
   binding,
   color,
@@ -228,12 +246,24 @@ export function NativeTextColorMarker({
   // A retained Text can leave its last source root while keeping COW props.
   // Keep its reset lease through unmount, including a later inactive binding.
   const hasOwnedColor = useRef(false);
+  const directionOwner = useContext(NativeDirectionOwnerContext);
+  const directionalAlignment =
+    runtime?.directionDescendants && directionOwner && fonts?.alignmentDirections !== undefined
+      ? { owner: directionOwner, alignment: fonts.directionalAlignment ?? null }
+      : undefined;
   const hadDecorationBinding = useRef(false);
   const hadShadowBinding = useRef(false);
   const tracksForeground = supportsNativeCurrentColorShadow && shadowUsesForeground;
   if (shadowBinding || tracksForeground) hadShadowBinding.current = true;
   if (decorationBinding) hadDecorationBinding.current = true;
-  if (binding || metrics?.binding || fonts?.binding || decorationBinding || shadowBinding)
+  if (
+    binding ||
+    metrics?.binding ||
+    fonts?.binding ||
+    directionalAlignment ||
+    decorationBinding ||
+    shadowBinding
+  )
     hasOwnedColor.current = true;
   usePrelayoutActivation(hasOwnedColor.current ? runtime?.activation : undefined);
   if (!runtime) return null;
@@ -275,81 +305,91 @@ export function NativeTextColorMarker({
             : currentColorShadowPaint(paint, shadowFallback);
         })
       : shadowBinding?.cases;
-  return (
-    <runtime.Native
-      {...(ordinaryShadow
-        ? {
-            shadowProgramme: {
-              schema: usesForeground ? 2 : 1,
-              profile: runtime.profile,
-              owner: shadowBinding?.owner ?? '',
-              key: shadowBinding?.key ?? '',
-              ordinary:
-                ordinaryUsesForeground && shadowFallback !== undefined
-                  ? currentColorShadowPaint(ordinaryShadow, shadowFallback)
-                  : ordinaryShadow,
-              cases: shadowCases ?? [],
-            },
-          }
-        : {})}
-      {...(ordinaryDecoration
-        ? {
-            decorationProgramme: {
-              schema: 2,
-              profile: runtime.profile,
-              owner: decorationBinding?.owner ?? '',
-              key: decorationBinding?.key ?? '',
-              ordinary: ordinaryDecoration,
-              cases: decorationBinding?.cases ?? [],
-            },
-          }
-        : supportsNativeDistinctTextDecoration
-          ? { decorationProgramme: encodeDecoration(decoration) }
-          : {})}
-      {...(supportsNativeTextFonts
-        ? {
-            fontProgramme: fonts
-              ? {
-                  schema: 1,
-                  profile: runtime.profile,
-                  owner: fonts.binding?.owner ?? '',
-                  key: fonts.binding?.key ?? '',
-                  steps: fonts.binding?.steps.map(encodeFontStep) ?? [],
-                  ordinary: encodeFontState(fonts.ordinary),
-                  ...(fonts.alignmentDirections === undefined
-                    ? {}
-                    : { alignmentDirections: fonts.alignmentDirections }),
-                }
-              : null,
-          }
-        : {})}
-      {...(supportsNativeTextMetrics
-        ? {
-            metricProgramme: metrics
-              ? {
-                  schema: 1,
-                  profile: runtime.profile,
-                  owner: metrics.binding?.owner ?? '',
-                  key: metrics.binding?.key ?? '',
-                  steps: metrics.binding?.steps ?? [],
-                  ordinary: metrics.ordinary,
-                  resets: metrics.resets,
-                }
-              : null,
-          }
-        : {})}
-      colorProgramme={
-        ordinary === undefined
-          ? null
-          : {
-              schema: 1,
-              profile: runtime.profile,
-              owner: binding?.owner ?? '',
-              key: binding?.key ?? '',
-              ordinary,
-            }
-      }
-    />
-  );
+  const programmes = {
+    ...(ordinaryShadow
+      ? {
+          shadowProgramme: {
+            schema: usesForeground ? 2 : 1,
+            profile: runtime.profile,
+            owner: shadowBinding?.owner ?? '',
+            key: shadowBinding?.key ?? '',
+            ordinary:
+              ordinaryUsesForeground && shadowFallback !== undefined
+                ? currentColorShadowPaint(ordinaryShadow, shadowFallback)
+                : ordinaryShadow,
+            cases: shadowCases ?? [],
+          },
+        }
+      : {}),
+    ...(ordinaryDecoration
+      ? {
+          decorationProgramme: {
+            schema: 2,
+            profile: runtime.profile,
+            owner: decorationBinding?.owner ?? '',
+            key: decorationBinding?.key ?? '',
+            ordinary: ordinaryDecoration,
+            cases: decorationBinding?.cases ?? [],
+          },
+        }
+      : supportsNativeDistinctTextDecoration
+        ? { decorationProgramme: encodeDecoration(decoration) }
+        : {}),
+    ...(supportsNativeTextFonts
+      ? {
+          fontProgramme: fonts
+            ? {
+                schema: 1,
+                profile: runtime.profile,
+                owner: fonts.binding?.owner ?? '',
+                key: fonts.binding?.key ?? '',
+                steps: fonts.binding?.steps.map(encodeFontStep) ?? [],
+                ordinary: encodeFontState(fonts.ordinary),
+                ...(fonts.alignmentDirections === undefined
+                  ? {}
+                  : { alignmentDirections: fonts.alignmentDirections }),
+                ...(directionalAlignment ? { directionalAlignment } : {}),
+              }
+            : null,
+        }
+      : {}),
+    ...(supportsNativeTextMetrics
+      ? {
+          metricProgramme: metrics
+            ? {
+                schema: 1,
+                profile: runtime.profile,
+                owner: metrics.binding?.owner ?? '',
+                key: metrics.binding?.key ?? '',
+                steps: metrics.binding?.steps ?? [],
+                ordinary: metrics.ordinary,
+                resets: metrics.resets,
+              }
+            : null,
+        }
+      : {}),
+    colorProgramme:
+      ordinary === undefined
+        ? null
+        : {
+            schema: 1,
+            profile: runtime.profile,
+            owner: binding?.owner ?? '',
+            key: binding?.key ?? '',
+            ordinary,
+          },
+  };
+  if (runtime.AndroidTextEffect) {
+    return (
+      <runtime.AndroidTextEffect
+        effectName="AltrooMUITextPresentationV1"
+        effectProps={{
+          ...programmes,
+          paint: supportsNativeDistinctTextDecoration ? encodeDecoration(decoration) : false,
+        }}
+      />
+    );
+  }
+  return <runtime.Native {...programmes} />;
 }
 export type { NativeTextColorBinding, OwnedTextColorBank } from './ownedStyleTypes';

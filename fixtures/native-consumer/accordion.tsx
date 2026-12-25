@@ -14,12 +14,14 @@ import {
   AccordionActions,
   Button,
   type AccordionOwnerState,
+  type AccordionSummaryOwnProps,
   type AccordionSummaryRootSlotProps,
   type AccordionSummaryTypeMap,
   type CollapseProps,
 } from '@mui/material';
 import DeepAccordion, { type AccordionProps } from '@mui/material/Accordion';
 import DeepSummary, {
+  type AccordionSummaryOwnProps as DeepSummaryOwnProps,
   type AccordionSummaryProps,
   type AccordionSummaryTypeMap as DeepSummaryTypeMap,
 } from '@mui/material/AccordionSummary';
@@ -51,6 +53,13 @@ export const customTransition = (
     <DeepDetails>Body</DeepDetails>
   </DeepAccordion>
 );
+// Wrappers often expose just the Summary's own props without ButtonBase.
+const summaryStyle: AccordionSummaryOwnProps = {
+  sx: (theme) => ({ color: theme.palette.text.primary }),
+};
+const deepSummaryStyle: DeepSummaryOwnProps = { sx: { minHeight: 48 } };
+// @ts-expect-error A string is not a System style expression.
+export const invalidSummaryStyle: DeepSummaryOwnProps = { sx: 'red' };
 export const content = (
   <Accordion
     ref={React.createRef<ViewInstance>()}
@@ -59,7 +68,12 @@ export const content = (
       void next;
     }}
   >
-    <AccordionSummary id="settings" aria-controls="settings-body" expandIcon="Expand">
+    <AccordionSummary
+      {...summaryStyle}
+      id="settings"
+      aria-controls="settings-body"
+      expandIcon="Expand"
+    >
       Settings
     </AccordionSummary>
     <AccordionDetails>Native body</AccordionDetails>
@@ -70,7 +84,7 @@ export const content = (
 );
 export const deep = (
   <DeepAccordion defaultExpanded>
-    <DeepSummary>Details</DeepSummary>
+    <DeepSummary {...deepSummaryStyle}>Details</DeepSummary>
     <DeepDetails>Body</DeepDetails>
     <DeepActions>Done</DeepActions>
   </DeepAccordion>

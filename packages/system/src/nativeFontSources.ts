@@ -103,11 +103,22 @@ export function nativeFontPresentation(
   const ordinary = nativeFontStep(style, true);
   const direction = scope?.direction ?? (I18nManager.isRTL ? 'rtl' : 'ltr');
   const paragraph = scope?.paragraphDirection ?? direction;
+  const alignment = scope?.textAlign;
+  // Only existing CSS edges may be remapped. Native alignment and native
+  // resets stay with the ordinary font attributes.
+  const directionalAlignment =
+    (style.textAlign === 'left' || style.textAlign === 'right') &&
+    (alignment === 'left' || alignment === 'right' || alignment === 'start' || alignment === 'end')
+      ? alignment
+      : undefined;
   return Object.freeze({
     binding: nativeFontBinding(scope),
     ordinary: Object.freeze({ values: ordinary.values, blocked: ordinary.blocked }),
     ...(nativeTextTransportKeys.length === 6
-      ? { alignmentDirections: (direction === 'rtl' ? 1 : 0) | (paragraph === 'rtl' ? 2 : 0) }
+      ? {
+          alignmentDirections: (direction === 'rtl' ? 1 : 0) | (paragraph === 'rtl' ? 2 : 0),
+          directionalAlignment,
+        }
       : {}),
   });
 }

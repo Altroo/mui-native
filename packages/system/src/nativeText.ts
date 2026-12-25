@@ -441,8 +441,11 @@ export function normalizeTextStyle(
       if (key === 'textShadowRadius' && (!Number.isFinite(length) || length < 0)) invalid(key);
       else output[key] = length;
     }
-  const nativeDirection = context.nativeStyle?.direction;
-  const ownDirection = nativeDirection ?? input.direction;
+  // An explicitly empty native direction resets to inheritance and wins
+  // over the lower-priority CSS declaration, just as it does for Yoga edges.
+  const ownDirection = Object.hasOwn(context.nativeStyle ?? {}, 'direction')
+    ? context.nativeStyle?.direction
+    : input.direction;
   const direction =
     ownDirection === 'rtl' || ownDirection === 'ltr'
       ? ownDirection

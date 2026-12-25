@@ -150,12 +150,13 @@ inline MountPayloads mountPayloads(const GeneratedShared &baseline, const Pair &
 // BEGIN OWNERSHIP
 // These leaves have the FINAL generated type and cannot be OwnedProps wrappers.
 // The graph is wrapper -> data -> generated leaves, never data -> wrapper.
-enum class Programme { Numeric, ExplicitPair, PeerOnly };
+enum class Programme { Numeric, ExplicitPair, PeerOnly, InheritedDirection };
 struct PreparedData final {
   const GeneratedShared unselected;
   const Pair candidates;
   const Programme programme;
   const bool parentSelector;
+  const bool directionSource;
   const std::string owner;
   const std::shared_ptr<const altroo::owned_channel::PeerStyleIdentity> peer;
   const std::optional<altroo::owned_channel::PeerObservation> observation;
@@ -195,7 +196,10 @@ struct PreparedData final {
                std::shared_ptr<const altroo::text_metrics::Bank> metrics = {},
                std::shared_ptr<const altroo::text_fonts::Bank> fonts = {})
       : unselected(std::move(current)), candidates(std::move(pair)), programme(kind),
-        parentSelector(parent), owner(std::move(identity)),
+        parentSelector(parent),
+        directionSource(unselected && unselected->ownedProgramme.isObject() &&
+            unselected->ownedProgramme.count("directionSource") != 0),
+        owner(std::move(identity)),
         peer(sharedPeer(unselected, previous)),
         observation(unselected ? altroo::owned_channel::peerObservation(unselected->ownedProgramme) : std::nullopt),
         textColors(std::move(colors)),
@@ -251,7 +255,8 @@ class OwnedProps final : public ViewProps {
         normalPaddingBottom(data->unselected->normalPaddingBottom),
         lastPaddingBottom(data->unselected->lastPaddingBottom),
         prepared(std::move(data)),
-        selectedLast(facts != prepared->candidates.ordinaryIndex() && (facts & 1)), selectedCase(facts) {
+        selectedLast(prepared->programme != Programme::InheritedDirection &&
+            facts != prepared->candidates.ordinaryIndex() && (facts & 1)), selectedCase(facts) {
 #ifdef RN_SERIALIZABLE_STATE
     // Physical payload is complete and already has explicit removals. This
     // copy is native data only; candidate switching never parses/merges JS.
@@ -403,6 +408,13 @@ class OwnedDescriptor final : public ConcreteComponentDescriptor<OwnedShadowNode
         // not parse counterfactual styles or select a structural endpoint.
         Pair peer;peer.normal = peer.last = baseline;peer.cases = {baseline};
         return finish(std::move(baseline), std::move(peer), Programme::PeerOnly, current);
+      }
+      if (schema == 5.0) {
+        auto cases = altroo::owned_adapter_proof::prepareStructural(
+            converter_, context, baseline, baseline->ownedProgramme.at("cases"));
+        auto owner = baseline->ownedProgramme.at("owner").getString();
+        return finish(std::move(baseline), std::move(cases), Programme::InheritedDirection,
+                      current, false, std::move(owner));
       }
       if (schema == 2.0 || schema == 3.0) {
         auto cases = altroo::owned_adapter_proof::prepareStructural(

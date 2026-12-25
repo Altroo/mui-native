@@ -42,7 +42,7 @@ const flags = [
   'propsReconciliationAndroid',
 ];
 const hash = 'a7c54eb9011d822990f62b846cc6f333e1fbce23343e2426611925edcacac578';
-const expected = { rn: '0.88.1', platform: 'android', styleKeys: hash };
+const expected = { rn: '0.88.2', platform: 'android', styleKeys: hash };
 const metadata = () => ({
   schema: 1,
   service: 'owned-structural-style',
@@ -313,7 +313,7 @@ function entry(module, platform = 'android') {
   return evaluate(wrapper, {
     'react-native': {
       Platform: { OS: platform },
-      ReactNativeVersion: { getVersionString: () => '0.88.1' },
+      ReactNativeVersion: { getVersionString: () => '0.88.2' },
     },
     './ownedStyleMetadata': evaluate(helper),
     './NativeAltrooStructuralObserver': { default: module },
@@ -345,7 +345,7 @@ test('web wrapper remains importable and does not load native spec', () => {
     mocks = {
       'react-native': {
         Platform: { OS: 'web' },
-        ReactNativeVersion: { getVersionString: () => '0.88.1' },
+        ReactNativeVersion: { getVersionString: () => '0.88.2' },
       },
       './ownedStyleMetadata': evaluate(helper),
     };
@@ -413,7 +413,7 @@ for (const source of ['loader', 'metadata']) {
   }
 }
 
-for (const nativeVersion of ['0.88.1', '0.89.0']) {
+for (const nativeVersion of ['0.88.2', '0.89.0']) {
   test(
     'real wrapper rejects unsupported RN before native access, even if metadata says ' +
       nativeVersion,
@@ -461,23 +461,29 @@ for (const shape of ['base', 'raw', 'origin', 'both']) {
       if (shape === 'raw' || shape === 'both') data.literalRawText = literal();
       if (shape === 'origin' || shape === 'both') data.generatedTextOrigin = origin();
       const boot = fresh()(() => native(data), expected);
-      assert.equal(boot.requireProfile().rn, '0.88.1');
+      assert.equal(boot.requireProfile().rn, '0.88.2');
       assert.equal(Object.hasOwn(boot, 'requireLiteralRawText'), false);
       assert.deepEqual(Object.keys(boot).sort(), [
         'requireGeneratedTextOrigin',
         'requireProfile',
+        'supportsAndroidStockTextMarker',
         'supportsCurrentColorShadow',
         'supportsDistinctTextDecoration',
+        'supportsInheritedDirectionCases',
+        'supportsInheritedDirectionDescendants',
         'supportsInheritedTextAlignment',
         'supportsInheritedTextColors',
         'supportsInheritedTextFonts',
         'supportsInheritedTextMetrics',
+        'supportsInteractiveDirectionStyles',
         'supportsParentStructuralCases',
         'supportsPeerStyleIdentity',
         'supportsStructuralCases',
         'supportsStructuralTextDecoration',
         'supportsStructuralTextShadow',
+        'supportsSynchronizedDirectionCases',
       ]);
+      assert.equal(boot.supportsAndroidStockTextMarker(), false);
       assert.equal(boot.supportsStructuralTextDecoration(), false);
       if (shape === 'origin' || shape === 'both') {
         const contract = boot.requireGeneratedTextOrigin();
@@ -596,7 +602,7 @@ test('global wrapper exposes cached origin without another native read', () => {
   const result = evaluate(wrapper, {
     'react-native': {
       Platform: { OS: 'android' },
-      ReactNativeVersion: { getVersionString: () => '0.88.1' },
+      ReactNativeVersion: { getVersionString: () => '0.88.2' },
     },
     './ownedStyleMetadata': evaluate(helper),
     './NativeAltrooStructuralObserver': { default: mod },
@@ -629,8 +635,8 @@ for (const missing of ['schema', 'nativeIDPrefix']) {
 }
 
 for (const [name, api] of [
-  ['patch mismatch', { getVersionString: () => '0.88.2' }],
-  ['prerelease mismatch', { getVersionString: () => '0.88.1-rc.0' }],
+  ['patch mismatch', { getVersionString: () => '0.88.1' }],
+  ['prerelease mismatch', { getVersionString: () => '0.88.2-rc.0' }],
   ['missing public export', undefined],
   ['missing public method', {}],
   ['invalid version type', { getVersionString: () => 881 }],
@@ -666,7 +672,7 @@ test('public JS version is read once before native loading without a deprecated 
           ReactNativeVersion: {
             getVersionString() {
               trace.push('version');
-              return '0.88.1';
+              return '0.88.2';
             },
           },
         };
@@ -812,7 +818,7 @@ test('CSS peer support is immutable, distinct from v1 and requires parent projec
       assert.equal(boot.supportsPeerStyleIdentity(), wanted);
       data.structuralCases = 'unknown';
       assert.equal(boot.supportsPeerStyleIdentity(), wanted);
-      assert.equal(boot.requireProfile().rn, '0.88.1');
+      assert.equal(boot.requireProfile().rn, '0.88.2');
       assert.equal(calls, 1);
     }
   assert.equal(fresh()(() => null, expected).supportsPeerStyleIdentity(), false);
@@ -822,16 +828,28 @@ test('CSS peer support is immutable, distinct from v1 and requires parent projec
 test('stock Text color capability requires its exact version and parent selectors', () => {
   for (const structural of [undefined, 'first-last-of-type-v1', 'first-last-of-type-v2']) {
     for (const parent of [undefined, 'parent-structural-facts-v1']) {
-      for (const color of [undefined, false, 'stock-text-color-v0', 'stock-text-color-v1']) {
+      for (const color of [
+        undefined,
+        false,
+        'stock-text-color-v0',
+        'stock-text-color-v1',
+        'stock-text-color-v2',
+      ]) {
         const data = metadata();
         if (structural !== undefined) data.structuralCases = structural;
         if (parent !== undefined) data.parentStructuralCases = parent;
         if (color !== undefined) data.inheritedTextColors = color;
         const boot = fresh()(() => native(data), expected);
-        assert.equal(boot.requireProfile().rn, '0.88.1');
+        assert.equal(boot.requireProfile().rn, '0.88.2');
         assert.equal(
           boot.supportsInheritedTextColors(),
-          !!structural && !!parent && color === 'stock-text-color-v1',
+          !!structural &&
+            !!parent &&
+            (color === 'stock-text-color-v1' || color === 'stock-text-color-v2'),
+        );
+        assert.equal(
+          boot.supportsAndroidStockTextMarker(),
+          !!structural && !!parent && color === 'stock-text-color-v2',
         );
       }
     }
@@ -948,5 +966,103 @@ test('structural text paint requires the matching case protocol and a native sel
         assert.equal(boot.supportsCurrentColorShadow(), currentColor);
       }
     }
+  }
+});
+
+test('direction capabilities negotiate independently with older binaries', () => {
+  const version = 'owned-view-direction-v1';
+  function module(
+    thirdArgumentSupported,
+    reply = version,
+    structural = 'first-last-of-type-v2',
+    descendants,
+    alignment = true,
+  ) {
+    return {
+      getStructuralStyleMetadata(
+        wire,
+        currentColorShadow,
+        directionCases,
+        directionDescendants,
+        directionStyles,
+        synchronizedDirection,
+      ) {
+        assert.equal(wire, 2);
+        assert.equal(currentColorShadow, true);
+        assert.equal(directionCases, true);
+        assert.equal(directionDescendants, true);
+        assert.equal(directionStyles, true);
+        assert.equal(synchronizedDirection, true);
+        return JSON.stringify({
+          ...metadata(),
+          structuralCases: structural,
+          parentStructuralCases: 'parent-structural-facts-v1',
+          inheritedTextColors: 'stock-text-color-v1',
+          structuralTextDecoration: 'stock-text-paint-cases-v3',
+          inheritedTextMetrics: alignment
+            ? 'stock-text-metrics-v4-alignment'
+            : 'stock-text-metrics-v3',
+          ...(thirdArgumentSupported && { inheritedDirectionCases: reply }),
+          ...(descendants && { inheritedDirectionDescendants: descendants }),
+        });
+      },
+    };
+  }
+  for (const [provider, supported] of [
+    [module(false), false],
+    [module(true), true],
+    [module(true, 'unknown'), false],
+  ]) {
+    const boot = fresh()(() => provider, expected);
+    assert.equal(boot.supportsInheritedDirectionCases(), supported);
+    assert.equal(boot.supportsInheritedDirectionDescendants(), false);
+    assert.equal(boot.supportsCurrentColorShadow(), true);
+  }
+  const unsupported = fresh()(() => module(true, version, 'unknown'), expected);
+  assert.equal(unsupported.supportsInheritedDirectionCases(), false);
+  const descendants = 'owned-summary-paragraph-direction-v1';
+  for (const [provider, supported] of [
+    [module(true, version, undefined, descendants), true],
+    [module(true, version, undefined, descendants, false), false],
+    [module(false, version, undefined, descendants), false],
+    [module(true, version, undefined, 'unknown'), false],
+  ]) {
+    assert.equal(
+      fresh()(() => provider, expected).supportsInheritedDirectionDescendants(),
+      supported,
+    );
+  }
+});
+
+test('interactive style cases need an independent explicit metadata capability', () => {
+  const data = {
+    ...metadata(),
+    structuralCases: 'first-last-of-type-v2',
+    parentStructuralCases: 'parent-structural-facts-v1',
+    inheritedTextColors: 'stock-text-color-v1',
+    inheritedTextMetrics: 'stock-text-metrics-v4-alignment',
+    inheritedDirectionCases: 'owned-view-direction-v1',
+    inheritedDirectionDescendants: 'owned-summary-paragraph-direction-v1',
+  };
+  const version = 'owned-interactive-direction-styles-v1';
+  const synchronized = 'owned-interactive-direction-styles-v2';
+  for (const [reply, supported, firstFrame] of [
+    [data, false, false],
+    [{ ...data, interactiveDirectionStyles: 'unknown' }, false, false],
+    [{ ...data, interactiveDirectionStyles: version }, true, false],
+    [{ ...data, interactiveDirectionStyles: synchronized }, true, true],
+    [
+      {
+        ...data,
+        interactiveDirectionStyles: synchronized,
+        inheritedDirectionDescendants: 'unknown',
+      },
+      false,
+      false,
+    ],
+  ]) {
+    const boot = fresh()(() => native(reply), expected);
+    assert.equal(boot.supportsInteractiveDirectionStyles(), supported);
+    assert.equal(boot.supportsSynchronizedDirectionCases(), firstFrame);
   }
 });

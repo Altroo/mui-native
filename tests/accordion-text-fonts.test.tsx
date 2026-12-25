@@ -18,7 +18,7 @@ jest.mock('../packages/native-host/src/AltrooMUITextColorMarkerNativeComponent',
 jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => {
   const profile = {
     schema: 1,
-    rn: '0.88.1',
+    rn: '0.88.2',
     platform: 'ios',
     styleKeys: require('../packages/native-host/src/ownedStyleVocabulary').ownedStyleVocabulary
       .sha256,
@@ -44,10 +44,12 @@ jest.mock('../packages/native-host/src/ownedStyleBootstrap', () => {
 jest.mock('../packages/native-host/src/ownedStructuralCases', () => ({
   ownedStructuralCases: {
     parentSelectors: true,
+    directionDescendants: true,
     profile: require('../packages/native-host/src/ownedStyleBootstrap').requireOwnedStyleProfile(),
     activation: { acquire: () => () => {} },
     Native: require('react-native').View,
     encode: require('../packages/native-host/src/ownedStyleEncoding').encodeStructuralCases,
+    inheritedDirection: require('../packages/native-host/src/ownedStyleEncoding').encodeStylePair,
   },
 }));
 import {
@@ -171,6 +173,37 @@ test('logical alignment selects with geometry while genuine native alignment rem
   tree.rerender(renderScene(false));
   expect(selectedState(tree, 'authored', 2).values[5]).toBe('css-end');
 });
+test('a direction source preserves the distinction between CSS edges and native inline alignment', () => {
+  const fixture = (directional: boolean) =>
+    scene(
+      <>
+        <Typography testID="css-edge" variant="inherit" sx={{ textAlign: 'left' }}>
+          CSS left
+        </Typography>
+        <Typography
+          testID="native-edge"
+          variant="inherit"
+          sx={{ textAlign: 'left' }}
+          style={{ textAlign: 'left' }}
+        >
+          Native left
+        </Typography>
+      </>,
+      directional ? { '&:first-of-type': { direction: 'rtl', minHeight: 80 } } : {},
+    );
+  const tree = render(fixture(true));
+  const owner = tree.getByTestId('panel').props.ownedProgramme.owner;
+  const packet = (id: string) =>
+    tree.getByTestId(id).findByType('ColorMarker' as never).props.fontProgramme;
+  expect(packet('css-edge').directionalAlignment).toEqual({ owner, alignment: 'left' });
+  expect(packet('native-edge').directionalAlignment).toEqual({ owner, alignment: null });
+  expect(packet('native-edge').ordinary.values[5]).toBe('left');
+
+  tree.rerender(fixture(false));
+  expect(packet('css-edge').directionalAlignment).toBeUndefined();
+  expect(packet('native-edge').directionalAlignment).toBeUndefined();
+});
+
 test('an inner Accordion keeps the inherited alignment recipe from its exact source', () => {
   const tree = render(
     <ThemeProvider theme={theme}>

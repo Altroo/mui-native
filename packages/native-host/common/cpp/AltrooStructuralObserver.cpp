@@ -17,7 +17,8 @@
 #include <unordered_map>
 
 #if defined(__ANDROID__)
-extern "C" int altrooMuiNativeAndroidDistinctDecorationVersion() __attribute__((weak));
+extern "C" int altrooMuiNativeAndroidStockMarkerDecorationVersion() __attribute__((weak));
+extern "C" int altrooMuiNativeAndroidTextMeasureCacheVersion() __attribute__((weak));
 #endif
 
 namespace facebook::react {
@@ -100,17 +101,27 @@ struct AltrooStructuralObserver::Shared {
 
 bool AltrooStructuralObserver::linkedRendererSupportsDistinctDecoration() {
 #if defined(__ANDROID__)
-  return altrooMuiNativeAndroidDistinctDecorationVersion != nullptr &&
-         altrooMuiNativeAndroidDistinctDecorationVersion() == 1;
+  return altrooMuiNativeAndroidStockMarkerDecorationVersion != nullptr &&
+         altrooMuiNativeAndroidStockMarkerDecorationVersion() == 1;
+#else
+  return false;
+#endif
+}
+
+bool AltrooStructuralObserver::linkedRendererSupportsTextMeasureCache() {
+#if defined(__ANDROID__)
+  return altrooMuiNativeAndroidTextMeasureCacheVersion != nullptr &&
+      altrooMuiNativeAndroidTextMeasureCacheVersion() == 1;
 #else
   return false;
 #endif
 }
 
 AltrooStructuralObserver::AltrooStructuralObserver(
-    std::shared_ptr<CallInvoker> jsInvoker, bool distinctTextDecoration)
+    std::shared_ptr<CallInvoker> jsInvoker, bool distinctTextDecoration, bool textMeasureCache)
     : NativeAltrooStructuralObserverCxxSpec(std::move(jsInvoker)),
       distinctTextDecoration_(distinctTextDecoration),
+      textMeasureCache_(textMeasureCache),
       shared_(std::make_shared<Shared>()) {}
 
 AltrooStructuralObserver::~AltrooStructuralObserver() { stop(); }
@@ -172,9 +183,16 @@ AltrooStructuralObserver::getStructuralStyleRuntimeStatus(jsi::Runtime &) {
 
 std::string
 AltrooStructuralObserver::getStructuralStyleMetadata(jsi::Runtime &, std::optional<double> version,
-                                                     std::optional<bool> currentColorShadow) {
+                                                     std::optional<bool> currentColorShadow,
+                                                     std::optional<bool> directionCases,
+                                                     std::optional<bool> directionDescendants,
+                                                     std::optional<bool> interactiveDirectionStyles,
+                                                     std::optional<bool> synchronizedDirectionCases) {
   return altroo::owned_channel::structuralStyleMetadata(
-      distinctTextDecoration_, version == 2, currentColorShadow.value_or(false));
+      distinctTextDecoration_, version == 2, currentColorShadow.value_or(false),
+      directionCases.value_or(false), directionDescendants.value_or(false),
+      interactiveDirectionStyles.value_or(false),
+      synchronizedDirectionCases.value_or(false) && textMeasureCache_);
 }
 
 void AltrooStructuralObserver::connect(jsi::Runtime &runtime,

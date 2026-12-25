@@ -118,7 +118,7 @@ test('owned View resets text ancestry without replacing its native ref or metada
     schema: 1 as const,
     profile: {
       schema: 1 as const,
-      rn: '0.88.1',
+      rn: '0.88.2',
       platform: 'ios' as const,
       styleKeys: 'a7c54eb9011d822990f62b846cc6f333e1fbce23343e2426611925edcacac578',
       nativeCSSParsing: false,

@@ -2,8 +2,7 @@
 import { readFile, writeFile } from 'node:fs/promises';
 import { createRequire } from 'node:module';
 import { resolve } from 'node:path';
-import prettier from 'prettier';
-const { format } = prettier;
+import { format } from 'prettier';
 import { loadReference } from './load.mjs';
 import observeColorContract from './color-contract-cases.cjs';
 

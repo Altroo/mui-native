@@ -121,6 +121,61 @@ test.each([GENERATED_TEXT_ORIGIN_CONTRACT.nativeIDPrefix, accordionBeforeOrigin]
     ).toMatchObject({ previousExpanded: true });
   },
 );
+test('a fresh collection preserves native order and reads markers before type bounds', () => {
+  const m = model(['a', 'leading', 'text', 'b', 'trailing']);
+  const { nodes, parent } = m;
+  const a = nodes.get('a')!,
+    b = nodes.get('b')!,
+    text = nodes.get('text')!,
+    leading = nodes.get('leading')!,
+    trailing = nodes.get('trailing')!;
+  const markers = new Map([
+    [leading, accordionBeforeOrigin + 'leading'],
+    [trailing, GENERATED_TEXT_ORIGIN_CONTRACT.nativeIDPrefix + 'trailing'],
+  ]);
+  const reads: string[] = [];
+  for (const [name, element] of nodes) {
+    const tag = element.tagName;
+    Object.defineProperties(element, {
+      id: {
+        get() {
+          reads.push(name + ' id');
+          return markers.get(element);
+        },
+      },
+      tagName: {
+        get() {
+          reads.push(name + ' type');
+          return element === b ? 'AltrooMUIStructuralView' : tag;
+        },
+      },
+    });
+  }
+  Object.defineProperty(parent.children, Symbol.iterator, {
+    value: function* () {
+      yield leading;
+      yield text;
+      yield a;
+      yield b;
+      yield trailing;
+    },
+  });
+  expect(accordionStructureAt(b, (element) => element === a)).toMatchObject({
+    facts: { firstOfType: false, lastOfType: true, lastChild: true },
+    previousExpanded: true,
+    peerObservation: { previous: a.tag },
+  });
+  expect(reads).toEqual([
+    'leading id',
+    'text id',
+    'a id',
+    'b id',
+    'trailing id',
+    'text type',
+    'a type',
+    'b type',
+  ]);
+});
 test('peer observations bind the surface, subject, parent and logical predecessor', () => {
   const m = model(['a', 'text', 'b']);
   const a = m.nodes.get('a')!,

@@ -38,8 +38,10 @@ import {
 import { NativeRootTextBoundary } from './nativeRootTextBoundary';
 import {
   AccordionStructuralView,
+  AccordionDirectionOwnerContext,
   AccordionRootTextScope,
   createAccordionStructuralPreparation,
+  prepareAccordionInheritedDirection,
   useAccordionStructuralRoot,
 } from './accordionStructuralRoot';
 import { paperConstructorCss, paperOverrideCss } from './nativeAccordionCss';
@@ -91,6 +93,7 @@ export const Paper: NativePaperComponent = forwardRef<ViewInstance, NativePaperR
     const structuralFacts = useNativeStructuralFacts(root);
     const rootMotion = useAccordionRootMotion();
     const structuralRoot = useAccordionStructuralRoot(inProps.className);
+    const directionOwner = useContext(AccordionDirectionOwnerContext);
     const { props, style: preparedStyle } = useNativeRootProps({
       props: inProps,
       name: 'MuiPaper',
@@ -118,6 +121,9 @@ export const Paper: NativePaperComponent = forwardRef<ViewInstance, NativePaperR
         'Use a custom native component for Paper roots other than the div alias.',
       );
     const Root = typeof component === 'string' ? View : component;
+    const inheritedDirection =
+      directionOwner && Root === View && !structuralRoot ? directionOwner : undefined;
+    const textContext = nativeTextStyleContext(parent, style, theme);
     const ownerState = { ...props, component, elevation, square, variant };
     const slots = [
       'root',
@@ -204,7 +210,7 @@ export const Paper: NativePaperComponent = forwardRef<ViewInstance, NativePaperR
         baseProgramme: paperConstructorCss(theme, ownerState),
         overrideProgramme: paperOverrideCss,
         width,
-        ...nativeTextStyleContext(parent, style, theme),
+        ...textContext,
         classes: tokens,
         ...structuralFacts,
         rootProps,
@@ -237,7 +243,7 @@ export const Paper: NativePaperComponent = forwardRef<ViewInstance, NativePaperR
               width,
               classes: tokens,
               ...structuralFacts,
-              ...nativeTextStyleContext(parent, style, theme),
+              ...textContext,
               protectPhysicalGeometry: true,
             },
           })
@@ -248,13 +254,21 @@ export const Paper: NativePaperComponent = forwardRef<ViewInstance, NativePaperR
           const structuralCases = structuralPreparation
             ? refreshNativeRootPreparation(structuralPreparation)
             : undefined;
+          const ordinaryStyle = refreshNativeStyle(finalStyle);
+          const directional = prepareAccordionInheritedDirection(
+            inheritedDirection,
+            theme,
+            programme,
+            { styleCache, width, classes: tokens, ...structuralFacts, ...textContext },
+            ordinaryStyle,
+          );
           return (
             <NativeStyleScope root={root} theme={theme} classes={tokens} prepared={prepared}>
               <AccordionRootTextScope
                 cases={structuralCases}
                 rootRef={Root === View ? root : undefined}
                 theme={theme}
-                style={refreshNativeStyle(finalStyle)}
+                style={directional?.style ?? ordinaryStyle}
                 content={Root === View ? children : undefined}
               >
                 {(resolvedStyle, content, fallback) =>
@@ -267,6 +281,7 @@ export const Paper: NativePaperComponent = forwardRef<ViewInstance, NativePaperR
                         <AccordionStructuralView
                           {...native}
                           cases={structuralCases}
+                          inheritedDirection={directional?.presentation}
                           prepared={prepared}
                           classNames={tokens}
                           nativeRef={nativeRef}

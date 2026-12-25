@@ -13,3 +13,20 @@ export type NativePressablePresentation = (input: {
 export const NativePressablePresentationContext = createContext<NativePressablePresentation | null>(
   null,
 );
+
+type NativeStyleMap = Record<string, unknown>;
+export type NativePressableDirection = Readonly<{ owner: string; ordinary: 'ltr' | 'rtl' }>;
+type NativePressableDirectionPresentation = NativePressableDirection &
+  Readonly<{ styles?: Readonly<{ normal: NativeStyleMap; last: NativeStyleMap }> | undefined }>;
+const directions = new WeakMap<object, NativePressableDirectionPresentation>();
+
+export function retainNativePressableDirection(
+  style: object,
+  direction: NativePressableDirectionPresentation,
+) {
+  directions.set(style, direction);
+}
+
+export function nativePressableDirection(style: StyleProp<ViewStyle>) {
+  return style && typeof style === 'object' ? directions.get(style) : undefined;
+}

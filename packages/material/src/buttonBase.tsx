@@ -8,6 +8,7 @@ import {
   retainNativeCssProgram,
   retainNativeStyleTransform,
   refreshNativeStyle,
+  nativeAlternateDirectionStyle,
   nativeInlineStyle,
   NativeCssRootBoundary,
   useNativeStyleCache,
@@ -62,6 +63,7 @@ import {
 import { useTheme } from './themeProvider';
 import { useForkRef } from './utils';
 import { nativeInlineBorderBase, nativeInlineSideMapper } from './nativeInlineBorders';
+import { bindNativePressableDirection } from './nativePressableDirection';
 import {
   buttonKeyEvent,
   buttonActivationEvent,
@@ -70,6 +72,12 @@ import {
   type ButtonBaseActivationEvent,
 } from './nativeButtonEvents';
 import { NativePressable } from '@altroo/mui-native-host';
+import { ownedStructuralCases } from '@altroo/mui-native-host/internal/structural-root';
+import {
+  nativePressableDirection,
+  retainNativePressableDirection,
+  type NativePressableDirection,
+} from '@altroo/mui-native-host/internal/pressable-presentation';
 import { getButtonBaseUtilityClass, type ButtonBaseClasses } from './buttonBaseClasses';
 export { buttonBaseClasses, getButtonBaseUtilityClass } from './buttonBaseClasses';
 export type { ButtonBaseClasses, ButtonBaseClassKey } from './buttonBaseClasses';
@@ -120,6 +128,8 @@ export interface ButtonBaseOwnProps {
   /** @internal Keep wrapper CSS in the same cascade, separately from native inline styles. */
   /** @internal Source CSS is prepared independently of native presentation callbacks. */
   _muiNativeSourceStyle?: (base: NativeButtonBaseStyleSheet) => NativePreparedStyle;
+  /** @internal Ordinary direction when a cooperating Accordion owns the native direction. */
+  _muiNativeInheritedDirection?: NativePressableDirection | undefined;
   _muiNativeStyle?: (
     state: ButtonBaseState,
     base: NativeButtonBaseStyleSheet,
@@ -157,34 +167,22 @@ export interface ButtonBaseProps
     ButtonBaseOwnProps {}
 function viewStyle(input: StyleProp<NativeStyle>): StyleProp<ViewStyle> {
   const flattened = StyleSheet.flatten(input);
-  return (
-    flattened &&
-    copyNativeBorderStyle(
-      flattened,
-      Object.fromEntries(
-        Object.entries(flattened).filter(([key]) => !isNativeTextStyleProperty(key)),
-      ),
-    )
+  if (!flattened) return flattened;
+  const view = copyNativeBorderStyle(
+    flattened,
+    Object.fromEntries(
+      Object.entries(flattened).filter(([key]) => !isNativeTextStyleProperty(key)),
+    ),
   );
+  const direction = nativePressableDirection(flattened);
+  if (direction) retainNativePressableDirection(view, direction);
+  return view;
 }
-/** @internal Apply true native inline declarations after the shared CSS cascade. */
-export function mergeNativeButtonStyle(
+function mergeNativeButtonLayout(
   computed: NativeStyle,
-  authored: StyleProp<NativeStyle>,
-  feedback?: NativeStyle,
-): NativeStyle {
-  const flattened = flattenNativeStyleWithTransitions(authored);
-  const inline = flattened && { ...flattened };
-  if (inline) {
-    retainNativeCssTransitions(inline, nativeStyleTransitions(flattened));
-    for (const edge of ['Top', 'Right', 'Bottom', 'Left'] as const) {
-      const value =
-        inline[`padding${edge}`] ??
-        inline[edge === 'Top' || edge === 'Bottom' ? 'paddingVertical' : 'paddingHorizontal'] ??
-        inline.padding;
-      if (value != null) inline[`padding${edge}`] = value;
-    }
-  }
+  inline: NativeStyle | null | undefined,
+  feedback: NativeStyle | undefined,
+) {
   const value = nativeInlineBorderBase(
     feedback ? nativeStyleBorderDeclarations([computed, feedback]) : computed,
     inline,
@@ -219,14 +217,70 @@ export function mergeNativeButtonStyle(
           if (nativeSide(side, false) === nativeSide(other, false)) delete value[`margin${other}`];
     Object.assign(value, inline);
   }
+  return value;
+}
+
+/** @internal Apply true native inline declarations after the shared CSS cascade. */
+export function mergeNativeButtonStyle(
+  computed: NativeStyle,
+  authored: StyleProp<NativeStyle>,
+  feedback?: NativeStyle,
+  inheritedDirection?: NativePressableDirection,
+  bindDirection = false,
+): NativeStyle {
+  const flattened = flattenNativeStyleWithTransitions(authored);
+  const inline = flattened && { ...flattened };
+  if (inline) {
+    retainNativeCssTransitions(inline, nativeStyleTransitions(flattened));
+    for (const edge of ['Top', 'Right', 'Bottom', 'Left'] as const) {
+      const value =
+        inline[`padding${edge}`] ??
+        inline[edge === 'Top' || edge === 'Bottom' ? 'paddingVertical' : 'paddingHorizontal'] ??
+        inline.padding;
+      if (value != null) inline[`padding${edge}`] = value;
+    }
+  }
+  const alternateCss = nativeAlternateDirectionStyle(computed);
+  const usesFallback =
+    inheritedDirection &&
+    (alternateCss || !Object.hasOwn(computed, 'direction')) &&
+    !(inline && Object.hasOwn(inline, 'direction'));
+  const ordinary = usesFallback
+    ? copyNativeBorderStyle(computed, { ...computed, direction: inheritedDirection.ordinary })
+    : computed;
+  const value = mergeNativeButtonLayout(ordinary, inline, feedback);
+  const painted = applyNativeBorderStyle(nativeStyleBorderDeclarations([value, inline]));
   const result =
-    applyNativeTextMetrics(
-      applyNativeBorderStyle(nativeStyleBorderDeclarations([value, inline])),
-      computed,
-      nativeStyleTextMetrics([computed, authored]),
-    ) ?? value;
+    applyNativeTextMetrics(painted, computed, nativeStyleTextMetrics([computed, authored])) ??
+    value;
+  if (usesFallback && bindDirection) {
+    // Only native horizontal aliases can remove a different computed edge in
+    // the other direction. Compare the already captured styles before binding.
+    const hasInlineAliases =
+      inline &&
+      Object.keys(inline).some((key) =>
+        /^(?:margin(?:Left|Right|Start|End)|border(?:Left|Right|Start|End)(?:Color|Width)|border(?:Top|Bottom|Start|End)(?:Left|Right|Start|End)Radius)$/.test(
+          key,
+        ),
+      );
+    let alternate: NativeStyle | undefined;
+    if (alternateCss || hasInlineAliases) {
+      const source = alternateCss ?? ordinary;
+      const opposite = copyNativeBorderStyle<NativeStyle>(source, {
+        ...source,
+        direction: inheritedDirection.ordinary === 'ltr' ? 'rtl' : 'ltr',
+      });
+      alternate = applyNativeBorderStyle(
+        nativeStyleBorderDeclarations([
+          mergeNativeButtonLayout(opposite, inline, feedback),
+          inline,
+        ]),
+      );
+    }
+    bindNativePressableDirection(result, inheritedDirection, alternate);
+  }
   return retainNativeStyleTransform(result, computed, (next) =>
-    mergeNativeButtonStyle(next, authored, feedback),
+    mergeNativeButtonStyle(next, authored, feedback, inheritedDirection, bindDirection),
   );
 }
 // Hover belongs to native presentation. Keeping it below the source owner
@@ -274,6 +328,7 @@ export const ButtonBase: React.ForwardRefExoticComponent<
     internalDisabledThemeFocusVisible = false,
     _muiNativeStyle,
     _muiNativeSourceStyle,
+    _muiNativeInheritedDirection,
     _muiNativeItemState,
     _muiNativeClassName,
     _muiNativeClassMetadata,
@@ -383,6 +438,15 @@ export const ButtonBase: React.ForwardRefExoticComponent<
     classes: composedClassName.split(/\s+/).filter(Boolean),
     rootProps: { ...props, className: composedClassName, ownerState },
     ...nativeTextStyleContext(parent, staticStyle, theme),
+    ...(!_muiNativeStyle &&
+    Root === NativePressable &&
+    _muiNativeInheritedDirection &&
+    ownedStructuralCases?.interactiveDirectionStyles
+      ? ({
+          protectPhysicalGeometry: true,
+          alternateParentDirection: _muiNativeInheritedDirection.ordinary === 'rtl' ? 'ltr' : 'rtl',
+        } as const)
+      : {}),
     width,
     states: [
       ...(disabled ? ['disabled'] : []),
@@ -564,22 +628,28 @@ export const ButtonBase: React.ForwardRefExoticComponent<
         };
       }
     }
-    return mergeNativeButtonStyle(resolved, authored, {
-      ...(focusVisible && focusRipple && !disableRipple && !theme.focusVisible
-        ? {
-            outlineWidth: 2,
-            outlineColor: theme.palette.primary.main,
-            outlineStyle: 'solid' as const,
-          }
-        : {}),
-      ...(Platform.OS !== 'android' &&
-      state.pressed &&
-      !disabled &&
-      !disableRipple &&
-      !disableTouchRipple
-        ? { opacity: (typeof resolved.opacity === 'number' ? resolved.opacity : 1) * 0.8 }
-        : {}),
-    });
+    return mergeNativeButtonStyle(
+      resolved,
+      authored,
+      {
+        ...(focusVisible && focusRipple && !disableRipple && !theme.focusVisible
+          ? {
+              outlineWidth: 2,
+              outlineColor: theme.palette.primary.main,
+              outlineStyle: 'solid' as const,
+            }
+          : {}),
+        ...(Platform.OS !== 'android' &&
+        state.pressed &&
+        !disabled &&
+        !disableRipple &&
+        !disableTouchRipple
+          ? { opacity: (typeof resolved.opacity === 'number' ? resolved.opacity : 1) * 0.8 }
+          : {}),
+      },
+      _muiNativeInheritedDirection,
+      Root === NativePressable,
+    );
   };
   const {
     centerRipple,

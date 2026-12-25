@@ -107,7 +107,8 @@ inline std::shared_ptr<const Bank> prepareBank(const PropsParserContext &context
 }
 inline std::shared_ptr<const Presentation> preparePresentation(const PropsParserContext &context, const folly::dynamic &value) {
   if (value.isNull()) return nullptr;
-  if (!value.isObject() || value.size() != (value.count("alignmentDirections") ? 7 : 6) || !value.count("schema") || !value.at("schema").isNumber() ||
+  if (!value.isObject() || value.size() != 6 + value.count("alignmentDirections") + value.count("directionalAlignment") ||
+      !value.count("schema") || !value.at("schema").isNumber() ||
       value.at("schema").asDouble() != 1 || !value.count("profile") || value.at("profile") != owned_channel::nativeProfile() ||
       !value.count("owner") || !value.count("key") || !value.count("steps") || !value.count("ordinary"))
     throw std::invalid_argument("Invalid native font presentation");
@@ -119,6 +120,27 @@ inline std::shared_ptr<const Presentation> preparePresentation(const PropsParser
     throw std::invalid_argument("Invalid ordinary text alignment");
   const std::uint8_t directions = hasAlignment ? fieldMask(value.at("alignmentDirections")) : 0;
   if (directions > 3) throw std::invalid_argument("Invalid native text directions");
-  return std::make_shared<const Presentation>(Presentation{std::move(binding), std::move(ordinary), directions});
+  std::optional<DirectionAlignment> directionalAlignment;
+  if (value.count("directionalAlignment")) {
+    const auto &alignment = value.at("directionalAlignment");
+    if (!hasAlignment || !alignment.isObject() || alignment.size() != 2 ||
+        !alignment.count("owner") || !alignment.count("alignment"))
+      throw std::invalid_argument("Invalid direction-bound text alignment");
+    const auto &raw = alignment.at("alignment");
+    auto css = CssAlignment::Native;
+    if (!raw.isNull()) {
+      if (raw == "left") css = CssAlignment::Left;
+      else if (raw == "right") css = CssAlignment::Right;
+      else if (raw == "start") css = CssAlignment::Start;
+      else if (raw == "end") css = CssAlignment::End;
+      else throw std::invalid_argument("Invalid direction-bound CSS alignment");
+      if ((ordinary.blocked & alignmentField) ||
+          (ordinary.attributes.alignment != TextAlignment::Left && ordinary.attributes.alignment != TextAlignment::Right))
+        throw std::invalid_argument("Direction-bound CSS alignment needs an ordinary native edge");
+    }
+    directionalAlignment.emplace(DirectionAlignment{text_metrics::identity(alignment.at("owner"), 256), css});
+  }
+  return std::make_shared<const Presentation>(Presentation{
+      std::move(binding), std::move(ordinary), directions, std::move(directionalAlignment)});
 }
 } // namespace altroo::text_fonts

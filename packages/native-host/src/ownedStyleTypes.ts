@@ -13,6 +13,7 @@ export interface OwnedStylePair {
 export interface OwnedStructuralProgramme {
   readonly schema: 2;
   readonly basis?: 'parent';
+  readonly directionSource?: true;
   readonly owner?: string;
   readonly profile: OwnedStyleProfile;
   readonly cases: readonly Record<string, unknown>[];
@@ -55,8 +56,16 @@ export interface OwnedPeerProgramme {
   readonly profile: OwnedStyleProfile;
   readonly peer: CSSPeerIdentity | null;
 }
+export interface OwnedDirectionProgramme {
+  readonly schema: 5;
+  readonly profile: OwnedStyleProfile;
+  readonly owner: string;
+  readonly cases: readonly [Record<string, unknown>, Record<string, unknown>];
+  readonly peer?: CSSPeerIdentity | null;
+}
 export type OwnedProgramme =
   | OwnedStylePair
   | OwnedStructuralProgramme
   | OwnedAdjacentProgramme
-  | OwnedPeerProgramme;
+  | OwnedPeerProgramme
+  | OwnedDirectionProgramme;

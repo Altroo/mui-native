@@ -33,7 +33,10 @@ export const NativeCssPeerView: ForwardRefExoticComponent<
     [prepared, expanded, owner],
   );
   const acceptedSelector =
-    selector && supportsCSSPeerView && selector.programme.schema === 2 && !selector.programme.basis
+    selector &&
+    supportsCSSPeerView &&
+    (selector.programme.schema === 5 ||
+      (selector.programme.schema === 2 && !selector.programme.basis))
       ? { ...selector, programme: { ...selector.programme, peer: identity } }
       : selector;
   return <CSSPeerView {...props} ref={ref} identity={identity} selector={acceptedSelector} />;

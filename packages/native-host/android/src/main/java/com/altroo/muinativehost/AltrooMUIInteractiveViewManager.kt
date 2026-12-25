@@ -1,6 +1,7 @@
 /* Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT */
 package com.altroo.muinativehost
 
+import com.facebook.react.bridge.Dynamic
 import com.facebook.react.bridge.ReadableArray
 import com.facebook.react.module.annotations.ReactModule
 import com.facebook.react.uimanager.PixelUtil.dpToPx
@@ -29,6 +30,11 @@ class AltrooMUIInteractiveViewManager : ReactViewManager(),
   override fun createViewInstance(context: ThemedReactContext): ReactViewGroup =
       AltrooMUIInteractiveView(context)
 
+  // Fabric consumes these fields while laying out the same native host.
+  override fun setMuiDirectionOwner(view: ReactViewGroup, value: String?) = Unit
+  override fun setMuiDirectionFallbackRtl(view: ReactViewGroup, value: Boolean) = Unit
+  override fun setMuiDirectionStyles(view: ReactViewGroup, value: Dynamic?) = Unit
+
   @ReactProp(name = "nativeFocusable", defaultBoolean = true)
   override fun setNativeFocusable(view: ReactViewGroup, value: Boolean) {
     super.setFocusable(view, value)
@@ -41,6 +47,11 @@ class AltrooMUIInteractiveViewManager : ReactViewManager(),
   override fun onAfterUpdateTransaction(view: ReactViewGroup) {
     super.onAfterUpdateTransaction(view)
     val host = view as AltrooMUIInteractiveView
+    val accessibilityDisabled = view.getTag(com.facebook.react.R.id.accessibility_state_disabled) == true
+    // RN disables the View when exposing disabled accessibility state. Keep
+    // explicitly focusable hosts enabled for Android focus, but suppress clicks.
+    view.isEnabled = !accessibilityDisabled || host.allowKeyboardFocus
+    view.isClickable = host.allowKeyboardFocus && !accessibilityDisabled
     view.isFocusable = host.allowKeyboardFocus
     view.isFocusableInTouchMode = host.allowKeyboardFocus
   }

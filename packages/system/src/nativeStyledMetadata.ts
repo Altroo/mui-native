@@ -52,6 +52,8 @@ interface NativeStyledStyleDescriptor {
   readonly sheets: readonly NativePreparedSheet[];
   readonly authored: StyleProp<NativeStyle>;
   readonly hasAuthoredStyle: boolean;
+  /** Inline values already read by the ordinary root cascade. */
+  readonly capturedNative?: NativeStyle | undefined;
   /** Present only for emitted class references; native preparation recipes stay explicit CSS. */
   readonly classTokens?: readonly NativeCssProgrammeOccurrence[];
 }

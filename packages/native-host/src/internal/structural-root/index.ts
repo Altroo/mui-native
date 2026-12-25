@@ -4,6 +4,7 @@ export { OwnedStructuralHost } from '../../ownedStructuralHost';
 export { ownedStructuralCases } from '../../ownedStructuralCases';
 export {
   NativeTextColorMarker,
+  NativeDirectionOwnerContext,
   supportsNativeTextColors,
   supportsNativeDistinctTextDecoration,
   supportsNativeStructuralTextDecoration,

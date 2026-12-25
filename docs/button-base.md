@@ -36,7 +36,7 @@ The default host opens `href` with React Native Linking after the callback unles
 
 ## Disabled state, focus and styling
 
-Disabled controls reject press, long press and keyboard activation, expose disabled accessibility state and leave ordinary focus traversal. The native `focusableWhenDisabled` extension permits programmatic/composite focus while keeping activation disabled. `suppressFocusVisible` supports pointer-owned composite handoff. `action.focusVisible()` uses the actual native view command. Ref identity, measurement methods and React 19 callback-ref cleanup are preserved.
+Disabled controls reject press, long press and keyboard activation, expose disabled accessibility state and leave ordinary focus traversal. The native `focusableWhenDisabled` extension permits programmatic/composite focus while keeping activation disabled. `suppressFocusVisible` supports pointer-owned composite handoff. `action.focusVisible()` uses the actual native view command. Ref identity, measurement methods and React 19 callback-ref cleanup are preserved. On Android, an explicitly focusable disabled control can accept this command while its accessibility node stays disabled and native click handling is suppressed. [Issue #177](https://github.com/Altroo/mui-native/issues/177)
 
 Focus-visible modality follows keyboard/pointer input observed by these library controls; input occurring exclusively outside them is not globally tracked. Focus callbacks, theme `MuiButtonBase.defaultProps`, root overrides, variants, native style callbacks and supported `&.Mui-disabled`/`&.Mui-focusVisible` selectors apply. A state callback receives `pressed`, `disabled` and `focusVisible`. Literal text and text style inheritance use the shared native text scope.
 

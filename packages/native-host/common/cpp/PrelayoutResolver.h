@@ -4,6 +4,7 @@
 #include "AltrooStructuralViewShadowNode.h"
 #include "GeneratedParagraphOrigin.h"
 #include "AltrooTextColorMarker.h"
+#include "AltrooInteractiveViewShadowNode.h"
 #include <react/renderer/components/text/ParagraphShadowNode.h>
 #include <react/renderer/components/text/TextEffectShadowNode.h>
 #include <react/renderer/components/text/TextShadowNode.h>
@@ -95,6 +96,12 @@ struct FontSource {
   std::shared_ptr<const altroo::text_fonts::Bank> bank;
   altroo::text_fonts::State selected;
 };
+// Both the active owner and effective Yoga direction must come from this
+// physically traversed subtree. A React provider alone cannot select a case.
+struct DirectionSource {
+  std::string_view owner;
+  yoga::Direction value;
+};
 struct TextPaintSource {
   std::string_view owner;
   std::string_view decorationKey;
@@ -139,6 +146,10 @@ struct Plan {
   std::vector<Decision> decisions;
   std::unordered_map<const ShadowNode *, TextChange> textChanges;
   std::unordered_map<const ShadowNode *, const folly::dynamic *> decorationEffects;
+#ifdef ANDROID
+  std::vector<std::shared_ptr<const altroo::text_color::ColorMarkerProps>> preparedStockMarkers;
+#endif
+  std::unordered_map<const ShadowNode *, Props::Shared> interactiveDirections;
 };
 inline bool controlledView(const ShadowNode &node) {
   // Core RTTI may be duplicated across Android DSOs. The registry's canonical
@@ -265,7 +276,8 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
                  const MetricSource *inheritedMetrics = nullptr,
                  const FontSource *inheritedFonts = nullptr,
                  const TextPaintSource *inheritedPaint = nullptr,
-                 const SharedColor *inheritedForeground = nullptr) {
+                 const SharedColor *inheritedForeground = nullptr,
+                 std::optional<DirectionSource> inheritedDirection = std::nullopt) {
   if (!node)
     throw std::invalid_argument("Null candidate child");
   if (depth > maxDepth || ++plan.counts.scanned > maxNodes)
@@ -283,19 +295,38 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
   const FontSource *fonts = inheritedFonts;
   std::optional<TextPaintSource> ownPaint;
   const TextPaintSource *textPaint = inheritedPaint;
+  // The existing element boundary excludes Portal hosts and virtual wrappers.
+  // Only View props can give us a direction for ordinary physical descendants.
+  auto direction = inheritedDirection && elementSibling(*node) ? inheritedDirection : std::nullopt;
+  const ViewProps *chosenView = nullptr;
   if (const auto *target =
           dynamic_cast<const AltrooStructuralViewShadowNode *>(node.get())) {
-    if (target->getConcreteProps().prepared &&
-        target->getConcreteProps().prepared->programme == altroo::owned_transport_proof::Programme::PeerOnly) {
-      // Peer carriers remain part of physical order; only selector consumers
-      // require a style choice or a native runtime lease.
+    const auto &props = target->getConcreteProps();
+    if (!props.prepared)
+      throw std::invalid_argument("Owned host requires ordinary prepared props");
+    const auto kind = props.prepared->programme;
+    if (kind == altroo::owned_transport_proof::Programme::PeerOnly) {
+      // Peer carriers remain part of physical order without selecting style.
+    } else if (kind == altroo::owned_transport_proof::Programme::InheritedDirection) {
+      ++plan.counts.targets;
+      const auto ordinary = props.prepared->candidates.ordinaryIndex();
+      const auto facts = direction && direction->owner == props.prepared->owner
+          ? static_cast<std::uint8_t>(direction->value == yoga::Direction::RTL) : ordinary;
+      chosenView = (facts == ordinary ? props.prepared->unselected
+                                      : props.prepared->candidates.at(facts)).get();
+      const auto padding = bottomPadding(chosenView->yogaStyle);
+      const bool changed = props.selectedCase != facts;
+      plan.decisions.push_back({node->getTag(), false,
+                                padding.isPoints() ? padding.value().unwrap() : 0, changed});
+      if (changed) {
+        plan.changed.emplace(node.get(), Choice{facts});
+        ++plan.counts.changedTargets;
+      }
     } else {
       ++plan.counts.targets;
       if (!parent)
         throw std::invalid_argument("Probe requires a parent");
-      const auto &props = target->getConcreteProps();
-      if (!props.prepared)
-        throw std::invalid_argument("Owned host requires ordinary prepared props");
+      const auto ordinary = props.prepared->candidates.ordinaryIndex();
       const bool structural = props.prepared->candidates.structural();
       const bool projected = props.prepared->parentSelector;
       const ShadowNode *subject = projected ? parent : node.get();
@@ -308,12 +339,12 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
       const bool matchingOwner = source && source->getConcreteProps().prepared &&
           !props.prepared->owner.empty() &&
           !source->getConcreteProps().prepared->parentSelector &&
+          source->getConcreteProps().prepared->programme != altroo::owned_transport_proof::Programme::InheritedDirection &&
           source->getConcreteProps().prepared->owner == props.prepared->owner;
       const bool selectable = subjectParent && (!projected || matchingOwner) &&
           (controlledParent(*subjectParent) || (structural && elementSibling(*subjectParent)));
       if (!selectable && !structural)
         throw std::invalid_argument("Probe requires a controlled View/root parent");
-      const auto ordinary = props.prepared->candidates.ordinaryIndex();
       std::uint8_t facts = selectable ? selectorFacts(*subject, subjectParent, plan) : ordinary;
       if (selectable && props.prepared->candidates.count() == 16) {
         const auto *previous = previousFor(*subject, subjectParent, plan);
@@ -386,6 +417,12 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
       // is CGFloat/double. Ordinary in-range Double rounding is intentional.
       const auto &chosen = facts == ordinary ? props.prepared->unselected
                                        : props.prepared->candidates.at(facts);
+      chosenView = chosen.get();
+      if (props.prepared->directionSource) {
+        const auto own = chosen->yogaStyle.direction();
+        if (own != yoga::Direction::Inherit) direction = DirectionSource{props.prepared->owner, own};
+        else if (direction) direction->owner = props.prepared->owner;
+      }
       const auto selectedBottom = bottomPadding(chosen->yogaStyle);
       const float bottom = selectedBottom.isPoints() ? selectedBottom.value().unwrap() : 0;
       const bool changed = props.selectedCase != facts;
@@ -396,6 +433,24 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
       }
     }
   }
+  // A generated descriptor can use the same handle without the prepared storage.
+  const auto *interactive = node->getComponentHandle() == AltrooInteractiveViewShadowNode::Handle()
+      ? dynamic_cast<const AltrooInteractiveViewShadowNode *>(node.get()) : nullptr;
+  if (interactive && interactive->hasPreparedDirections()) {
+    const auto &props = interactive->getConcreteProps();
+    const bool rtl = direction && direction->owner == props.muiDirectionOwner
+        ? direction->value == yoga::Direction::RTL
+        : props.muiDirectionFallbackRtl;
+    const auto &selected = interactive->propsForDirection(rtl);
+    if (selected != node->getProps()) plan.interactiveDirections.emplace(node.get(), selected);
+    chosenView = static_cast<const AltrooMUIInteractiveViewProps *>(selected.get());
+  }
+  if (direction) {
+    const auto *view = chosenView ? chosenView : dynamic_cast<const ViewProps *>(node->getProps().get());
+    if (!view) direction.reset();
+    else if (view->yogaStyle.direction() != yoga::Direction::Inherit)
+      direction->value = view->yogaStyle.direction();
+  }
   const auto &children = node->getChildren();
   const auto *paragraph = dynamic_cast<const ParagraphShadowNode *>(node.get());
   const auto *text = dynamic_cast<const TextShadowNode *>(node.get());
@@ -405,16 +460,39 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
     const altroo::text_color::ColorBinding *binding = nullptr;
     const altroo::text_metrics::Presentation *metricBinding = nullptr;
     const altroo::text_fonts::Presentation *fontBinding = nullptr;
-    const altroo::text_color::ColorMarkerShadowNode *decorationMarker = nullptr;
+    const ShadowNode *decorationMarker = nullptr;
+    const altroo::text_decoration::Binding *decorationBinding = nullptr;
+    const folly::dynamic *decorationEffect = nullptr;
     const altroo::text_shadow::Binding *shadowBinding = nullptr;
     for (const auto &child : children) {
+      if (!child) throw std::invalid_argument("Null candidate child");
       const auto *marker = dynamic_cast<const altroo::text_color::ColorMarkerShadowNode *>(child.get());
+#ifdef ANDROID
+      const auto *stock = altroo::text_color::stockMarker(*child);
+      if (!marker && !stock) continue;
+#else
       if (!marker) continue;
-      if (!marker->getChildren().empty()) throw std::invalid_argument("Text presentation marker must be empty");
-      const auto &props = marker->getConcreteProps();
+#endif
+      if (!child->getChildren().empty()) throw std::invalid_argument("Text presentation marker must be empty");
+      const auto *prepared = marker ? &marker->getConcreteProps() : nullptr;
+#ifdef ANDROID
+      if (stock) {
+        if (child != children.back())
+          throw std::invalid_argument("Stock text marker must trail its text content");
+        auto &snapshot = plan.preparedStockMarkers.emplace_back(
+            altroo::text_color::prepareStockMarker(*child, *stock));
+        prepared = snapshot.get();
+      }
+#endif
+      const auto &props = *prepared;
       if (props.decoration) {
         if (decorationMarker) throw std::invalid_argument("Duplicate native decoration binding");
-        decorationMarker = marker;
+        decorationMarker = child.get();
+        decorationBinding = props.decoration.get();
+        decorationEffect = &props.effectProps;
+#ifdef ANDROID
+        if (stock) decorationEffect = stock->effectProps.get_ptr("paint");
+#endif
       }
       if (props.shadow) {
         if (shadowBinding) throw std::invalid_argument("Duplicate native shadow binding");
@@ -472,25 +550,35 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
       // Ordinary emitted props are retained independently of selected COW props.
       // Opaque native leaves stay owned by their original RN conversion.
       auto selected = fontBinding->ordinary;
-      const auto managed = static_cast<std::uint8_t>(altroo::text_fonts::allFields & ~selected.blocked);
-      if (fonts && fontBinding->binding.owner == fonts->owner && fontBinding->binding.key == fonts->bank->key) {
-        const auto inherited = altroo::text_fonts::applySteps(fonts->selected, fontBinding->binding.steps);
-        const auto inheritedFields = static_cast<std::uint8_t>(managed & ~inherited.blocked);
-        altroo::text_fonts::copyFields(selected.attributes, inherited.attributes, inheritedFields);
-        if (inheritedFields & altroo::text_fonts::alignmentField)
-          selected.attributes.alignment = altroo::text_fonts::emittedAlignment(inherited, fontBinding->alignmentDirections);
+      using namespace altroo::text_fonts;
+      const auto managed = static_cast<std::uint8_t>(allFields & ~selected.blocked);
+      const auto &alignment = fontBinding->directionalAlignment;
+      // CSS and Yoga inherit together on a physical Paragraph. Virtual spans
+      // retain the separate CSS/paragraph directions captured by JS.
+      const bool followsDirection = paragraph && direction && alignment && alignment->owner == direction->owner;
+      const auto directions = followsDirection
+          ? static_cast<std::uint8_t>(direction->value == yoga::Direction::RTL ? 3 : 0)
+          : fontBinding->alignmentDirections;
+      if (followsDirection && (managed & alignmentField) && alignment->ordinaryCss != CssAlignment::Native) {
+        selected.cssAlignment = alignment->ordinaryCss;
+        selected.attributes.alignment = emittedAlignment(selected, directions);
       }
-      if (!altroo::text_fonts::equalFields(current, selected.attributes, managed)) {
+      if (fonts && fontBinding->binding.owner == fonts->owner && fontBinding->binding.key == fonts->bank->key) {
+        const auto inherited = applySteps(fonts->selected, fontBinding->binding.steps);
+        const auto inheritedFields = static_cast<std::uint8_t>(managed & ~inherited.blocked);
+        copyFields(selected.attributes, inherited.attributes, inheritedFields);
+        if (inheritedFields & alignmentField)
+          selected.attributes.alignment = emittedAlignment(inherited, directions);
+      }
+      if (!equalFields(current, selected.attributes, managed)) {
         change.fontMask = managed;
         change.fonts = std::move(selected.attributes);
       }
     }
     if (decorationMarker) {
-      const auto &props = decorationMarker->getConcreteProps();
-      const auto &binding = *props.decoration;
-      const auto &paint = TextPaintSource::select(textPaint, binding, &TextPaintSource::decorationKey);
+      const auto &paint = TextPaintSource::select(textPaint, *decorationBinding, &TextPaintSource::decorationKey);
       if (paint.changes(current)) change.decoration = &paint;
-      if (props.effectProps != paint.effect)
+      if (*decorationEffect != paint.effect)
         plan.decorationEffects.emplace(decorationMarker, &paint.effect);
     }
     if (shadowBinding) {
@@ -508,7 +596,8 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
     runForeground = inheritedForeground;
   }
   for (std::size_t index = 0; index < children.size(); ++index)
-    scan(children[index], node.get(), parent, depth + 1, plan, color, metrics, fonts, textPaint, runForeground);
+    scan(children[index], node.get(), parent, depth + 1, plan, color, metrics, fonts,
+         textPaint, runForeground, direction);
 }
 struct Rewritten {
   SharedNode node;
@@ -534,6 +623,8 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
         std::static_pointer_cast<const altroo::owned_transport_proof::OwnedProps>(target.getProps()),
         choice->second.facts);
   }
+  if (const auto selected = plan.interactiveDirections.find(node.get()); selected != plan.interactiveDirections.end())
+    newProps = selected->second;
   const auto textChoice = plan.textChanges.find(node.get());
   if (textChoice != plan.textChanges.end()) {
     // Clone the stock concrete props and every ancestor through Paragraph.
@@ -569,11 +660,21 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
     } else throw std::logic_error("Text color target changed type");
   }
   if (const auto effect = plan.decorationEffects.find(node.get()); effect != plan.decorationEffects.end()) {
-    const auto &marker = static_cast<const altroo::text_color::ColorMarkerShadowNode &>(*node);
-    auto props = std::make_shared<altroo::text_color::ColorMarkerProps>(marker.getConcreteProps());
-    props->applyDecorationEffect(*effect->second);
-    props->seal();
-    newProps = std::move(props);
+#ifdef ANDROID
+    if (const auto *stock = altroo::text_color::stockMarker(*node)) {
+      auto props = std::make_shared<TextEffectProps>(*stock);
+      props->effectProps["paint"] = *effect->second;
+      props->seal();
+      newProps = std::move(props);
+    } else
+#endif
+    {
+      const auto &marker = static_cast<const altroo::text_color::ColorMarkerShadowNode &>(*node);
+      auto props = std::make_shared<altroo::text_color::ColorMarkerProps>(marker.getConcreteProps());
+      props->applyDecorationEffect(*effect->second);
+      props->seal();
+      newProps = std::move(props);
+    }
   }
   if (!newProps && !newChildren)
     return {node, nullptr};
@@ -599,9 +700,11 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
 inline Result resolve(const RootShadowNode::Unshared &candidate) {
   if (!candidate)
     throw std::invalid_argument("Candidate root is required");
-  detail::Plan plan{{}, {}, {}, {}, {}, candidate->getSurfaceId(), {}, {}, {}};
+  detail::Plan plan{};
+  plan.surface = candidate->getSurfaceId();
   detail::scan(candidate, nullptr, nullptr, 0, plan);
-  if (plan.changed.empty() && plan.textChanges.empty() && plan.decorationEffects.empty())
+  if (plan.changed.empty() && plan.textChanges.empty() && plan.decorationEffects.empty() &&
+      plan.interactiveDirections.empty())
     return {candidate, plan.counts, std::move(plan.decisions)};
   auto rewritten = detail::rewrite(candidate, plan);
   auto root = std::dynamic_pointer_cast<RootShadowNode>(rewritten.mutableClone);

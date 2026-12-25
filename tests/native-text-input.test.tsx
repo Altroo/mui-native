@@ -20,7 +20,7 @@ beforeEach(() => {
   jest.replaceProperty(Platform.constants, 'reactNativeVersion', {
     major: 0,
     minor: 88,
-    patch: 1,
+    patch: 2,
     prerelease: undefined,
   });
 });
@@ -31,17 +31,17 @@ afterEach(() => {
 });
 
 test('editor baseline rejects stale binaries and unreviewed versions with rebuild guidance', () => {
-  const current = { major: 0, minor: 88, patch: 1 };
-  expect(() => assertNativeInputBaseline('0.88.1', current, true)).not.toThrow();
-  for (const version of ['0.88.0', '0.88.2', '0.89.0'])
+  const current = { major: 0, minor: 88, patch: 2 };
+  expect(() => assertNativeInputBaseline('0.88.2', current, true)).not.toThrow();
+  for (const version of ['0.88.0', '0.88.1', '0.89.0'])
     expect(() => assertNativeInputBaseline(version, current, true)).toThrow(/Upgrade MUI Native/);
-  expect(() => assertNativeInputBaseline('0.88.1', { ...current, patch: 2 }, true)).toThrow(
+  expect(() => assertNativeInputBaseline('0.88.2', { ...current, patch: 1 }, true)).toThrow(
     /rebuild/,
   );
   expect(() =>
-    assertNativeInputBaseline('0.88.1', { ...current, prerelease: 'rc.1' }, true),
+    assertNativeInputBaseline('0.88.2', { ...current, prerelease: 'rc.1' }, true),
   ).toThrow(/reviewed/);
-  expect(() => assertNativeInputBaseline('0.88.1', current, false)).toThrow(
+  expect(() => assertNativeInputBaseline('0.88.2', current, false)).toThrow(
     /missing.*binary.*Rebuild/,
   );
 });

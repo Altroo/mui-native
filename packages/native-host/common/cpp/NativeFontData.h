@@ -19,7 +19,13 @@ struct State { TextAttributes attributes; std::uint8_t blocked{}; CssAlignment c
 struct Step { State state; std::uint8_t owns{}; };
 struct Binding { std::string owner; std::string key; std::vector<Step> steps; };
 struct Bank { std::string key; State base; std::array<Step, 8> cases; Step ordinary; std::optional<Binding> parent; };
-struct Presentation { Binding binding; State ordinary; std::uint8_t alignmentDirections{}; };
+struct DirectionAlignment { std::string owner; CssAlignment ordinaryCss{}; };
+struct Presentation {
+  Binding binding;
+  State ordinary;
+  std::uint8_t alignmentDirections{};
+  std::optional<DirectionAlignment> directionalAlignment{};
+};
 inline std::optional<TextAlignment> emittedAlignment(const State &state, std::uint8_t directions) {
   if (state.cssAlignment == CssAlignment::Native) return state.attributes.alignment;
   const bool cssRTL = (directions & 1) != 0;
