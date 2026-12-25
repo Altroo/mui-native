@@ -11,6 +11,7 @@
 #include <cmath>
 #include <limits>
 #include <memory>
+#include <mutex>
 #include <react/renderer/components/root/RootShadowNode.h>
 #include <react/renderer/components/view/ViewShadowNode.h>
 #include <stdexcept>
@@ -48,6 +49,21 @@ inline yoga::Style::Length bottomPadding(const yoga::Style &style) {
   return vertical.isUndefined() ? style.padding(yoga::Edge::All) : vertical;
 }
 using SharedNode = std::shared_ptr<const ShadowNode>;
+
+// Stock RN 0.88.2 caches onTextLayout lines without the Yoga direction.
+// Each manager owns a separate cache. Share it only within this runtime,
+// lazily, since a commit may arrive on either the JS or the UI thread.
+struct DirectionalLineManagers {
+  std::once_flag once[2];
+  std::shared_ptr<const TextLayoutManager> values[2];
+
+  void bind(ParagraphShadowNode &node, bool rtl) {
+    std::call_once(once[rtl], [&] {
+      values[rtl] = std::make_shared<TextLayoutManager>(node.getContextContainer());
+    });
+    node.setTextLayoutManager(values[rtl]);
+  }
+};
 struct Counts {
   std::size_t scanned{};
   std::size_t targets{};
@@ -137,6 +153,10 @@ struct TextChange {
   std::array<altroo::text_metrics::Number, 3> metrics{};
 };
 struct Plan {
+  DirectionalLineManagers *lineManagers{};
+  struct LineDirection { bool rtl, needsBinding; };
+  std::unordered_map<const ShadowNode *, LineDirection> lineDirections;
+  bool needsLineBinding{};
   Counts counts;
   std::unordered_map<const ShadowNode *, Choice> changed;
   std::unordered_set<const ShadowNodeFamily *> families;
@@ -453,6 +473,17 @@ inline void scan(const SharedNode &node, const ShadowNode *parent,
   }
   const auto &children = node->getChildren();
   const auto *paragraph = dynamic_cast<const ParagraphShadowNode *>(node.get());
+  if (plan.lineManagers && direction && paragraph &&
+      paragraph->getConcreteProps().onTextLayout) {
+    const bool rtl = direction->value == yoga::Direction::RTL;
+    const auto expected = rtl ? LayoutDirection::RightToLeft : LayoutDirection::LeftToRight;
+    // Fabric adopts its default manager on every fresh clone. A mounted
+    // paragraph with unchanged direction needs no rewrite on its own.
+    const bool bind = !paragraph->getHasBeenPromoted() ||
+        paragraph->getLayoutMetrics().layoutDirection != expected;
+    plan.lineDirections.emplace(node.get(), Plan::LineDirection{rtl, bind});
+    plan.needsLineBinding |= bind;
+  }
   const auto *text = dynamic_cast<const TextShadowNode *>(node.get());
   const SharedColor *runForeground = nullptr;
   SharedColor changedForeground;
@@ -676,7 +707,9 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
       newProps = std::move(props);
     }
   }
-  if (!newProps && !newChildren)
+  const auto line = plan.lineDirections.find(node.get());
+  if (!newProps && !newChildren &&
+      (line == plan.lineDirections.end() || !line->second.needsBinding))
     return {node, nullptr};
   std::shared_ptr<const std::vector<SharedNode>> immutableChildren =
       newChildren;
@@ -688,6 +721,8 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
       cloned->getSurfaceId() != node->getSurfaceId() ||
       cloned->getComponentHandle() != node->getComponentHandle())
     throw std::logic_error("RN clone changed candidate identity");
+  if (line != plan.lineDirections.end())
+    plan.lineManagers->bind(dynamic_cast<ParagraphShadowNode &>(*cloned), line->second.rtl);
   ++plan.counts.requestedClones;
   return {cloned, std::move(cloned)};
 }
@@ -697,14 +732,16 @@ inline Rewritten rewrite(const SharedNode &node, Plan &plan) {
 // Generated stock paragraphs are ignored only for logical element selection.
 // Explicit Paragraphs still count; physical trees stay intact. Portal logical
 // parent/order projection and custom non-host projection boundaries remain unsupported.
-inline Result resolve(const RootShadowNode::Unshared &candidate) {
+inline Result resolve(const RootShadowNode::Unshared &candidate,
+                      DirectionalLineManagers *lineManagers = nullptr) {
   if (!candidate)
     throw std::invalid_argument("Candidate root is required");
   detail::Plan plan{};
+  plan.lineManagers = lineManagers;
   plan.surface = candidate->getSurfaceId();
   detail::scan(candidate, nullptr, nullptr, 0, plan);
   if (plan.changed.empty() && plan.textChanges.empty() && plan.decorationEffects.empty() &&
-      plan.interactiveDirections.empty())
+      plan.interactiveDirections.empty() && !plan.needsLineBinding)
     return {candidate, plan.counts, std::move(plan.decisions)};
   auto rewritten = detail::rewrite(candidate, plan);
   auto root = std::dynamic_pointer_cast<RootShadowNode>(rewritten.mutableClone);

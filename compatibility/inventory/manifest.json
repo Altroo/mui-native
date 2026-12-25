@@ -10777,7 +10777,7 @@
       "packages/material/src/accordionForwardedViewStyle.ts": "84843da8ffd705d01c4fdf44717a70ecb78a3a714def95e92169ebb7115cf679",
       "packages/material/src/accordionMotion.ts": "c77274491752bf25cb6733482d645b3950deb128e062cfff93a58ce846ba4c8e",
       "packages/material/src/accordionRootMotion.tsx": "d591f830a9126125b5020fcf1e554d22997a9aebc849cc37e6dc6a85e9acdcee",
-      "packages/material/src/accordionStructuralRoot.tsx": "b199d7c2e0430f68384338091c0e107a16d26f6bf61d096ead9ad355cc1fd827",
+      "packages/material/src/accordionStructuralRoot.tsx": "abb6b3f37d06d60b0f63703cf852653d7f4097f3f9e6632c00e9c1f7bf147fec",
       "packages/material/src/accordionStructure.ts": "9e8a77537ac5fff26621edc6afc45c40501bb2e48325a1cf448357790de4a763",
       "packages/material/src/AccordionSummary/accordionSummaryClasses/index.ts": "a1ee4f1833e324b76e3a0e29b18cb8a24bb891db3a592c2910155b7d250bbc82",
       "packages/material/src/AccordionSummary/index.ts": "ef74d6430bead41496b1ef0524cc18c439fd68de64696e075744134b4e910361",
@@ -11133,7 +11133,7 @@
       "packages/system/src/RtlProvider/index.tsx": "b69eb42a9148e815c75cb9c53d7d233ac80c2bef973cde0bd1d4f690fa8cbc62",
       "packages/system/src/shadows.ts": "c8ac938aa78f3f1f2c16f3a3a8f115d7d5743723989cc50e7fe5302e62a03fa4",
       "packages/system/src/spacing.ts": "e4751abd448354e69a065d9115834b7a2de9e7bf183c99b63785e623fd611b31",
-      "packages/system/src/sx.ts": "173b9b445e20291b0917f5688f0ac53f8740cb0dca8775fc81c0dd64d0cfff5b",
+      "packages/system/src/sx.ts": "251a14810b3c64aed08ff242a79cd7a363a766635fb0e84ee1a4abb30e918001",
       "packages/system/src/textDecoration.ts": "62e0edcb5298c5c995392c16176ff17456626e6626577b807425d022211a6f85",
       "packages/system/src/textScope.tsx": "065ac264e47d2ba11e43d50750abf5e46be6cd5f29b9b32be88b9d3a867cb4fe",
       "packages/system/src/theme.ts": "b3a7c59a2adcc723d222d0d000b69544065348c1fa49661fadb5662dcaf644a9",
@@ -11238,7 +11238,7 @@
       "apiSnapshotSha256": "fa15edda870dcc80b940fa720270e8055811a7c7b2a46e845e02d99b6ec9db45",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "b8b873032791a8511947a17662a6d909094f0cf66aa00ed0994dedb4d4fda2f7",
+      "nativeSourceSha256": "d7355ffb276e4cecc87aca362313040b82b4e4114805d127c9f328386d4e86db",
       "declarationFiles": 1288,
       "publishedImportPaths": 155,
       "resolvedRootExports": 1492,
@@ -11250,7 +11250,7 @@
       "syntaxReviewItems": 48,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/material.json",
-      "sha256": "23153ff63250e33c12085b39834a6da163791ae0b08eaefe7cc9a19a2be4273e"
+      "sha256": "a6e098eaef333f25b5aaf329c31608074c747f078320978342a250cb0340134a"
     },
     {
       "package": "@mui/system",
@@ -11260,7 +11260,7 @@
       "apiSnapshotSha256": "3739a4fef1dae2ca74073b07576787171d6c26bedcfd6f057e622dc312014f02",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "8bb17218bbe31dca003dd0e2b1de53b5e3c96133c08b17130727f6f696b1113c",
+      "nativeSourceSha256": "74b0575fc505aec1e9b6be4813f1de4369c60a351bc1d9a30b50fdd1556e0dd3",
       "declarationFiles": 226,
       "publishedImportPaths": 42,
       "resolvedRootExports": 267,
@@ -11272,7 +11272,7 @@
       "syntaxReviewItems": 12,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/system.json",
-      "sha256": "aa81076e2958233fed81622a05256f5d73544042c29e8db81bcb23d0d1bd0a65"
+      "sha256": "96ff8501796f9f88e5faaa6320b2a6fd7e1e1ec88bb7af326dd7708d2a695c29"
     },
     {
       "package": "@mui/icons-material",

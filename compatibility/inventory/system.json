@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native-system",
-  "nativeSourceSha256": "8bb17218bbe31dca003dd0e2b1de53b5e3c96133c08b17130727f6f696b1113c",
+  "nativeSourceSha256": "74b0575fc505aec1e9b6be4813f1de4369c60a351bc1d9a30b50fdd1556e0dd3",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -7015,7 +7015,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "componentRootStyle",
           "kind": "value",
-          "line": 2084
+          "line": 2087
         }
       ]
     },
@@ -7037,7 +7037,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "componentStyle",
           "kind": "value",
-          "line": 1792
+          "line": 1795
         }
       ]
     },
@@ -7158,7 +7158,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "createNativeStyledStyle",
           "kind": "value",
-          "line": 1814
+          "line": 1817
         }
       ]
     },
@@ -7422,7 +7422,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "NativeRootStyleResult",
           "kind": "type",
-          "line": 1935
+          "line": 1938
         }
       ]
     },
@@ -7708,7 +7708,7 @@
           "module": "@altroo/mui-native-system:src/sx.ts",
           "name": "resolveSx",
           "kind": "value",
-          "line": 1215
+          "line": 1218
         }
       ]
     },
@@ -20608,13 +20608,24 @@
           "type": "boolean | undefined"
         },
         {
+          "name": "protectPhysicalPaint",
+          "optional": true,
+          "readonly": false,
+          "computed": false,
+          "memberKind": "TSPropertySignature",
+          "declaration": "protectPhysicalPaint?: boolean | undefined;",
+          "line": 159,
+          "kind": "property",
+          "type": "boolean | undefined"
+        },
+        {
           "name": "alternateParentDirection",
           "optional": true,
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "alternateParentDirection?: 'ltr' | 'rtl' | undefined;",
-          "line": 159,
+          "line": 161,
           "kind": "property",
           "type": "'ltr' | 'rtl' | undefined"
         },
@@ -20625,7 +20636,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes?: readonly string[];",
-          "line": 161,
+          "line": 163,
           "kind": "property",
           "type": "readonly string[]"
         },
@@ -20636,7 +20647,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "lastChild?: boolean | undefined;",
-          "line": 163,
+          "line": 165,
           "kind": "property",
           "type": "boolean | undefined"
         },
@@ -20647,7 +20658,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "firstOfType?: boolean | undefined;",
-          "line": 165,
+          "line": 167,
           "kind": "property",
           "type": "boolean | undefined"
         },
@@ -20658,7 +20669,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "lastOfType?: boolean | undefined;",
-          "line": 166,
+          "line": 168,
           "kind": "property",
           "type": "boolean | undefined"
         },
@@ -20669,7 +20680,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "ancestors?: readonly {\n    theme: Theme;\n    name: string;\n    props: Record<string, unknown>;\n    sx?: SxProps;\n    context: Omit<StyleContext, 'ancestors'>;\n    /** @internal Recollect retained CSS without rerunning owning callbacks. */\n    prepared?: import('./nativeStyledMetadata').NativePreparedStyle;\n    /** @internal A composed implementation sheet shares this physical root. */\n    sameRoot?: boolean;\n  }[];",
-          "line": 168,
+          "line": 170,
           "kind": "property",
           "type": "readonly {\n    theme: Theme;\n    name: string;\n    props: Record<string, unknown>;\n    sx?: SxProps;\n    context: Omit<StyleContext, 'ancestors'>;\n    /** @internal Recollect retained CSS without rerunning owning callbacks. */\n    prepared?: import('./nativeStyledMetadata').NativePreparedStyle;\n    /** @internal A composed implementation sheet shares this physical root. */\n    sameRoot?: boolean;\n  }[]"
         },
@@ -20680,7 +20691,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "logicalInsets?: {\n    parentDirection: 'ltr' | 'rtl';\n    direction?: 'ltr' | 'rtl' | 'inherit';\n  };",
-          "line": 179,
+          "line": 181,
           "kind": "property",
           "type": "{\n    parentDirection: 'ltr' | 'rtl';\n    direction?: 'ltr' | 'rtl' | 'inherit';\n  }"
         },
@@ -20691,7 +20702,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "parentDirection: 'ltr' | 'rtl';",
-          "line": 180,
+          "line": 182,
           "kind": "property",
           "type": "'ltr' | 'rtl'"
         },
@@ -20702,7 +20713,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "direction?: 'ltr' | 'rtl' | 'inherit';",
-          "line": 181,
+          "line": 183,
           "kind": "property",
           "type": "'ltr' | 'rtl' | 'inherit'"
         },
@@ -20713,7 +20724,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "mode?: 'sx' | 'css';",
-          "line": 183,
+          "line": 185,
           "kind": "property",
           "type": "'sx' | 'css'"
         }
@@ -20740,7 +20751,7 @@
     {
       "name": "StyleRule",
       "file": "src/sx.ts",
-      "line": 267,
+      "line": 269,
       "kind": "type",
       "members": [
         {
@@ -20750,7 +20761,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "style: Readonly<Record<string, unknown>>;",
-          "line": 268,
+          "line": 270,
           "kind": "property",
           "type": "Readonly<Record<string, unknown>>"
         },
@@ -20761,7 +20772,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "specificity: number;",
-          "line": 269,
+          "line": 271,
           "kind": "property",
           "type": "number"
         },
@@ -20772,7 +20783,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "typeSpecificity?: number;",
-          "line": 270,
+          "line": 272,
           "kind": "property",
           "type": "number"
         },
@@ -20783,7 +20794,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "cssOrder?: readonly [block: number, programme: number, owner: number];",
-          "line": 271,
+          "line": 273,
           "kind": "property",
           "type": "readonly [block: number, programme: number, owner: number]"
         },
@@ -20794,7 +20805,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "protectPhysicalGeometry?: boolean;",
-          "line": 272,
+          "line": 274,
           "kind": "property",
           "type": "boolean"
         }
@@ -20809,7 +20820,7 @@
     {
       "name": "StyleNode",
       "file": "src/sx.ts",
-      "line": 274,
+      "line": 276,
       "kind": "type",
       "members": [
         {
@@ -20819,7 +20830,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "base: Record<string, unknown>;",
-          "line": 275,
+          "line": 277,
           "kind": "property",
           "type": "Record<string, unknown>"
         },
@@ -20830,7 +20841,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "conditions?: Map<string, StyleNode[] | undefined>;",
-          "line": 276,
+          "line": 278,
           "kind": "property",
           "type": "Map<string, StyleNode[] | undefined>"
         }
@@ -20846,7 +20857,7 @@
     {
       "name": "StructuralKey",
       "file": "src/sx.ts",
-      "line": 587,
+      "line": 589,
       "kind": "type",
       "members": [],
       "references": [],
@@ -20856,7 +20867,7 @@
     {
       "name": "StructuralCell",
       "file": "src/sx.ts",
-      "line": 588,
+      "line": 590,
       "kind": "type",
       "members": [
         {
@@ -20866,7 +20877,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "resolved: boolean;",
-          "line": 588,
+          "line": 590,
           "kind": "property",
           "type": "boolean"
         },
@@ -20877,7 +20888,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "value: boolean | undefined",
-          "line": 588,
+          "line": 590,
           "kind": "property",
           "type": "boolean | undefined"
         }
@@ -20889,7 +20900,7 @@
     {
       "name": "StructuralReader",
       "file": "src/sx.ts",
-      "line": 589,
+      "line": 591,
       "kind": "type",
       "members": [
         {
@@ -20899,7 +20910,7 @@
           "computed": false,
           "memberKind": "TSMethodSignature",
           "declaration": "read(key: StructuralKey): boolean | undefined;",
-          "line": 590,
+          "line": 592,
           "kind": "property",
           "type": "read(key: StructuralKey): boolean | undefined;"
         },
@@ -20910,7 +20921,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "readonly cells: Record<StructuralKey, StructuralCell>;",
-          "line": 591,
+          "line": 593,
           "kind": "property",
           "type": "Record<StructuralKey, StructuralCell>"
         },
@@ -20921,7 +20932,7 @@
           "computed": false,
           "memberKind": "TSMethodSignature",
           "declaration": "captureCopied(copy: Pick<StyleContext, StructuralKey>): void;",
-          "line": 592,
+          "line": 594,
           "kind": "property",
           "type": "captureCopied(copy: Pick<StyleContext, StructuralKey>): void;"
         },
@@ -20932,7 +20943,7 @@
           "computed": false,
           "memberKind": "TSMethodSignature",
           "declaration": "release(): void;",
-          "line": 593,
+          "line": 595,
           "kind": "property",
           "type": "release(): void;"
         }
@@ -20950,7 +20961,7 @@
     {
       "name": "StructuralPredicate",
       "file": "src/sx.ts",
-      "line": 651,
+      "line": 653,
       "kind": "type",
       "members": [],
       "references": [
@@ -20963,7 +20974,7 @@
     {
       "name": "SelectorCompound",
       "file": "src/sx.ts",
-      "line": 654,
+      "line": 656,
       "kind": "type",
       "members": [
         {
@@ -20973,7 +20984,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "classes: readonly string[];",
-          "line": 655,
+          "line": 657,
           "kind": "property",
           "type": "readonly string[]"
         },
@@ -20984,7 +20995,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "predicates?: readonly StructuralPredicate[];",
-          "line": 656,
+          "line": 658,
           "kind": "property",
           "type": "readonly StructuralPredicate[]"
         },
@@ -20995,7 +21006,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "tag?: string;",
-          "line": 657,
+          "line": 659,
           "kind": "property",
           "type": "string"
         },
@@ -21006,7 +21017,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "owner?: true;",
-          "line": 658,
+          "line": 660,
           "kind": "property",
           "type": "true"
         }
@@ -21020,7 +21031,7 @@
     {
       "name": "NativeRootStyleResult",
       "file": "src/sx.ts",
-      "line": 1935,
+      "line": 1938,
       "kind": "type",
       "members": [
         {
@@ -21030,7 +21041,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "programme?: StyleProp<NativeStyle>;",
-          "line": 1937,
+          "line": 1940,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -21041,7 +21052,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "computed: NativeStyle;",
-          "line": 1938,
+          "line": 1941,
           "kind": "property",
           "type": "NativeStyle"
         },
@@ -21052,7 +21063,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "authored: StyleProp<NativeStyle>;",
-          "line": 1939,
+          "line": 1942,
           "kind": "property",
           "type": "StyleProp<NativeStyle>"
         },
@@ -21063,7 +21074,7 @@
           "computed": false,
           "memberKind": "TSPropertySignature",
           "declaration": "prepared: import('./nativeStyledMetadata').NativePreparedStyle;",
-          "line": 1941,
+          "line": 1944,
           "kind": "property",
           "type": "import('./nativeStyledMetadata').NativePreparedStyle"
         }

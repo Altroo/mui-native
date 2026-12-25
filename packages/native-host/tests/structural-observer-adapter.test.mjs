@@ -104,7 +104,7 @@ public:
 };
 class AltrooStructuralStyleRuntime {
 public:
- AltrooStructuralStyleRuntime(){throw std::logic_error("Unexpected style allocation");}
+ explicit AltrooStructuralStyleRuntime(bool){throw std::logic_error("Unexpected style allocation");}
  void enable(jsi::Runtime&,const std::string&,const std::string&,AsyncCallback<>){throw std::logic_error("Unexpected style enable");}
  bool disable(const std::string&,const std::string&){throw std::logic_error("Unexpected style disable");}
  std::string getStatus(){throw std::logic_error("Unexpected style status");}
@@ -162,13 +162,12 @@ int main(){
  {
   jsi::Runtime runtime;
   for (const auto linkedCache : {false, true}) {
-    // A decoration-only renderer has no measurement-cache capability.
+    // Stock uses per-direction line caches. The linked fix can use its own.
     AltrooStructuralObserver observer(std::make_shared<CallInvoker>(), true, linkedCache);
     const auto legacy = observer.getStructuralStyleMetadata(runtime, 2, true, true, true, true, {});
     const auto current = observer.getStructuralStyleMetadata(runtime, 2, true, true, true, true, true);
     check(legacy == "interactive", "older JS receives the compatible interactive version");
-    check(current == (linkedCache ? "synchronized" : "interactive"),
-          "linked renderer cache and explicit negotiation enable synchronized direction");
+    check(current == "synchronized", "both renderers support explicit direction negotiation");
   }
  }
  {

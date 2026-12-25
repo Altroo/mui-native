@@ -10,7 +10,7 @@ import {
   type Ref,
   type ComponentProps,
 } from 'react';
-import { View, type StyleProp, type ViewInstance, type ViewProps } from 'react-native';
+import { Platform, View, type StyleProp, type ViewInstance, type ViewProps } from 'react-native';
 import {
   NativeTextScope,
   diagnostic,
@@ -275,8 +275,8 @@ function projectStructuralCases(input: Input): readonly NativeStyle[] {
     return result;
   });
 
-  // The stock line-measurement cache can report the previous direction.
-  // Keep independent selector cases eligible with either renderer.
+  // Older native hosts lack direction-safe line measurement. They can
+  // still select every case whose inherited direction stays the same.
   const changesDirection = (result: typeof ordinary) =>
     result.text.direction !== ordinary.text.direction;
   const hasDirectionChange = evaluated.some(({ result }) => changesDirection(result));
@@ -870,7 +870,13 @@ export function prepareAccordionSlotDirection(
   const projection = prepareNativeRootStyleProjection(
     theme,
     retainNativeRootCss(inline, programme, inline !== undefined),
-    { ...context, protectPhysicalGeometry: context.protectPhysicalGeometry ?? true },
+    {
+      ...context,
+      protectPhysicalGeometry: context.protectPhysicalGeometry ?? true,
+      // Stock View cannot receive the prepared cases. Protect its border
+      // aliases on refresh without pinning Yoga to the preceding direction.
+      protectPhysicalPaint: !registerForwardedView && Platform.OS === 'android',
+    },
   );
   const resolve = (direction: 'ltr' | 'rtl'): { computed: NativeStyle; style: NativeStyle } => {
     const computed = projection.resolve(undefined, direction);

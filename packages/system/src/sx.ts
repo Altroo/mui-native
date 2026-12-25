@@ -155,6 +155,8 @@ export type StyleContext = NativeTextContext & {
   descendantOnly?: boolean;
   /** Internal: keep participating physical joins stable under RN's RTL layout/paint swaps. */
   protectPhysicalGeometry?: boolean | undefined;
+  /** @internal Project CSS border paint while letting an opaque View inherit Yoga direction. */
+  protectPhysicalPaint?: boolean | undefined;
   /** @internal Evaluate the same prepared root declarations for a second inherited direction. */
   alternateParentDirection?: 'ltr' | 'rtl' | undefined;
   /** Class tokens for this styled root; descendants use their participating token list. */
@@ -1011,14 +1013,15 @@ function finishRules(
   const inheritedDirection =
     context.logicalInsets?.parentDirection ?? context.parentDirection ?? theme.direction;
   let cssDirection: unknown;
-  if (context.logicalInsets || protectGeometry)
+  const protectPaint = protectGeometry || context.protectPhysicalPaint;
+  if (context.logicalInsets || protectPaint)
     for (const rule of ordered)
       if (rule.style.direction != null) cssDirection = rule.style.direction;
   // An authored nullish direction resets Yoga to its inherited direction.
   // Absence keeps the computed CSS direction; optional logicalInsets hints
   // retain their established non-nullish caller priority.
   const nativeDirection =
-    protectGeometry && Object.hasOwn(context.nativeStyle ?? {}, 'direction')
+    protectPaint && Object.hasOwn(context.nativeStyle ?? {}, 'direction')
       ? (context.nativeStyle?.direction ?? 'inherit')
       : undefined;
   const direction = context.logicalInsets?.direction ?? nativeDirection ?? cssDirection;
@@ -1140,7 +1143,7 @@ function finishRules(
   const globalSwap = I18nManager.isRTL && I18nManager.doLeftAndRightSwapInRTL;
   const paintSwap =
     globalSwap || (Platform.OS === 'android' && I18nManager.doLeftAndRightSwapInRTL);
-  if (protectGeometry && paintSwap) {
+  if (protectPaint && paintSwap) {
     // Fabric logicalizes physical paint for a globally RTL app. Android also
     // mirrors physical border fallbacks for a locally RTL view. Use the same
     // logical keys in both directions so a native case change never clears a
@@ -1174,7 +1177,7 @@ function finishRules(
       // Yoga logicalizes physical layout fields only for the global Fabric
       // swap. A locally RTL Android border-paint swap must not affect them.
       // See the pinned YogaLayoutableShadowNode.cpp swapStyleLeftAndRight.
-      if (globalSwap) {
+      if (protectGeometry && globalSwap) {
         for (const kind of ['margin', 'padding']) {
           const key = `${kind}${physical}`;
           if (Object.hasOwn(normalized, key)) {

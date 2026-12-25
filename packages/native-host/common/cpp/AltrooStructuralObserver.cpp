@@ -164,7 +164,7 @@ std::string AltrooStructuralObserver::getFirstOwnedCandidateWitness(jsi::Runtime
 
 AltrooStructuralStyleRuntime &AltrooStructuralObserver::styleRuntime() {
   if (!styleRuntime_)
-    styleRuntime_ = std::make_unique<AltrooStructuralStyleRuntime>();
+    styleRuntime_ = std::make_unique<AltrooStructuralStyleRuntime>(!textMeasureCache_);
   return *styleRuntime_;
 }
 void AltrooStructuralObserver::enableStructuralStyleRuntime(
@@ -192,7 +192,7 @@ AltrooStructuralObserver::getStructuralStyleMetadata(jsi::Runtime &, std::option
       distinctTextDecoration_, version == 2, currentColorShadow.value_or(false),
       directionCases.value_or(false), directionDescendants.value_or(false),
       interactiveDirectionStyles.value_or(false),
-      synchronizedDirectionCases.value_or(false) && textMeasureCache_);
+      synchronizedDirectionCases.value_or(false));
 }
 
 void AltrooStructuralObserver::connect(jsi::Runtime &runtime,

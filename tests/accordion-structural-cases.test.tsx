@@ -1,10 +1,12 @@
 // Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
+import { I18nManager, Platform } from 'react-native';
 import * as material from '@altroo/mui-native';
 import * as system from '@altroo/mui-native-system';
 import { componentRootStyle, createTheme, createNativeStyleCache } from '@altroo/mui-native-system';
 import {
   prepareAccordionStructuralCases as compileAccordionStructuralCases,
   createAccordionStructuralPreparation,
+  prepareAccordionSlotDirection,
 } from '../packages/material/src/accordionStructuralRoot';
 import {
   prepareNativeRootStyleProjection,
@@ -33,6 +35,45 @@ test('Accordion case preparation is confined to the internal entry point', () =>
   expect(prepareNativeRootStyleProjection).toEqual(expect.any(Function));
   expect(system).not.toHaveProperty('prepareNativeRootStyleProjection');
   expect(material).not.toHaveProperty('prepareNativeRootStyleProjection');
+});
+test('stock Android forwards physical borders without pinning the Collapse wrapper direction', () => {
+  const platform = jest.replaceProperty(Platform, 'OS', 'android');
+  const rtl = jest.replaceProperty(I18nManager, 'isRTL', false);
+  const swap = jest.replaceProperty(I18nManager, 'doLeftAndRightSwapInRTL', true);
+  try {
+    const sx = {
+      borderLeftWidth: 4,
+      borderLeftColor: 'red',
+      borderRightWidth: 5,
+      borderRightColor: 'blue',
+      paddingStart: '12px',
+      paddingEnd: '5px',
+    };
+    const inline = { borderStartWidth: 9, borderStartColor: 'purple' };
+    const prepared = componentRootStyle(theme, 'MuiCollapse', {}, sx, inline, context, true);
+    for (const parentDirection of ['ltr', 'rtl'] as const) {
+      const result = prepareAccordionSlotDirection(
+        'owner',
+        theme,
+        prepared.programme,
+        { ...context, parentDirection, protectPhysicalGeometry: false },
+        inline,
+      );
+      expect(result?.style).toMatchObject({
+        borderStartWidth: 9,
+        borderStartColor: 'purple',
+        borderEndWidth: parentDirection === 'ltr' ? 5 : 4,
+        borderEndColor: parentDirection === 'ltr' ? 'blue' : 'red',
+        paddingStart: 12,
+        paddingEnd: 5,
+      });
+      expect(result?.style.direction).toBeUndefined();
+    }
+  } finally {
+    swap.restore();
+    rtl.restore();
+    platform.restore();
+  }
 });
 test('retained Accordion CSS selects all structural combinations without callback replay', () => {
   const source = jest.fn(() => ({

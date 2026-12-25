@@ -89,6 +89,7 @@ class ViewProps : public Props {
 public:
   yoga::Style yogaStyle;
   TextAttributes textAttributes;
+  bool onTextLayout{};
   ViewProps() = default;
   ViewProps(const PropsParserContext &, const ViewProps &source,
             const RawProps &)
@@ -200,7 +201,20 @@ template <class T> struct ConcreteComponentDescriptor {
 inline const char ParagraphComponentName[]="Paragraph", RawTextComponentName[]="RawText";
 using ParagraphProps = ViewProps;
 using TextProps = ViewProps;
-struct ParagraphShadowNode final : ConcreteViewShadowNode<ParagraphComponentName> {using ConcreteViewShadowNode::ConcreteViewShadowNode;};
+struct TextLayoutManager { explicit TextLayoutManager(int) {} };
+enum class LayoutDirection { Undefined, LeftToRight, RightToLeft };
+struct ParagraphShadowNode final : ConcreteViewShadowNode<ParagraphComponentName> {
+  using ConcreteViewShadowNode::ConcreteViewShadowNode;
+  std::shared_ptr<const TextLayoutManager> manager;
+  struct Metrics { LayoutDirection layoutDirection{}; } metrics;
+  bool getHasBeenPromoted() const { return metrics.layoutDirection != LayoutDirection::Undefined; }
+  const Metrics &getLayoutMetrics() const { return metrics; }
+  int getContextContainer() const { return 1; }
+  void setTextLayoutManager(std::shared_ptr<const TextLayoutManager> value) {
+    ensureUnsealed();
+    manager=std::move(value);
+  }
+};
 struct RawTextShadowNode final : ConcreteViewShadowNode<RawTextComponentName> {using ConcreteViewShadowNode::ConcreteViewShadowNode;static ShadowNodeTraits BaseTraits(){return {};}};
 inline constexpr char fakeParagraphName[]="Paragraph";
 struct FakeParagraph final : ConcreteViewShadowNode<fakeParagraphName> {using ConcreteViewShadowNode::ConcreteViewShadowNode;};
@@ -1124,6 +1138,45 @@ int preservedFontAndEarlierControls(){try{
    std::const_pointer_cast<ViewProps>(data->candidates.at(index))->yogaStyle.setDirection(Direction::RTL);
   return source;
  };
+ {
+  DirectionalLineManagers caches;
+  auto props=std::make_shared<ViewProps>();
+  props->onTextLayout=true;
+  auto text=node<ParagraphShadowNode>(4,props,{raw(5)});
+  auto tree=root({mountRtl(text)});
+  tree->sealRecursive();
+  auto paragraph=[](const Result &result){
+   return std::dynamic_pointer_cast<const ParagraphShadowNode>(
+       result.root->getChildren()[0]->getChildren()[0]);
+  };
+  auto selected=resolve(tree,&caches);
+  auto rtl=paragraph(selected);
+  check(rtl && rtl->manager && !text->manager && rtl->getFamilyShared()==text->getFamilyShared(),
+        "stock binds only a fresh clone, retaining paragraph identity");
+  check(paragraph(resolve(tree,&caches))->manager==rtl->manager,"reuse the runtime's RTL cache");
+  DirectionalLineManagers otherCaches;
+  check(paragraph(resolve(tree,&otherCaches))->manager!=rtl->manager,"do not share across runtimes");
+  check(paragraph(resolve(tree))==text,"the patched renderer retains its normal manager");
+  check(paragraph(resolve(root({fontSource({text})}),&caches))==text,"no inherited direction source");
+  auto silent=fontGlyph({raw(5)});
+  check(paragraph(resolve(root({mountRtl(silent)}),&caches))==silent,"no line listener, no clone");
+  auto ltrProps=std::make_shared<ViewProps>(*props);
+  ltrProps->yogaStyle.setDirection(Direction::LTR);
+  auto local=node<ParagraphShadowNode>(4,ltrProps,{raw(5)});
+  auto ltr=paragraph(resolve(root({mountRtl(local)}),&caches));
+  check(ltr->manager && ltr->manager!=rtl->manager,"explicit LTR uses a separate line cache");
+  auto mounted=std::const_pointer_cast<ParagraphShadowNode>(rtl);
+  mounted->metrics.layoutDirection=LayoutDirection::RightToLeft;
+  selected.root->sealRecursive();
+  auto stable=resolve(selected.root,&caches);
+  check(stable.root==selected.root && !stable.counts.requestedClones,
+        "unchanged mounted text reuses the whole candidate without cloning");
+  auto opposite=mountRtl(mounted);
+  for(auto &candidate:opposite->getConcreteProps().prepared->candidates.cases)
+   std::const_pointer_cast<ViewProps>(candidate)->yogaStyle.setDirection(Direction::LTR);
+  check(paragraph(resolve(root({opposite}),&caches))->manager==ltr->manager,
+        "a retained paragraph switches cache with its inherited direction");
+ }
  auto summary=[](Node child,std::string owner="source"){
   auto props=std::make_shared<AltrooMUIInteractiveViewProps>();
   props->muiDirectionOwner=std::move(owner);
