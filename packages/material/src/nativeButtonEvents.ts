@@ -1,9 +1,12 @@
+// Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import type { NativeKeyMetadata } from '@altroo/mui-native-host';
 import type { PressableProps, GestureResponderEvent } from 'react-native';
 type NativeKeyEvent = Parameters<NonNullable<PressableProps['onKeyDown']>>[0];
 type KeyDetails = NativeKeyEvent['nativeEvent'] & NativeKeyMetadata;
 export type ButtonBaseKeyEvent = Omit<NativeKeyEvent, 'nativeEvent'> & {
   nativeEvent: KeyDetails;
+  /** Skip ButtonBase's default behavior for this key event without canceling the platform event. */
+  defaultMuiPrevented?: boolean | undefined;
 } & KeyDetails;
 export type ButtonBaseActivationEvent = GestureResponderEvent | ButtonBaseKeyEvent;
 const keyFields = [

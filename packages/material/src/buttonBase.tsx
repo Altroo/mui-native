@@ -686,12 +686,17 @@ export const ButtonBase: React.ForwardRefExoticComponent<
         key.preventDefault();
       return;
     }
-    // Ancestor capture cancellation must reach the native activation path.
-    // Keep MUI's own onKeyDown semantics: canceling Enter inside that callback
-    // does not suppress its separately dispatched click event.
+    // Enter still activates after preventDefault() inside onKeyDown. Capture
+    // cancellation and the handler's explicit MUI opt-out both stop activation.
     const capturePrevented = isButtonEventPrevented(key);
     onKeyDown?.(key);
-    if (key.target !== key.currentTarget || key.isComposing || key.isCanceled || capturePrevented)
+    if (
+      key.defaultMuiPrevented ||
+      key.target !== key.currentTarget ||
+      key.isComposing ||
+      key.isCanceled ||
+      capturePrevented
+    )
       return;
     if (key.key === ' ' && activationKeys.includes(' ')) key.preventDefault();
     else if (key.key === 'Enter' && activationKeys.includes('Enter')) {
@@ -706,6 +711,7 @@ export const ButtonBase: React.ForwardRefExoticComponent<
     const key = buttonKeyEvent(event);
     onKeyUp?.(key);
     if (
+      !key.defaultMuiPrevented &&
       key.target === key.currentTarget &&
       !key.isComposing &&
       !key.isCanceled &&
