@@ -71,7 +71,7 @@ import {
   stripTiming,
   type NativeOpacityTiming,
 } from './nativeTransitionTiming';
-import type { TransitionProps, TransitionStatus } from './transitions/types';
+import type { NativeTransitionStyle, TransitionProps, TransitionStatus } from './transitions/types';
 import type { CollapseClasses } from './collapseClasses';
 export * from './collapseClasses';
 
@@ -118,7 +118,7 @@ export interface CollapseProps
   className?: string;
   id?: string;
   orientation?: 'horizontal' | 'vertical';
-  style?: StyleProp<NativeStyle>;
+  style?: StyleProp<NativeStyle & NativeTransitionStyle>;
   sx?: SxProps;
   timeout?: TransitionProps['timeout'] | 'auto';
 }
@@ -555,9 +555,23 @@ function Surface({
         ? 0
         : geometry[axis]
       : resolveCollapsed(collapsedValue, axis);
+  // Keep static sizes in the React commit. An attached interpolation turns
+  // each endpoint setValue into a separate Fabric update. A delayed or paused
+  // transition still needs its current progress until it can move.
+  const target = status === 'entering' || status === 'entered' ? 1 : 0;
+  const immediate = reduce || (timing.duration === 0 && timing.delay === 0);
+  const settled = status === 'entered' || status === 'exited';
+  const fixedSize =
+    settled || (ready && !paused && immediate)
+      ? target === 1
+        ? geometry[axis]
+        : collapsedPixels
+      : undefined;
   const dimension = useMemo(
-    () => value.interpolate({ inputRange: [0, 1], outputRange: [collapsedPixels, geometry[axis]] }),
-    [value, collapsedPixels, geometry, axis],
+    () =>
+      fixedSize ??
+      value.interpolate({ inputRange: [0, 1], outputRange: [collapsedPixels, geometry[axis]] }),
+    [fixedSize, value, collapsedPixels, geometry, axis],
   );
   const committedScope = useRef(identity),
     alive = useRef(true);
@@ -573,12 +587,11 @@ function Surface({
   useLayoutEffect(() => {
     animation.current?.stop();
     animation.current = undefined;
-    const target = status === 'entering' || status === 'entered' ? 1 : 0;
     // Ref attachment precedes layout effects. A terminal completion must still
     // belong to that committed node, including private leaf changes in a slot.
     if (terminalCurrent?.() === false) return;
     // Disabled phases must reach their endpoint even before new layout arrives.
-    if (status === 'entered' || status === 'exited') {
+    if (settled) {
       if (hidden) {
         // Clear the retained editor's focus at the committed hidden endpoint.
         // Otherwise reopening can displace an editor focused elsewhere.
@@ -609,7 +622,7 @@ function Surface({
       run.stop();
       value.stopAnimation();
     };
-  }, [status, phase, ready, paused, reduce, identity, value, hidden, scopeRoot]);
+  }, [status, phase, ready, paused, reduce, identity, value, hidden, scopeRoot, settled, target]);
   const mergedNative = { ...rootNative, ...native };
   const rootLayout = mergedNative.onLayout;
   const rootId = Object.hasOwn(native, 'nativeID')

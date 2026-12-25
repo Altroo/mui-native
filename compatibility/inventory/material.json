@@ -12,7 +12,7 @@
   "scope": "stable-community",
   "support": "unverified",
   "nativePackage": "@altroo/mui-native",
-  "nativeSourceSha256": "d7355ffb276e4cecc87aca362313040b82b4e4114805d127c9f328386d4e86db",
+  "nativeSourceSha256": "52cc54e0ebd230b5b6aa225ff69b7e8cd6292e6951e0358c26602b1f0a6afb53",
   "exportMap": {
     "./package.json": "./package.json",
     ".": {
@@ -194829,10 +194829,10 @@
           "readonly": false,
           "computed": false,
           "memberKind": "TSPropertySignature",
-          "declaration": "style?: StyleProp<NativeStyle>;",
+          "declaration": "style?: StyleProp<NativeStyle & NativeTransitionStyle>;",
           "line": 121,
           "kind": "property",
-          "type": "StyleProp<NativeStyle>"
+          "type": "StyleProp<NativeStyle & NativeTransitionStyle>"
         },
         {
           "name": "sx",
@@ -194861,6 +194861,7 @@
         "CollapseClasses",
         "CollapseSlotsAndSlotProps",
         "NativeStyle",
+        "NativeTransitionStyle",
         "Omit",
         "Partial",
         "React.ComponentType",

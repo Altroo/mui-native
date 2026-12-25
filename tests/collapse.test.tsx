@@ -1,3 +1,4 @@
+// Copyright (c) 2026 Altroo and contributors. SPDX-License-Identifier: MIT
 import React, { forwardRef, useImperativeHandle, useRef, StrictMode } from 'react';
 import {
   Animated,
@@ -603,6 +604,62 @@ test('interruptions retain progress, reject old listener completion and stop wor
   tick(200);
   expect(exited).not.toHaveBeenCalled();
   expect(animations.at(-1)!.stop).toHaveBeenCalled();
+});
+
+test.each(['always', 'never'] as const)(
+  'immediate sizes avoid per-panel animated writes with reduced motion set to %s',
+  (reducedMotion) => {
+    const interpolate = jest.spyOn(Animated.Value.prototype, 'interpolate');
+    const theme = createTheme({ motion: { reducedMotion } });
+    const field = (open: boolean) => (
+      <ThemeProvider theme={theme}>
+        <Collapse
+          in={open}
+          collapsedSize={6}
+          timeout={reducedMotion === 'always' ? 100 : 0}
+          slotProps={{ root: { testID: 'surface' }, wrapper: { testID: 'wrapper' } }}
+        >
+          <Text>Content</Text>
+        </Collapse>
+      </ThemeProvider>
+    );
+    const tree = render(field(false));
+    layout();
+    expect(surface()).toHaveStyle({ height: 6 });
+    tree.rerender(field(true));
+    expect(surface()).toHaveStyle({ height: 36 });
+    tick(0);
+    expect(surface()).toHaveStyle({ height: 'auto' });
+    tree.rerender(field(false));
+    expect(surface()).toHaveStyle({ height: 6 });
+    tick(0);
+    expect(interpolate).not.toHaveBeenCalled();
+  },
+);
+
+test('zero duration with a delay holds the horizontal start size until the animation runs', () => {
+  const field = (open: boolean) => (
+    <Collapse
+      in={open}
+      orientation="horizontal"
+      timeout={100}
+      collapsedSize={8}
+      style={{ transitionDuration: '0ms', transitionDelay: '40ms' }}
+      slotProps={{ root: { testID: 'surface' }, wrapper: { testID: 'wrapper' } }}
+    >
+      <Text>Content</Text>
+    </Collapse>
+  );
+  const tree = render(field(false));
+  layout();
+  tree.rerender(field(true));
+  const animation = animations.at(-1)!;
+  expect(animation.config).toMatchObject({ duration: 0, delay: 40 });
+  expect(surface()).toHaveStyle({ width: 8 });
+  act(() => animation.value.setValue(1));
+  expect(surface()).toHaveStyle({ width: 120 });
+  tick(100);
+  expect(surface()).toHaveStyle({ width: 'auto' });
 });
 
 test('reduced motion changes stop an active layout animation without duplicate completion', () => {

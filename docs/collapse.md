@@ -27,6 +27,8 @@ A Collapse that finishes closing to `0` or `'0px'` releases focus from an editor
 
 ## Motion and validation
 
-Layout dimensions use Animated's JavaScript driver because its opacity/transform native driver cannot animate height or width. Progress survives interrupted phases; retired completion is rejected and reduced motion stops active work. This is an implementation choice, not a measured performance claim. Physical devices, screen readers, complete font/RTL combinations and calibrated release performance remain validation gates.
+Use `style.transitionDuration`, `style.transitionDelay` and `style.transitionTimingFunction` for visual timing. The `timeout` prop still controls lifecycle callbacks. With `timeout="auto"`, the measured size determines the duration. For example, `timeout={100}` with `style={{ transitionDuration: 0, transitionDelay: '40ms' }}` holds the starting size for 40 ms before jumping to the target.
+
+Collapse commits the final dimension directly for reduced motion or zero duration without a delay. Animated height and width use the JavaScript driver and retain their progress on reversal. Turning on reduced motion stops an active animation. Physical devices, screen readers, complete font/RTL combinations and calibrated release performance remain validation gates.
 
 `node scripts/reference/collapse.mjs --check` reproduces integrity-checked MUI 9.5 lifecycle, ref, deadline, auto-size, slot/default, class and reduced-motion observations. Native contract tests separately cover measurement, hidden interaction/accessibility, interruption, ref cleanup and slot replacement. Device and installed-consumer evidence belongs in [validation](validation.md) after verification. [Source provenance](../upstream/collapse.json) preserves the licensed reference.

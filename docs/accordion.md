@@ -56,6 +56,8 @@ Across the complete workload, including the warm-up cohort, Hermes reported 8.39
 
 An Android API 37 emulator Release run on React Native 0.88.2 completed five 100-panel cohorts with the same geometry, native root retention and cleanup checks. After the warm-up cohort, median Hermes allocations were 442.3 MiB for mounting, 393.0 MiB for expansion and 87.5 MiB for teardown. The process reached 269.9 MiB in sampled peak PSS and finished at 241.3 MiB. This run provides an Android baseline for the retained-panel workload. [Memory investigation](https://github.com/Altroo/mui-native/issues/170)
 
+With reduced motion enabled, Collapse now applies the final size in the React commit. On an Android API 37 emulator, median time to expand 100 retained panels together fell from 37.16 s to 12.46 s across four measured Release cycles after one warm-up. Median mount time went from 14.09 s to 14.36 s. Cumulative Hermes allocation across all five cycles stayed near 4.75 GiB. Single-tap latency needs a separate measurement. [Allocation work](https://github.com/Altroo/mui-native/issues/170) remains open.
+
 ## Expansion and events
 
 Use `defaultExpanded` for initial uncontrolled state, or `expanded` with `onChange(event, nextExpanded)` for application-owned state. Independent panels do not enforce single expansion. Applications can implement that policy with one selected panel ID, as the catalog example does.
