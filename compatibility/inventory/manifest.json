@@ -11109,7 +11109,7 @@
       "packages/system/src/nativeCssPeerIdentity.ts": "f44b2aa61e0cf081e58ef6c69d4edd6c0213ceba107cba0d18d75102e76f4516",
       "packages/system/src/nativeCssPeerView.tsx": "8cbed951a9094e420320df9de1c11203371ae46b272b800ef0b18c38b44ac72d",
       "packages/system/src/nativeCssProgram.ts": "c752ed1c32e7f0720a808ed31620273a610738956de2e141863ac50aba423e48",
-      "packages/system/src/nativeCssTransitions.ts": "f10d6f5d0d95cb0b2d5d73fcbf9f2793947983c7a3ecd48b95d8ec6c72f1e402",
+      "packages/system/src/nativeCssTransitions.ts": "35389ab1e31103fedfa0bccb20fe86fbf04b1e2693b7252df05fcef47f72ad2b",
       "packages/system/src/nativeDecorationSources.ts": "1ba6c529855012ec220cc34af611d90eb48ebcbedef36d5668ef9eacf65d8915",
       "packages/system/src/nativeFontSources.ts": "4fb2f57b00a42bd8cdf3643d5ba9dd149d6ab330d5ee04dc3ac9f3f10c7fdd26",
       "packages/system/src/nativeMemoInterop.ts": "9f180e098495dc8cff9a40219f09ea12e82e392f3fc6da4f1c89e7cff5a7e0ee",
@@ -11260,7 +11260,7 @@
       "apiSnapshotSha256": "3739a4fef1dae2ca74073b07576787171d6c26bedcfd6f057e622dc312014f02",
       "licenseSha256": "4c57cedbef546270e5648786682f633b2e6ae62c8862a45797bcb6d0bffda98d",
       "channel": "stable",
-      "nativeSourceSha256": "fd9b0b42d451e6e325a343ab690d0cbaa7137cc2c0644743a9cbc749f8c47588",
+      "nativeSourceSha256": "8bb17218bbe31dca003dd0e2b1de53b5e3c96133c08b17130727f6f696b1113c",
       "declarationFiles": 226,
       "publishedImportPaths": 42,
       "resolvedRootExports": 267,
@@ -11272,7 +11272,7 @@
       "syntaxReviewItems": 12,
       "verifiedParity": 0,
       "inventory": "compatibility/inventory/system.json",
-      "sha256": "c56e89a38f72a5a1fe839c813c757c264f7afa49cc648f2dada472457ed9eba4"
+      "sha256": "aa81076e2958233fed81622a05256f5d73544042c29e8db81bcb23d0d1bd0a65"
     },
     {
       "package": "@mui/icons-material",

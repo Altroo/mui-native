@@ -38,6 +38,8 @@ test.each([
   'steps(0)',
   'steps(1, jump-none)',
   'steps(garbage)',
+  'steps(4  ,  )',
+  'steps(4  jump-start)',
   'linear(0)',
   'linear(0, 50% 1 80%)',
   'linear(0, 1e309)',

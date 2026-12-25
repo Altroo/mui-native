@@ -53,10 +53,12 @@ const reserved = new Set([
 const identifier = /^-?[_a-z][-\w]*$/;
 
 export function parseNativeStepEasing(input: string | undefined) {
+  // Keep trailing whitespace inside the optional position clause. Without
+  // a comma, only the count can consume the space before the closing bracket.
   const match = input
     ?.trim()
     .match(
-      /^step(?:-(start|end)|s\(\s*([+-]?\d+)\s*(?:,\s*((?:jump-)?(?:start|end)|jump-(?:none|both)))?\s*\))$/i,
+      /^step(?:-(start|end)|s\(\s*([+-]?\d+)\s*(?:,\s*((?:jump-)?(?:start|end)|jump-(?:none|both))\s*)?\))$/i,
     );
   if (!match) return;
   const count = match[2] === undefined ? 1 : Number(match[2]);
